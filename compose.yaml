@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5434:5432"
     volumes:
       - spl_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -39,7 +39,7 @@ services:
       EXCEL_MAX_CELL_LENGTH: ${EXCEL_MAX_CELL_LENGTH:-2000}
       EXCEL_PREVIEW_TTL_MINUTES: ${EXCEL_PREVIEW_TTL_MINUTES:-15}
     ports:
-      - "8000:8000"
+      - "127.0.0.1:18000:8000"
     depends_on:
       db:
         condition: service_healthy
@@ -60,6 +60,11 @@ services:
   frontend:
     build:
       context: ./frontend
+      network: host
+      args:
+        - HTTP_PROXY
+        - HTTPS_PROXY
+        - NO_PROXY
     environment:
       VITE_API_BASE_URL: ${VITE_API_BASE_URL}
       VITE_DEV_PROXY_TARGET: ${VITE_DEV_PROXY_TARGET}
@@ -70,7 +75,7 @@ services:
       VITE_OIDC_REDIRECT_URI: ${VITE_OIDC_REDIRECT_URI:-}
       VITE_OIDC_SCOPE: ${VITE_OIDC_SCOPE:-openid profile email}
     ports:
-      - "5173:5173"
+      - "127.0.0.1:5174:5173"
     depends_on:
       api:
         condition: service_healthy
