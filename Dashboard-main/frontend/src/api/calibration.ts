@@ -1,0 +1,128 @@
+import { apiRequest } from './client'
+import type { ReadinessLevel, RuleResult } from './dashboard'
+
+export interface AssessmentData {
+  version: number
+  competency_leadership: string | null
+  potential_willingness: string | null
+  mobility_check: string | null
+  cross_division: boolean | null
+  cross_function: boolean | null
+  international_experience: boolean | null
+  leadership_experience: boolean | null
+  project_experience: boolean | null
+  movement_notes: string | null
+}
+
+export interface AssessmentRead extends AssessmentData {
+  updated_by: string | null
+  updated_at: string | null
+}
+
+export interface CalibrationDraftData {
+  version: number
+  ready_now_result: string | null
+  ready_2_3_result: string | null
+  ready_3_5_result: string | null
+  development_action: string | null
+}
+
+export interface CalibrationDraftRead extends CalibrationDraftData {
+  id: string | null
+  calibration_year: number
+  meeting_status: string
+  version: number
+  updated_by: string | null
+  updated_at: string | null
+}
+
+export interface CalibrationDetail {
+  position: {
+    id: string
+    position_code: string
+    position_name: string | null
+    division: string
+    function_name: string | null
+    location: string | null
+  }
+  talent: {
+    id: string
+    display_name: string
+    grade: string | null
+    division: string | null
+    function_name: string | null
+    location: string | null
+    performance: string | null
+    tp_info: string | null
+    tp_year: number | null
+    current_position_since: string | null
+    retirement_countdown: string | null
+    tenure_count: string | null
+    is_unstable: boolean | null
+  }
+  nominations: Array<{
+    id: string
+    readiness: ReadinessLevel
+    nomination_note: string | null
+    cross_gb: boolean
+    status: string
+    version: number
+  }>
+  assessment: AssessmentRead
+  checks: RuleResult[]
+  meeting_result: CalibrationDraftRead
+}
+
+const jsonHeaders = { 'Content-Type': 'application/json' }
+
+export function getCalibrationDetail(
+  positionId: string,
+  talentId: string,
+  year: number,
+  signal?: AbortSignal,
+) {
+  return apiRequest<CalibrationDetail>(
+    `/positions/${positionId}/talents/${talentId}/calibration?year=${year}`,
+    { signal },
+  )
+}
+
+export function saveAssessment(talentId: string, payload: AssessmentData) {
+  return apiRequest<AssessmentRead>(`/talents/${talentId}/assessment`, {
+    method: 'PATCH',
+    headers: jsonHeaders,
+    body: JSON.stringify(payload),
+  })
+}
+
+export function saveCalibrationDraft(
+  positionId: string,
+  talentId: string,
+  year: number,
+  payload: CalibrationDraftData,
+) {
+  return apiRequest<CalibrationDraftRead>(
+    `/positions/${positionId}/talents/${talentId}/calibration/${year}`,
+    {
+      method: 'PUT',
+      headers: jsonHeaders,
+      body: JSON.stringify(payload),
+    },
+  )
+}
+
+export function submitCalibration(
+  positionId: string,
+  talentId: string,
+  year: number,
+  version: number,
+) {
+  return apiRequest<CalibrationDraftRead>(
+    `/positions/${positionId}/talents/${talentId}/calibration/${year}/submit`,
+    {
+      method: 'POST',
+      headers: jsonHeaders,
+      body: JSON.stringify({ version }),
+    },
+  )
+}

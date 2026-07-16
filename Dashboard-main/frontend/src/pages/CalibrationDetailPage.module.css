@@ -1,0 +1,38 @@
+.workspace { display: grid; gap: var(--space-8); animation: enter 220ms ease-out both; }
+.header { display: flex; justify-content: space-between; gap: var(--space-6); padding-bottom: var(--space-6); border-bottom: 1px solid var(--color-border-strong); }
+.header p { margin: 0 0 var(--space-2); color: var(--color-accent); font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.header h1 { margin: 0 0 var(--space-3); font-size: clamp(2rem, 4vw, 3.5rem); letter-spacing: -.04em; }
+.header span, .sectionHeading p { color: var(--color-text-muted); }
+.headerActions { display: flex; align-items: flex-start; gap: var(--space-2); }
+.headerActions a, .headerActions button, .errorSummary button { min-height: 2.5rem; padding: .6rem var(--space-3); border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); font: inherit; text-decoration: none; cursor: pointer; }
+.headerActions button:disabled { cursor: not-allowed; opacity: .5; }
+.contextGrid { display: grid; grid-template-columns: minmax(14rem, .8fr) minmax(25rem, 1.8fr) minmax(16rem, 1fr); gap: var(--space-6); align-items: start; }
+.personSection, .assessmentSection, .checkSection, .resultSection { display: grid; gap: var(--space-4); padding-top: var(--space-4); border-top: 2px solid var(--color-text); }
+.personSection h2, .assessmentSection h2, .checkSection h2, .resultSection h2 { margin: 0; font-size: 1rem; }
+.avatar { display: grid; width: 4rem; height: 4rem; place-items: center; border-radius: 50%; background: #dceaf2; color: var(--color-accent-strong); font-size: 1.5rem; font-weight: 700; }
+.personSection h3 { margin: 0; font-size: 1.35rem; }
+.personSection dl, .checkSection dl { display: grid; gap: var(--space-2); margin: 0; }
+.personSection dl div, .checkSection dl div { display: flex; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-border); }
+.personSection dt, .checkSection dt { color: var(--color-text-muted); }
+.personSection dd, .checkSection dd { margin: 0; text-align: right; }
+.nominationMeta { display: flex; flex-wrap: wrap; gap: .35rem; }
+.nominationMeta span, .checkSection dd { padding: .16rem .4rem; border-radius: 999px; background: #e8eef2; font-size: .68rem; font-weight: 700; }
+.sectionHeading { display: flex; justify-content: space-between; gap: var(--space-4); }
+.sectionHeading p { margin: .25rem 0 0; font-size: .8rem; }
+.assessmentSection > label, .resultGrid label { display: grid; gap: .35rem; color: var(--color-text-muted); font-size: .78rem; font-weight: 700; }
+.assessmentSection textarea, .resultGrid textarea { width: 100%; padding: var(--space-3); resize: vertical; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); font: inherit; font-weight: 400; }
+.careerFields { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0; padding: var(--space-3) 0 0; border: 0; border-top: 1px solid var(--color-border); }
+.careerFields legend { width: 100%; color: var(--color-text-muted); font-size: .78rem; font-weight: 700; }
+.careerFields label { display: inline-flex; gap: .4rem; align-items: center; font-size: .8rem; }
+.sensitiveContext { display: grid; gap: var(--space-2); color: var(--color-text-muted); font-size: .78rem; }
+.resultGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.saveState, .saveError { flex: 0 0 auto; color: var(--color-success); font-size: .75rem; font-weight: 700; }
+.saveError { color: var(--color-danger); }
+.saveError button { margin-left: var(--space-2); border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.loading, .errorSummary { display: grid; min-height: 50vh; align-content: center; gap: var(--space-3); }
+.errorSummary h1, .errorSummary p { margin: 0; }
+.errorSummary a { color: var(--color-accent); }
+@keyframes enter { from { opacity: 0; transform: translateY(.35rem); } }
+@media (max-width: 75rem) { .contextGrid { grid-template-columns: 1fr 2fr; } .checkSection { grid-column: 1 / -1; } }
+@media (max-width: 48rem) { .header, .sectionHeading { flex-direction: column; } .headerActions { flex-wrap: wrap; } .contextGrid, .resultGrid { grid-template-columns: 1fr; } .checkSection { grid-column: auto; } }
+@media (prefers-reduced-motion: reduce) { .workspace { animation: none; } }

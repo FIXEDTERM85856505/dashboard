@@ -1,0 +1,235 @@
+.editor {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 17rem;
+}
+
+.tagList,
+.resultPanel ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nominationTag {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-left: 2px solid var(--color-accent);
+  background: #f3f7fa;
+  animation: tag-enter 160ms ease-out both;
+}
+
+.tagHeading,
+.tagActions,
+.draftFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.tagHeading a {
+  color: var(--color-accent-strong);
+  font-weight: 700;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2rem;
+}
+
+.manualType,
+.crossType {
+  display: inline-flex;
+  width: fit-content;
+  padding: 0.12rem 0.35rem;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.manualType {
+  background: #e6ebef;
+  color: var(--color-text-muted);
+}
+
+.crossType {
+  background: #dceff9;
+  color: var(--color-accent-strong);
+}
+
+.autosaveField {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem var(--space-2);
+  align-items: center;
+}
+
+.autosaveField input,
+.autosaveField textarea,
+.manualDraft textarea,
+.combobox > input,
+.tagActions select {
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.autosaveField input,
+.combobox > input,
+.tagActions select {
+  min-height: 2.25rem;
+  padding: 0 var(--space-2);
+}
+
+.autosaveField textarea,
+.manualDraft textarea {
+  resize: vertical;
+  padding: var(--space-2);
+}
+
+.autosaveField input:focus,
+.autosaveField textarea:focus,
+.manualDraft textarea:focus,
+.combobox > input:focus,
+.tagActions select:focus {
+  border-color: var(--color-accent);
+}
+
+.saveStatus,
+.saveError {
+  color: var(--color-text-muted);
+  font-size: 0.68rem;
+}
+
+.saveError,
+.inlineError {
+  color: var(--color-danger);
+}
+
+.retryButton,
+.tagActions button,
+.modeSwitch button,
+.resultState button {
+  border: 0;
+  background: transparent;
+  color: var(--color-accent-strong);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.retryButton {
+  justify-self: end;
+}
+
+.modeSwitch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.modeSwitch button {
+  min-height: 2rem;
+  color: var(--color-text-muted);
+}
+
+.modeSwitch button[aria-pressed='true'] {
+  border-bottom: 2px solid var(--color-accent);
+  color: var(--color-accent-strong);
+}
+
+.combobox {
+  position: relative;
+}
+
+.resultPanel {
+  position: absolute;
+  z-index: 4;
+  top: calc(100% + 0.25rem);
+  width: min(24rem, 90vw);
+  max-height: 18rem;
+  overflow: auto;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.resultPanel li button {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+  padding: var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.resultPanel li button:hover,
+.resultPanel li button.activeOption {
+  background: #eaf3f8;
+}
+
+.resultPanel li span,
+.resultPanel li small,
+.resultState {
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+}
+
+.resultState {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.manualDraft {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.tagActions select {
+  width: auto;
+  max-width: 9rem;
+  font-size: 0.72rem;
+}
+
+.deleteConfirm {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
+.inlineError {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: 0.72rem;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@keyframes tag-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.2rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nominationTag {
+    animation: none;
+  }
+}

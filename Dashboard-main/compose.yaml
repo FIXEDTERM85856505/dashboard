@@ -1,0 +1,78 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - spl_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - spl_internal
+
+  api:
+    build:
+      context: ./backend
+    environment:
+      APP_ENV: ${APP_ENV}
+      DATABASE_URL: ${DATABASE_URL}
+      CORS_ORIGINS: ${CORS_ORIGINS}
+      ALLOW_DEVELOPMENT_AUTH: ${ALLOW_DEVELOPMENT_AUTH:-true}
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_AUDIENCE: ${OIDC_AUDIENCE:-}
+      OIDC_JWKS_URL: ${OIDC_JWKS_URL:-}
+      EXCEL_MAX_FILE_BYTES: ${EXCEL_MAX_FILE_BYTES:-5242880}
+      EXCEL_MAX_ROWS: ${EXCEL_MAX_ROWS:-5000}
+      EXCEL_MAX_CELL_LENGTH: ${EXCEL_MAX_CELL_LENGTH:-2000}
+      EXCEL_PREVIEW_TTL_MINUTES: ${EXCEL_PREVIEW_TTL_MINUTES:-15}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    networks:
+      - spl_internal
+
+  frontend:
+    build:
+      context: ./frontend
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+      VITE_DEV_PROXY_TARGET: ${VITE_DEV_PROXY_TARGET}
+      VITE_APP_ENV: ${APP_ENV}
+      VITE_ALLOW_DEVELOPMENT_AUTH: ${ALLOW_DEVELOPMENT_AUTH:-true}
+      VITE_OIDC_AUTHORITY: ${VITE_OIDC_AUTHORITY:-}
+      VITE_OIDC_CLIENT_ID: ${VITE_OIDC_CLIENT_ID:-}
+      VITE_OIDC_REDIRECT_URI: ${VITE_OIDC_REDIRECT_URI:-}
+      VITE_OIDC_SCOPE: ${VITE_OIDC_SCOPE:-openid profile email}
+    ports:
+      - "5173:5173"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - spl_internal
+
+volumes:
+  spl_pgdata:
+
+networks:
+  spl_internal:

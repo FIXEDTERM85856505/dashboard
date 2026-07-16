@@ -1,0 +1,55 @@
+from uuid import UUID
+
+from pydantic import BaseModel, Field
+
+from app.models.enums import NominationSource, ReadinessLevel
+from app.schemas.rules import RuleResult
+
+
+class DashboardSummary(BaseModel):
+    total_positions: int
+    ready_now_covered: int
+    ready_2_3_covered: int
+    ready_3_plus_covered: int
+    risk_positions: int
+    cross_gb_covered: int
+
+
+class NominationSummary(BaseModel):
+    id: UUID
+    talent_id: UUID | None
+    display_name: str | None
+    source_type: NominationSource
+    manual_input: str | None
+    cross_gb: bool
+    readiness: ReadinessLevel
+    nomination_note: str | None
+    sort_order: int
+    version: int
+
+
+class ReadinessGroups(BaseModel):
+    ready_now: list[NominationSummary] = Field(default_factory=list)
+    ready_2_3_years: list[NominationSummary] = Field(default_factory=list)
+    ready_3_plus_years: list[NominationSummary] = Field(default_factory=list)
+
+
+class PositionListItem(BaseModel):
+    id: UUID
+    position_code: str
+    position_name: str | None
+    division: str
+    function_name: str | None
+    location: str | None
+    incumbent_name: str | None
+    vacancy_risk: bool
+    nominations: ReadinessGroups
+    reminders: list[RuleResult] = Field(default_factory=list)
+
+
+class PositionPage(BaseModel):
+    items: list[PositionListItem]
+    total: int
+    page: int
+    page_size: int
+    total_pages: int

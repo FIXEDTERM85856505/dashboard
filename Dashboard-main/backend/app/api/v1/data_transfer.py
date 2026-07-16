@@ -1,0 +1,77 @@
+from io import BytesIO
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi.responses import StreamingResponse
+from sqlalchemy.orm import Session
+
+from app.api.dependencies.access import get_request_id, require_hr_admin
+from app.api.dependencies.dashboard import get_dashboard_filters
+from app.core.config import Settings, get_settings
+from app.db.session import get_db
+from app.schemas.data_transfer import (
+    ExcelCommitRequest,
+    ExcelCommitResponse,
+    ExcelPreviewResponse,
+)
+from app.services.dashboard_service import DashboardFilters
+from app.services.data_transfer_service import DataTransferService
+from app.services.auth_service import AuthContext
+
+router = APIRouter(tags=["data-transfer"])
+
+
+@router.post("/import/excel/preview", response_model=ExcelPreviewResponse)
+async def preview_excel(
+    file: Annotated[UploadFile, File()],
+    db: Annotated[Session, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings)],
+    current_user: Annotated[AuthContext, Depends(require_hr_admin)],
+) -> ExcelPreviewResponse:
+    # 多读一个字节即可判断超限，避免无界读取上传内容。
+    content = await file.read(settings.excel_max_file_bytes + 1)
+    await file.close()
+    return DataTransferService(db, settings).preview_excel(
+        content,
+        file.filename,
+        current_user.actor,
+    )
+
+
+@router.post("/import/excel/commit", response_model=ExcelCommitResponse)
+def commit_excel(
+    payload: ExcelCommitRequest,
+    db: Annotated[Session, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings)],
+    current_user: Annotated[AuthContext, Depends(require_hr_admin)],
+    request_id: Annotated[str, Depends(get_request_id)],
+) -> ExcelCommitResponse:
+    return DataTransferService(db, settings).commit_excel(
+        payload.preview_token,
+        payload.file_sha256,
+        request_id,
+    )
+
+
+@router.get("/export/excel")
+def export_excel(
+    filters: Annotated[DashboardFilters, Depends(get_dashboard_filters)],
+    db: Annotated[Session, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings)],
+    current_user: Annotated[AuthContext, Depends(require_hr_admin)],
+    request_id: Annotated[str, Depends(get_request_id)],
+) -> StreamingResponse:
+    content, row_count, event_id = DataTransferService(db, settings).export_excel(
+        filters,
+        current_user.actor,
+        request_id,
+    )
+    return StreamingResponse(
+        BytesIO(content),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition": 'attachment; filename="spl-dashboard-export.xlsx"',
+            "X-Export-Row-Count": str(row_count),
+            "X-Export-Event-Id": str(event_id),
+        },
+    )
