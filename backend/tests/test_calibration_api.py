@@ -31,7 +31,12 @@ def seed_calibration_context(
                 retirement_countdown="10+ years",
             )
         )
-        unrelated = unit_of_work.talents.add(Talent(display_name="未提名人才"))
+        unrelated = unit_of_work.talents.add(
+            Talent(
+                employee_ref="TEST-INCUMBENT-CARD-SECRET",
+                display_name="未提名人才",
+            )
+        )
         first_position = unit_of_work.positions.add(
             Position(
                 position_code="AAA/CALIBRATION-001",
@@ -47,6 +52,7 @@ def seed_calibration_context(
             )
         )
         unit_of_work.session.flush()
+        first_position.incumbent_talent_id = unrelated.id
         for position in (first_position, second_position):
             unit_of_work.nominations.add(
                 Nomination(
@@ -118,6 +124,51 @@ def test_calibration_context_errors_and_year_validation(
         "message": "校准上下文不存在。",
     }
     assert invalid_year.status_code == 422
+
+
+def test_incumbent_talent_card_allows_only_current_incumbent(
+    session_factory: sessionmaker[Session],
+) -> None:
+    context = seed_calibration_context(session_factory)
+    position_id = context["first_position_id"]
+    incumbent_id = context["unrelated_id"]
+    nominated_id = context["talent_id"]
+    card_url = (
+        f"/api/v1/positions/{position_id}/talents/"
+        f"{incumbent_id}/talent-card"
+    )
+    unrelated_url = (
+        f"/api/v1/positions/{position_id}/talents/"
+        f"{nominated_id}/talent-card"
+    )
+
+    with TestClient(app) as client:
+        card = client.get(card_url, params={"year": 2027})
+        unrelated = client.get(unrelated_url, params={"year": 2027})
+        missing = client.get(
+            f"/api/v1/positions/{position_id}/talents/{uuid4()}/talent-card",
+            params={"year": 2027},
+        )
+        existing_calibration = client.get(detail_url(position_id, incumbent_id))
+
+    assert card.status_code == 200
+    payload = card.json()
+    assert payload["talent"]["id"] == incumbent_id
+    assert payload["nominations"] == []
+    assert payload["meeting_result"]["calibration_year"] == 2027
+    assert "employee_ref" not in payload["talent"]
+    assert "TEST-INCUMBENT-CARD-SECRET" not in card.text
+
+    expected_error = {
+        "code": "TALENT_CARD_CONTEXT_NOT_FOUND",
+        "message": "人才卡片上下文不存在。",
+    }
+    assert unrelated.status_code == missing.status_code == 404
+    assert unrelated.json()["error"] == missing.json()["error"] == expected_error
+    assert existing_calibration.status_code == 404
+    assert existing_calibration.json()["error"]["code"] == (
+        "CALIBRATION_CONTEXT_NOT_FOUND"
+    )
 
 
 def test_shared_assessment_is_visible_from_each_position(

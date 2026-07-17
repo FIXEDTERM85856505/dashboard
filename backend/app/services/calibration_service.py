@@ -80,6 +80,53 @@ class CalibrationService:
             meeting_result=self._draft_read(result, year),
         )
 
+    def get_incumbent_card(
+        self,
+        position_id: UUID,
+        talent_id: UUID,
+        year: int,
+    ) -> CalibrationDetailRead:
+        context = self.session.execute(
+            select(Position, Talent)
+            .join(Talent, Talent.id == Position.incumbent_talent_id)
+            .where(
+                Position.id == position_id,
+                Position.is_active.is_(True),
+                Talent.id == talent_id,
+                Talent.is_active.is_(True),
+            )
+        ).one_or_none()
+        if context is None:
+            raise DomainNotFound(
+                "TALENT_CARD_CONTEXT_NOT_FOUND",
+                "人才卡片上下文不存在。",
+            )
+        position, talent = context
+        nominations = list(
+            self.session.scalars(
+                select(Nomination)
+                .where(
+                    Nomination.position_id == position_id,
+                    Nomination.talent_id == talent_id,
+                    Nomination.is_deleted.is_(False),
+                )
+                .order_by(Nomination.sort_order, Nomination.created_at)
+            ).all()
+        )
+        assessment = self.session.get(TalentAssessment, talent_id)
+        result = self._get_result(position_id, talent_id, year)
+        return CalibrationDetailRead(
+            position=CalibrationPosition.model_validate(position, from_attributes=True),
+            talent=CalibrationTalent.model_validate(talent, from_attributes=True),
+            nominations=[
+                CalibrationNomination.model_validate(item, from_attributes=True)
+                for item in nominations
+            ],
+            assessment=self._assessment_read(assessment),
+            checks=RuleService(self.session).talent_checks(talent, nominations, assessment),
+            meeting_result=self._draft_read(result, year),
+        )
+
     def save_assessment(
         self,
         talent_id: UUID,

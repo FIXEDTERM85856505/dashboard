@@ -1,5 +1,7 @@
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useState } from 'react'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ApiError, apiRequest } from '../api/client'
 import {
   getDashboardSummary,
   getPositions,
@@ -11,6 +13,46 @@ import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import styles from './DashboardPage.module.css'
 
 const PAGE_SIZE = 25
+
+interface ExcelPreviewResponse {
+  preview_token: string
+  file_sha256: string
+  add_count: number
+  update_count: number
+  conflict_count: number
+  error_count: number
+}
+
+interface ExcelCommitResponse {
+  status: 'COMMITTED'
+  add_count: number
+  update_count: number
+  row_count: number
+}
+
+async function importPositionWorkbook(file: File) {
+  const formData = new FormData()
+  formData.append('file', file)
+  const preview = await apiRequest<ExcelPreviewResponse>('/import/excel/preview', {
+    method: 'POST',
+    body: formData,
+  })
+  if (preview.conflict_count || preview.error_count) {
+    throw new ApiError(
+      409,
+      'IMPORT_PREVIEW_HAS_ISSUES',
+      '文件存在 ' + preview.conflict_count + ' 个冲突和 ' + preview.error_count + ' 个错误，未写入数据库。',
+    )
+  }
+  return apiRequest<ExcelCommitResponse>('/import/excel/commit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      preview_token: preview.preview_token,
+      file_sha256: preview.file_sha256,
+    }),
+  })
+}
 const EMPTY_FILTERS: DashboardFilters = {
   q: '',
   division: '',
@@ -20,11 +62,27 @@ const EMPTY_FILTERS: DashboardFilters = {
 }
 
 export function DashboardPage() {
-  const { canEdit } = useAuth()
+  const { canEdit, isHrAdmin } = useAuth()
   const queryClient = useQueryClient()
   const [filters, setFilters] = useState<DashboardFilters>(EMPTY_FILTERS)
   const [page, setPage] = useState(1)
+  const [importFile, setImportFile] = useState<File | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const debouncedFilters = useDebouncedValue(filters, 350)
+  const importMutation = useMutation({
+    mutationFn: importPositionWorkbook,
+    onSuccess: async () => {
+      setPage(1)
+      setImportFile(null)
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ''
+      }
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['positions'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] }),
+      ])
+    },
+  })
 
   useEffect(() => {
     setPage(1)
@@ -45,6 +103,22 @@ export function DashboardPage() {
   const isRefreshing = summaryQuery.isFetching || positionsQuery.isFetching
   const summary = summaryQuery.data
   const positions = positionsQuery.data
+  const incumbentOptions = useMemo(() => {
+    const options = new Map<string, string>()
+    positions?.items.forEach((position) => {
+      if (position.incumbent_name) {
+        options.set(
+          position.incumbent_name,
+          [position.position_code, position.division, position.location]
+            .filter(Boolean)
+            .join(' · '),
+        )
+      }
+    })
+    return Array.from(options, ([name, context]) => ({ name, context })).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    )
+  }, [positions])
 
   function updateFilter<Key extends keyof DashboardFilters>(
     key: Key,
@@ -78,6 +152,51 @@ export function DashboardPage() {
           {isRefreshing ? '正在更新' : '数据已同步'}
         </div>
       </header>
+
+      {isHrAdmin && (
+        <section className={styles.importSection} aria-labelledby="position-import-heading">
+          <div>
+            <h2 id="position-import-heading">更新岗位与在岗人员数据</h2>
+            <p>上传包含稳定 position_code 和 employee_ref 的 position&amp;incumbent.xlsx。</p>
+          </div>
+          <div className={styles.importControls}>
+            <input
+              ref={fileInputRef}
+              aria-label="选择岗位与在岗人员 Excel 文件"
+              type="file"
+              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              disabled={importMutation.isPending}
+              onChange={(event) => {
+                setImportFile(event.currentTarget.files?.[0] ?? null)
+                importMutation.reset()
+              }}
+            />
+            <button
+              type="button"
+              disabled={!importFile || importMutation.isPending}
+              onClick={() => {
+                if (importFile) {
+                  importMutation.mutate(importFile)
+                }
+              }}
+            >
+              {importMutation.isPending ? '正在导入…' : '上传并刷新'}
+            </button>
+          </div>
+          {importMutation.isError && (
+            <p className={styles.importError} role="alert">
+              {importMutation.error instanceof Error
+                ? importMutation.error.message
+                : '导入失败，请检查文件后重试。'}
+            </p>
+          )}
+          {importMutation.isSuccess && (
+            <p className={styles.importSuccess} role="status">
+              导入完成：新增 {importMutation.data.add_count} 项，更新 {importMutation.data.update_count} 项；岗位数据已刷新。
+            </p>
+          )}
+        </section>
+      )}
 
       <section className={styles.metricsSection} aria-labelledby="coverage-heading">
         <div className={styles.sectionHeading}>
@@ -131,14 +250,22 @@ export function DashboardPage() {
         <fieldset className={styles.filters}>
           <legend>筛选岗位</legend>
           <label className={styles.searchField}>
-            <span>关键词</span>
+            <span>岗位 / 在岗人员</span>
             <input
               type="search"
+              list="incumbent-filter-options"
+              aria-label="搜索岗位或在岗人员"
               value={filters.q}
               maxLength={160}
-              placeholder="岗位编码、名称或现任人员"
+              autoComplete="off"
+              placeholder="输入姓名、岗位编码或岗位名称"
               onChange={(event) => updateFilter('q', event.target.value)}
             />
+            <datalist id="incumbent-filter-options">
+              {incumbentOptions.map((option) => (
+                <option key={option.name} value={option.name} label={option.context} />
+              ))}
+            </datalist>
           </label>
           <label>
             <span>Division</span>
@@ -238,7 +365,18 @@ export function DashboardPage() {
                       {position.position_name && <span>{position.position_name}</span>}
                     </td>
                     <td>{position.location || '—'}</td>
-                    <td>{position.incumbent_name || 'Vacant'}</td>
+                    <td>
+                      {position.incumbent_name && position.incumbent_talent_id ? (
+                        <Link
+                          className={styles.incumbentLink}
+                          to={`/positions/${position.id}/talents/${position.incumbent_talent_id}/talent-card?year=2027`}
+                        >
+                          {position.incumbent_name}
+                        </Link>
+                      ) : (
+                        position.incumbent_name || 'Vacant'
+                      )}
+                    </td>
                     <td>
                       <span
                         className={

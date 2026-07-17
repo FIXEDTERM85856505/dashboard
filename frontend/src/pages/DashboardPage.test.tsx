@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DashboardPage } from './DashboardPage'
 import {
@@ -13,7 +14,9 @@ function renderDashboard() {
   })
   return render(
     <QueryClientProvider client={client}>
-      <DashboardPage />
+      <MemoryRouter>
+        <DashboardPage />
+      </MemoryRouter>
     </QueryClientProvider>,
   )
 }
@@ -102,5 +105,42 @@ describe('Dashboard 交互', () => {
 
     expect(tableViewport).toHaveFocus()
     expect(screen.getByText('Total positions')).toBeInTheDocument()
+  })
+
+  it('岗位关键词支持从在岗人员建议中下拉选择', async () => {
+    installDashboardFetch()
+    renderDashboard()
+    await screen.findByText('AAA/POSITION-001')
+
+    const searchInput = screen.getByLabelText('搜索岗位或在岗人员')
+
+    expect(searchInput).toHaveAttribute('list', 'incumbent-filter-options')
+    expect(
+      document.querySelector('#incumbent-filter-options option[value="示例现任甲"]'),
+    ).not.toBeNull()
+  })
+
+  it('在岗人员有稳定人才标识时链接到只读 Talent Card', async () => {
+    installDashboardFetch()
+    renderDashboard()
+
+    expect(await screen.findByRole('link', { name: '示例现任甲' })).toHaveAttribute(
+      'href',
+      '/positions/position-1/talents/talent-incumbent-1/talent-card?year=2027',
+    )
+  })
+
+  it('在岗人员缺少稳定人才标识时保持纯文本', async () => {
+    installDashboardFetch({
+      ...positionPage,
+      items: positionPage.items.map((position) => ({
+        ...position,
+        incumbent_talent_id: null,
+      })),
+    })
+    renderDashboard()
+
+    expect(await screen.findByText('示例现任甲')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: '示例现任甲' })).not.toBeInTheDocument()
   })
 })

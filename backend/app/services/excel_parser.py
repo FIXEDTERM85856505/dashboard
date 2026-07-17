@@ -37,6 +37,7 @@ class ParsedRow:
 @dataclass
 class ParsedWorkbook:
     positions: list[ParsedRow] = field(default_factory=list)
+    incumbents: list[ParsedRow] = field(default_factory=list)
     details: list[ParsedRow] = field(default_factory=list)
     issues: list[ParseIssue] = field(default_factory=list)
 
@@ -50,6 +51,7 @@ class ExcelImportParser:
         "location",
         "vacancy_risk",
         "vacancy_triggers",
+        "estimated_timeline",
         "incumbent_employee_ref",
         "incumbent_name",
     )
@@ -67,6 +69,47 @@ class ExcelImportParser:
         "source_type",
         "manual_input",
     )
+    incumbent_fields = (
+        "position_code",
+        "talent_employee_ref",
+        "talent_name",
+        "talent_division",
+        "talent_location",
+        "grade",
+        "current_position_since",
+        "retirement_countdown",
+        "tenure_count",
+        "performance",
+        "tp_info",
+        "tp_date",
+        "cross_division",
+        "cross_function",
+        "international_experience",
+        "leadership_experience",
+        "project_experience",
+        "movement_notes",
+        "is_unstable",
+    )
+    overview_header_aliases = {
+        "function": "function_name",
+        "position": "position_name",
+        "incumbent": "incumbent_name",
+    }
+    detail_header_aliases = {
+        "division": "talent_division",
+        "incumbent": "talent_name",
+        "location": "talent_location",
+        "in_current_position_since": "current_position_since",
+        "tenure_count_year": "tenure_count",
+        "tpinfo": "tp_info",
+        "cross_division": "cross_division",
+        "cross_function": "cross_function",
+        "international": "international_experience",
+        "leadership": "leadership_experience",
+        "project": "project_experience",
+        "notes": "movement_notes",
+        "unstable": "is_unstable",
+    }
 
     def __init__(self, max_rows: int, max_cell_length: int) -> None:
         self.max_rows = max_rows
@@ -146,6 +189,7 @@ class ExcelImportParser:
                 "function_name",
                 "location",
                 "vacancy_triggers",
+                "estimated_timeline",
                 "incumbent_name",
             ):
                 if value := self._text(values.get(field_name)):
@@ -162,6 +206,9 @@ class ExcelImportParser:
         parsed: ParsedWorkbook,
     ) -> None:
         headers = self._headers(worksheet, DETAIL_SHEET, parsed)
+        if "readiness" not in headers and "talent_employee_ref" in headers:
+            self._parse_incumbent_detail(worksheet, headers, parsed)
+            return
         if not self._require_headers(
             headers, ("position_code", "readiness"), DETAIL_SHEET, parsed
         ):
@@ -219,6 +266,93 @@ class ExcelImportParser:
                     continue
             parsed.details.append(ParsedRow(DETAIL_SHEET, row_number, normalized))
 
+    def _parse_incumbent_detail(
+        self,
+        worksheet: Worksheet,
+        headers: dict[str, int],
+        parsed: ParsedWorkbook,
+    ) -> None:
+        if not self._require_headers(
+            headers,
+            ("position_code", "talent_employee_ref", "talent_name"),
+            DETAIL_SHEET,
+            parsed,
+        ):
+            return
+
+        for row_number, values in self._data_rows(
+            worksheet,
+            headers,
+            parsed,
+            self.incumbent_fields,
+        ):
+            position_code = self._text(values.get("position_code")).upper()
+            employee_ref = self._text(values.get("talent_employee_ref")).upper()
+            talent_name = self._text(values.get("talent_name"))
+            if not position_code or not employee_ref or not talent_name:
+                self._row_error(
+                    parsed,
+                    DETAIL_SHEET,
+                    row_number,
+                    "INCUMBENT_IDENTITY_REQUIRED",
+                    "position_code、talent_employee_ref 和 Incumbent 不能为空。",
+                )
+                continue
+            try:
+                current_position_since = self._date(
+                    values.get("current_position_since")
+                )
+                tp_year = self._year(values.get("tp_date"))
+                boolean_values = {
+                    field_name: self._optional_boolean(values.get(field_name))
+                    for field_name in (
+                        "cross_division",
+                        "cross_function",
+                        "international_experience",
+                        "leadership_experience",
+                        "project_experience",
+                        "is_unstable",
+                    )
+                }
+            except ValueError as error:
+                self._row_error(
+                    parsed,
+                    DETAIL_SHEET,
+                    row_number,
+                    "INCUMBENT_VALUE_INVALID",
+                    str(error),
+                    position_code,
+                )
+                continue
+
+            normalized: dict[str, object] = {
+                "position_code": position_code,
+                "talent_employee_ref": employee_ref,
+                "talent_name": talent_name,
+            }
+            for field_name in (
+                "talent_division",
+                "talent_location",
+                "grade",
+                "retirement_countdown",
+                "tenure_count",
+                "performance",
+                "tp_info",
+                "movement_notes",
+            ):
+                if value := self._text(values.get(field_name)):
+                    normalized[field_name] = value
+            if current_position_since is not None:
+                normalized["current_position_since"] = current_position_since.isoformat()
+            if tp_year is not None:
+                normalized["tp_year"] = tp_year
+            for field_name, value in boolean_values.items():
+                if value is not None:
+                    normalized[field_name] = value
+            parsed.incumbents.append(
+                ParsedRow(DETAIL_SHEET, row_number, normalized)
+            )
+
     def _headers(
         self,
         worksheet: Worksheet,
@@ -232,7 +366,13 @@ class ExcelImportParser:
                 continue
             value = self._text(cell.value)
             if value:
-                headers[self._normalize_header(value)] = column
+                normalized = self._normalize_header(value)
+                aliases = (
+                    self.overview_header_aliases
+                    if sheet == OVERVIEW_SHEET
+                    else self.detail_header_aliases
+                )
+                headers[aliases.get(normalized, normalized)] = column
         return headers
 
     def _data_rows(
@@ -240,27 +380,31 @@ class ExcelImportParser:
         worksheet: Worksheet,
         headers: dict[str, int],
         parsed: ParsedWorkbook,
+        known_fields: tuple[str, ...] | None = None,
     ) -> list[tuple[int, dict[str, object]]]:
         rows: list[tuple[int, dict[str, object]]] = []
-        known_fields = (
-            self.overview_fields
-            if self._normalize_sheet_name(worksheet.title) == OVERVIEW_SHEET
-            else self.detail_fields
-        )
+        if known_fields is None:
+            known_fields = (
+                self.overview_fields
+                if self._normalize_sheet_name(worksheet.title) == OVERVIEW_SHEET
+                else self.detail_fields
+            )
         for row_number in range(2, worksheet.max_row + 1):
             raw_values: dict[str, object] = {}
-            formula_found = False
-            cell_too_long = False
+            formula_found = any(
+                cell.data_type == "f" for cell in worksheet[row_number]
+            )
+            cell_too_long = any(
+                cell.value is not None
+                and len(str(cell.value)) > self.max_cell_length
+                for cell in worksheet[row_number]
+            )
             for field_name in known_fields:
                 column = headers.get(field_name)
                 if column is None:
                     continue
                 cell = worksheet.cell(row=row_number, column=column)
-                if cell.data_type == "f":
-                    formula_found = True
                 value = cell.value
-                if value is not None and len(str(value)) > self.max_cell_length:
-                    cell_too_long = True
                 raw_values[field_name] = value
             if all(value is None or self._text(value) == "" for value in raw_values.values()):
                 continue
@@ -351,6 +495,12 @@ class ExcelImportParser:
         raise ValueError("布尔值格式无效。")
 
     @classmethod
+    def _optional_boolean(cls, value: object) -> bool | None:
+        if cls._text(value) == "":
+            return None
+        return cls._boolean(value, default=False)
+
+    @classmethod
     def _readiness(cls, value: object) -> str:
         key = re.sub(r"[^a-z0-9+]+", "", cls._text(value).lower())
         mapping = {
@@ -394,6 +544,20 @@ class ExcelImportParser:
             except ValueError:
                 continue
         raise ValueError("current_position_since 日期格式无效。")
+
+    @classmethod
+    def _year(cls, value: object) -> int | None:
+        if value is None or cls._text(value) == "":
+            return None
+        if isinstance(value, (datetime, date)):
+            return value.year
+        if isinstance(value, (int, float)) and 1900 <= int(value) <= 2100:
+            return int(value)
+        try:
+            converted = cls._date(value)
+        except ValueError as error:
+            raise ValueError("TP Date 格式无效。") from error
+        return converted.year if converted is not None else None
 
     @staticmethod
     def _contains_multiple_codes(value: str) -> bool:

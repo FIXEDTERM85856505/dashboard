@@ -99,13 +99,17 @@ def seed_dashboard(session_factory: sessionmaker[Session]) -> dict[str, str]:
             )
         )
 
-        return {"first_id": str(first.id), "second_id": str(second.id)}
+        return {
+            "first_id": str(first.id),
+            "second_id": str(second.id),
+            "incumbent_id": str(incumbent.id),
+        }
 
 
 def test_position_list_is_stable_paginated_and_minimized(
     session_factory: sessionmaker[Session],
 ) -> None:
-    seed_dashboard(session_factory)
+    context = seed_dashboard(session_factory)
 
     with TestClient(app) as client:
         response = client.get("/api/v1/positions?page=1&page_size=1")
@@ -115,6 +119,7 @@ def test_position_list_is_stable_paginated_and_minimized(
     assert payload["total"] == 2
     assert payload["total_pages"] == 2
     assert payload["items"][0]["position_code"] == "AAA/POSITION-001"
+    assert payload["items"][0]["incumbent_talent_id"] == context["incumbent_id"]
     assert payload["items"][0]["incumbent_name"] == "示例现任甲"
     assert payload["items"][0]["nominations"]["ready_now"][0]["display_name"] == "示例人才乙"
     assert "TEST-INCUMBENT-SECRET" not in response.text

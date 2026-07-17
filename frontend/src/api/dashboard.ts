@@ -48,6 +48,7 @@ export interface PositionListItem {
   division: string
   function_name: string | null
   location: string | null
+  incumbent_talent_id: string | null
   incumbent_name: string | null
   vacancy_risk: boolean
   nominations: ReadinessGroups

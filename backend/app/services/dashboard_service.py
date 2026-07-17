@@ -194,6 +194,7 @@ class DashboardService:
             division=position.division,
             function_name=position.function_name,
             location=position.location,
+            incumbent_talent_id=position.incumbent_talent_id,
             incumbent_name=(
                 position.incumbent.display_name
                 if position.incumbent is not None

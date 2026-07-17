@@ -1,17 +1,21 @@
 :root {
   color-scheme: light;
-  --color-canvas: #f4f6f8;
+  --bosch-red: #ed0007;
+  --bosch-dark-blue: #002b49;
+  --color-canvas: #f5f6f6;
   --color-surface: #ffffff;
-  --color-text: #17212b;
-  --color-text-muted: #5b6876;
-  --color-muted: #8a96a3;
-  --color-border: #dfe4e8;
-  --color-border-strong: #aeb8c2;
-  --color-accent: #00629a;
-  --color-accent-strong: #004f7c;
-  --color-success: #178345;
-  --color-danger: #c53b32;
-  --font-sans: Inter, Aptos, "Segoe UI", "Microsoft YaHei", sans-serif;
+  --color-surface-muted: #eef1f2;
+  --color-text: #1f1f1f;
+  --color-text-muted: #525f66;
+  --color-muted: #71767c;
+  --color-border: #d5d8da;
+  --color-border-strong: #9fa5a8;
+  --color-accent: #007bc0;
+  --color-accent-strong: #005691;
+  --color-success: #00884a;
+  --color-warning: #9f6b00;
+  --color-danger: #c7000b;
+  --font-sans: "Bosch Sans", Arial, "Segoe UI", "Microsoft YaHei", sans-serif;
   --font-mono: "Cascadia Code", Consolas, monospace;
   --font-size-sm: 0.875rem;
   --space-2: 0.5rem;
@@ -22,8 +26,8 @@
   --space-8: 2rem;
   --space-10: 2.5rem;
   --space-12: 3rem;
-  --radius-sm: 0.375rem;
-  --radius-md: 0.75rem;
-  --radius-lg: 1rem;
-  --shadow-panel: 0 1rem 3rem rgb(23 33 43 / 7%);
+  --radius-sm: 0.125rem;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.5rem;
+  --shadow-panel: 0 0.75rem 2.5rem rgb(0 43 73 / 12%);
 }

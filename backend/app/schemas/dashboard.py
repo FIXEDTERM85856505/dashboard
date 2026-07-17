@@ -41,6 +41,7 @@ class PositionListItem(BaseModel):
     division: str
     function_name: str | None
     location: str | None
+    incumbent_talent_id: UUID | None
     incumbent_name: str | None
     vacancy_risk: bool
     nominations: ReadinessGroups

@@ -23,6 +23,7 @@ from app.models.enums import NominationSource, ReadinessLevel
 from app.models.nomination import Nomination
 from app.models.position import Position
 from app.models.talent import Talent
+from app.models.talent_assessment import TalentAssessment
 from app.schemas.data_transfer import (
     ExcelCommitResponse,
     ExcelPreviewResponse,
@@ -354,6 +355,7 @@ class DataTransferService:
 
         codes = {str(item.data["position_code"]) for item in parsed.positions}
         codes.update(str(item.data["position_code"]) for item in parsed.details)
+        codes.update(str(item.data["position_code"]) for item in parsed.incumbents)
         existing_positions = {
             position.position_code.upper(): position
             for position in self.session.scalars(
@@ -390,6 +392,10 @@ class DataTransferService:
             for item in parsed.positions
             if "incumbent_employee_ref" in item.data
         )
+        refs.update(
+            str(item.data["talent_employee_ref"])
+            for item in parsed.incumbents
+        )
         existing_talents = {
             talent.employee_ref.upper(): talent
             for talent in self.session.scalars(
@@ -405,6 +411,36 @@ class DataTransferService:
         associations = self._existing_associations(refs)
         seen_talent_data: dict[str, dict[str, object]] = {}
         seen_nomination_keys: set[tuple[str, str, str, str]] = set()
+        position_data_by_code = {
+            str(operation["data"]["position_code"]): operation["data"]
+            for operation in position_operations
+        }
+
+        for item in parsed.incumbents:
+            data = item.data
+            position_code = str(data["position_code"])
+            if position_code not in existing_positions and position_code not in seen_position_codes:
+                rows.append(self._error_row(item.sheet, item.row, "TALENT", position_code, "IMPORT_POSITION_NOT_FOUND", "岗位不在数据库或 overview 工作表中。"))
+                continue
+            employee_ref = str(data["talent_employee_ref"])
+            talent_data = self._talent_data(data, employee_ref)
+            position_data = position_data_by_code.get(position_code)
+            if position_data and "function_name" in position_data:
+                talent_data.setdefault("function_name", position_data["function_name"])
+            existing_talent = existing_talents.get(employee_ref)
+            if existing_talent is None and not talent_data.get("display_name"):
+                rows.append(self._error_row(item.sheet, item.row, "TALENT", employee_ref, "TALENT_NAME_REQUIRED", "新增人才必须提供 Incumbent。"))
+                continue
+            if employee_ref in seen_talent_data:
+                if self._has_conflicting_values(seen_talent_data[employee_ref], talent_data):
+                    rows.append(self._preview_row(item.sheet, item.row, "TALENT", employee_ref, "CONFLICT", talent_data, "TALENT_DATA_CONFLICT", "同一人才标识在工作簿中包含冲突字段。"))
+                    continue
+                seen_talent_data[employee_ref].update(talent_data)
+                continue
+            seen_talent_data[employee_ref] = talent_data
+            talent_action = "UPDATE" if existing_talent is not None else "ADD"
+            talent_operations.append(self._operation(item.sheet, item.row, talent_action, talent_data))
+            rows.append(self._preview_row(item.sheet, item.row, "TALENT", employee_ref, talent_action, talent_data))
 
         for item in parsed.details:
             data = item.data
@@ -564,6 +600,7 @@ class DataTransferService:
                 "location",
                 "vacancy_risk",
                 "vacancy_triggers",
+                "estimated_timeline",
                 "incumbent_name_snapshot",
             ):
                 source_name = "incumbent_name" if field_name == "incumbent_name_snapshot" else field_name
@@ -603,14 +640,52 @@ class DataTransferService:
                 self.session.add(talent)
             for field_name in (
                 "display_name",
+                "grade",
                 "division",
                 "function_name",
                 "location",
+                "performance",
+                "tp_info",
+                "tp_year",
+                "retirement_countdown",
+                "tenure_count",
+                "is_unstable",
             ):
                 if field_name in data:
                     setattr(talent, field_name, data[field_name])
             if value := data.get("current_position_since"):
                 talent.current_position_since = date.fromisoformat(str(value))
+            assessment_fields = (
+                "cross_division",
+                "cross_function",
+                "international_experience",
+                "leadership_experience",
+                "project_experience",
+                "movement_notes",
+            )
+            assessment_data = {
+                field_name: data[field_name]
+                for field_name in assessment_fields
+                if field_name in data
+            }
+            if assessment_data:
+                assessment = self.session.scalar(
+                    select(TalentAssessment)
+                    .where(TalentAssessment.talent_id == talent.id)
+                    .with_for_update()
+                )
+                if assessment is None:
+                    assessment = TalentAssessment(
+                        talent_id=talent.id,
+                        version=1,
+                        updated_by=batch.created_by,
+                    )
+                    self.session.add(assessment)
+                else:
+                    assessment.version += 1
+                    assessment.updated_by = batch.created_by
+                for field_name, field_value in assessment_data.items():
+                    setattr(assessment, field_name, field_value)
             self.session.flush()
             audit.record(
                 "TALENT",
@@ -796,6 +871,19 @@ class DataTransferService:
             "talent_function": "function_name",
             "talent_location": "location",
             "current_position_since": "current_position_since",
+            "grade": "grade",
+            "performance": "performance",
+            "tp_info": "tp_info",
+            "tp_year": "tp_year",
+            "retirement_countdown": "retirement_countdown",
+            "tenure_count": "tenure_count",
+            "is_unstable": "is_unstable",
+            "cross_division": "cross_division",
+            "cross_function": "cross_function",
+            "international_experience": "international_experience",
+            "leadership_experience": "leadership_experience",
+            "project_experience": "project_experience",
+            "movement_notes": "movement_notes",
         }
         for source, target in mapping.items():
             if source in data:

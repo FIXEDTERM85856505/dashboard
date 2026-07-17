@@ -97,6 +97,8 @@ def seed_role_matrix(session_factory: sessionmaker[Session]) -> dict[str, str]:
         )
         session.add_all([first, second, talent, available_talent, restricted_talent])
         session.flush()
+        first.incumbent_talent_id = available_talent.id
+        second.incumbent_talent_id = restricted_talent.id
 
         users = {
             "viewer": AppUser(subject="subject-viewer", display_name="虚构查看者"),
@@ -142,6 +144,8 @@ def seed_role_matrix(session_factory: sessionmaker[Session]) -> dict[str, str]:
             "talent": str(talent.id),
             "available_talent": str(available_talent.id),
             "restricted_talent": str(restricted_talent.id),
+            "first_incumbent": str(available_talent.id),
+            "second_incumbent": str(restricted_talent.id),
             "first_nomination": str(first.nominations[0].id),
             "second_nomination": str(second.nominations[0].id),
         }
@@ -308,13 +312,29 @@ def test_authentication_current_user_and_role_position_matrix(
             role: token_for(oidc_keys, f"subject-{role}")
             for role in ("viewer", "editor", "hr", "system")
         }
+        card_url = (
+            f"/api/v1/positions/{context['first_position']}/talents/"
+            f"{context['first_incumbent']}/talent-card"
+        )
         with TestClient(app) as client:
             unauthenticated = client.get("/api/v1/positions")
+            unauthenticated_card = client.get(card_url, params={"year": 2027})
             viewer_list = client.get(
                 "/api/v1/positions", headers=authorization(tokens["viewer"])
             )
             viewer_other = client.get(
                 f"/api/v1/positions/{context['second_position']}",
+                headers=authorization(tokens["viewer"]),
+            )
+            viewer_card = client.get(
+                card_url,
+                params={"year": 2027},
+                headers=authorization(tokens["viewer"]),
+            )
+            viewer_other_card = client.get(
+                f"/api/v1/positions/{context['second_position']}/talents/"
+                f"{context['second_incumbent']}/talent-card",
+                params={"year": 2027},
                 headers=authorization(tokens["viewer"]),
             )
             viewer_unknown = client.get(
@@ -353,11 +373,21 @@ def test_authentication_current_user_and_role_position_matrix(
             hr_list = client.get(
                 "/api/v1/positions", headers=authorization(tokens["hr"])
             )
+            hr_card = client.get(
+                card_url,
+                params={"year": 2027},
+                headers=authorization(tokens["hr"]),
+            )
             hr_audit = client.get(
                 "/api/v1/audit", headers=authorization(tokens["hr"])
             )
             system_list = client.get(
                 "/api/v1/positions", headers=authorization(tokens["system"])
+            )
+            system_card = client.get(
+                card_url,
+                params={"year": 2027},
+                headers=authorization(tokens["system"]),
             )
             me = client.get("/api/v1/auth/me", headers=authorization(tokens["viewer"]))
     finally:
@@ -365,10 +395,13 @@ def test_authentication_current_user_and_role_position_matrix(
 
     assert unauthenticated.status_code == 401
     assert unauthenticated.headers["www-authenticate"] == "Bearer"
+    assert unauthenticated_card.status_code == 401
     assert viewer_list.status_code == 200
     assert viewer_list.json()["total"] == 1
     assert viewer_list.json()["items"][0]["id"] == context["first_position"]
     assert viewer_other.status_code == 403
+    assert viewer_card.status_code == 200
+    assert viewer_other_card.status_code == 403
     assert viewer_unknown.status_code == 403
     assert viewer_summary.status_code == 200
     assert viewer_summary.json()["total_positions"] == 1
@@ -377,8 +410,10 @@ def test_authentication_current_user_and_role_position_matrix(
     assert editor_other.status_code == 403
     assert viewer_export.status_code == 403
     assert hr_list.status_code == 200 and hr_list.json()["total"] == 2
+    assert hr_card.status_code == 200
     assert hr_audit.status_code == 200
     assert system_list.status_code == 403
+    assert system_card.status_code == 403
     assert me.status_code == 200
     assert me.json()["roles"] == ["VIEWER"]
     assert me.json()["position_ids"] == [context["first_position"]]

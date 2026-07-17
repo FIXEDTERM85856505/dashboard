@@ -87,6 +87,18 @@ export function getCalibrationDetail(
   )
 }
 
+export function getTalentCard(
+  positionId: string,
+  talentId: string,
+  year: number,
+  signal?: AbortSignal,
+) {
+  return apiRequest<CalibrationDetail>(
+    `/positions/${positionId}/talents/${talentId}/talent-card?year=${year}`,
+    { signal },
+  )
+}
+
 export function saveAssessment(talentId: string, payload: AssessmentData) {
   return apiRequest<AssessmentRead>(`/talents/${talentId}/assessment`, {
     method: 'PATCH',

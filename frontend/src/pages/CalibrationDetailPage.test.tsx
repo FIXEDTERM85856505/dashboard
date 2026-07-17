@@ -9,6 +9,7 @@ import { CalibrationDetailPage } from './CalibrationDetailPage'
 function renderDetail(
   route = '/positions/position-1/talents/talent-2/calibration?year=2027',
   readOnly = false,
+  mode: 'calibration' | 'talent-card' = 'calibration',
 ) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const authState = stateFor({
@@ -25,7 +26,12 @@ function renderDetail(
       <AuthContext.Provider value={authState}>
         <MemoryRouter initialEntries={[route]}>
           <Routes>
-            <Route path="/positions/:positionId/talents/:talentId/calibration" element={<CalibrationDetailPage />} />
+            <Route
+              path={mode === 'talent-card'
+                ? '/positions/:positionId/talents/:talentId/talent-card'
+                : '/positions/:positionId/talents/:talentId/calibration'}
+              element={<CalibrationDetailPage mode={mode} />}
+            />
           </Routes>
         </MemoryRouter>
       </AuthContext.Provider>
@@ -60,6 +66,29 @@ describe('校准详情', () => {
     expect(screen.getByLabelText('Competency & Leadership')).toBeDisabled()
     expect(screen.getByLabelText('Cross-Division')).toBeDisabled()
     expect(screen.getByLabelText('Ready-now for position')).toBeDisabled()
+  })
+
+  it('Talent Card 使用独立读取接口并以 INCUMBENT 语义只读展示', async () => {
+    const fetchMock = installCalibrationFetch({
+      ...calibrationDetail,
+      nominations: [],
+    })
+    renderDetail(
+      '/positions/position-1/talents/talent-incumbent-1/talent-card?year=2027',
+      false,
+      'talent-card',
+    )
+
+    expect(
+      await screen.findByRole('heading', { name: 'Talent Calibration Record' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('INCUMBENT')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save Draft' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Submit' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Competency & Leadership')).toBeDisabled()
+    expect(screen.getByLabelText('Ready-now for position')).toBeDisabled()
+    expect(String(fetchMock.mock.calls[0][0])).toContain('/talent-card?year=2027')
   })
 
   it('评估和会议结果分别自动保存', async () => {

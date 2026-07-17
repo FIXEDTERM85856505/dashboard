@@ -20,6 +20,7 @@ export const positionPage: PositionPage = {
       function_name: 'Engineering',
       location: 'CN',
       incumbent_name: '示例现任甲',
+      incumbent_talent_id: 'talent-incumbent-1',
       vacancy_risk: true,
       nominations: {
         ready_now: [

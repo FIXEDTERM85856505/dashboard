@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import {
   getCalibrationDetail,
+  getTalentCard,
   saveAssessment,
   saveCalibrationDraft,
   submitCalibration,
@@ -47,8 +48,16 @@ function SaveState({ status, onRetry }: { status: AutosaveStatus; onRetry: () =>
   )
 }
 
-export function CalibrationDetailPage() {
+interface CalibrationDetailPageProps {
+  mode?: 'calibration' | 'talent-card'
+}
+
+export function CalibrationDetailPage({
+  mode = 'calibration',
+}: CalibrationDetailPageProps) {
   const { canEdit } = useAuth()
+  const isTalentCard = mode === 'talent-card'
+  const canWrite = canEdit && !isTalentCard
   const { positionId = '', talentId = '' } = useParams()
   const [searchParams] = useSearchParams()
   const year = Number(searchParams.get('year') || '')
@@ -56,8 +65,16 @@ export function CalibrationDetailPage() {
   const errorRef = useRef<HTMLDivElement>(null)
 
   const detailQuery = useQuery({
-    queryKey: ['calibration-detail', positionId, talentId, year],
-    queryFn: ({ signal }) => getCalibrationDetail(positionId, talentId, year, signal),
+    queryKey: [
+      isTalentCard ? 'talent-card-detail' : 'calibration-detail',
+      positionId,
+      talentId,
+      year,
+    ],
+    queryFn: ({ signal }) =>
+      isTalentCard
+        ? getTalentCard(positionId, talentId, year, signal)
+        : getCalibrationDetail(positionId, talentId, year, signal),
     enabled: Boolean(positionId && talentId && validYear),
     retry: false,
   })
@@ -110,7 +127,8 @@ export function CalibrationDetailPage() {
     },
   })
   const hasUnsaved =
-    assessment.dirty || draft.dirty || assessment.status === 'saving' || draft.status === 'saving'
+    !isTalentCard &&
+    (assessment.dirty || draft.dirty || assessment.status === 'saving' || draft.status === 'saving')
 
   useEffect(() => {
     function warnBeforeLeave(event: BeforeUnloadEvent) {
@@ -139,14 +157,22 @@ export function CalibrationDetailPage() {
   }
 
   if (detailQuery.isPending) {
-    return <div className={styles.loading} role="status">正在加载校准上下文…</div>
+    return (
+      <div className={styles.loading} role="status">
+        {isTalentCard ? '正在加载人才卡片…' : '正在加载校准上下文…'}
+      </div>
+    )
   }
 
   if (detailQuery.isError || !detailQuery.data) {
     return (
       <div ref={errorRef} className={styles.errorSummary} role="alert" tabIndex={-1}>
-        <h1>无法加载校准详情</h1>
-        <p>岗位、人才或提名上下文不存在，或服务暂时不可用。</p>
+        <h1>{isTalentCard ? '无法加载人才卡片' : '无法加载校准详情'}</h1>
+        <p>
+          {isTalentCard
+            ? '岗位与在岗人员关联不存在，或服务暂时不可用。'
+            : '岗位、人才或提名上下文不存在，或服务暂时不可用。'}
+        </p>
         <button type="button" onClick={() => void detailQuery.refetch()}>重新加载</button>
         <Link to="/">返回 Dashboard</Link>
       </div>
@@ -163,34 +189,39 @@ export function CalibrationDetailPage() {
     <div className={styles.workspace}>
       <header className={styles.header}>
         <div>
-          <p>Position nomination · {year}</p>
-          <h1>Ready for {position.position_code}</h1>
-          <span>{position.position_name || '未命名岗位'} · {position.division} · {position.function_name || 'Function 未提供'}</span>
+          <p>{isTalentCard ? `Incumbent talent card · ${year}` : `Position nomination · ${year}`}</p>
+          <h1>{isTalentCard ? 'Talent Calibration Record' : `Ready for ${position.position_code}`}</h1>
+          <span>
+            {isTalentCard && `${talent.display_name} · `}
+            {position.position_name || '未命名岗位'} · {position.division} · {position.function_name || 'Function 未提供'}
+          </span>
         </div>
-        <div className={styles.headerActions}>
-          <Link to="/">返回 Dashboard</Link>
-          <button
-            type="button"
-            disabled={!canEdit || result.meeting_status === 'SUBMITTED'}
-            onClick={() => { void assessment.flush(); void draft.flush() }}
-          >
-            Save Draft
-          </button>
-          <button
-            type="button"
-            disabled={
-              result.meeting_status === 'SUBMITTED' ||
-              !canEdit ||
-              !result.id ||
-              draft.dirty ||
-              draft.status !== 'saved' ||
-              submitMutation.isPending
-            }
-            onClick={() => submitMutation.mutate(draft.value.version)}
-          >
-            {result.meeting_status === 'SUBMITTED' ? 'Submitted' : 'Submit'}
-          </button>
-        </div>
+        {!isTalentCard && (
+          <div className={styles.headerActions}>
+            <Link to="/">返回 Dashboard</Link>
+            <button
+              type="button"
+              disabled={!canEdit || result.meeting_status === 'SUBMITTED'}
+              onClick={() => { void assessment.flush(); void draft.flush() }}
+            >
+              Save Draft
+            </button>
+            <button
+              type="button"
+              disabled={
+                result.meeting_status === 'SUBMITTED' ||
+                !canEdit ||
+                !result.id ||
+                draft.dirty ||
+                draft.status !== 'saved' ||
+                submitMutation.isPending
+              }
+              onClick={() => submitMutation.mutate(draft.value.version)}
+            >
+              {result.meeting_status === 'SUBMITTED' ? 'Submitted' : 'Submit'}
+            </button>
+          </div>
+        )}
       </header>
 
       <div className={styles.contextGrid}>
@@ -207,14 +238,22 @@ export function CalibrationDetailPage() {
             <div><dt>Seniority</dt><dd>{talent.tenure_count || '—'}</dd></div>
           </dl>
           <div className={styles.nominationMeta}>
-            {nominations.map((item) => <span key={item.id}>{item.readiness.replaceAll('_', ' ')}</span>)}
+            {nominations.length > 0
+              ? nominations.map((item) => (
+                  <span key={item.id}>{item.readiness.replaceAll('_', ' ')}</span>
+                ))
+              : isTalentCard && <span>INCUMBENT</span>}
           </div>
         </section>
 
-        <form className={styles.assessmentSection} aria-labelledby="assessment-heading" onBlur={() => void assessment.flush()}>
+        <form
+          className={styles.assessmentSection}
+          aria-labelledby="assessment-heading"
+          onBlur={isTalentCard ? undefined : () => void assessment.flush()}
+        >
           <div className={styles.sectionHeading}>
-            <div><h2 id="assessment-heading">人员评估</h2><p>共享评估；保存后会影响该人才的其他岗位视图。</p></div>
-            <SaveState status={assessment.status} onRetry={() => void assessment.flush()} />
+            <div><h2 id="assessment-heading">人员评估</h2><p>{isTalentCard ? '共享人才评估信息。' : '共享评估；保存后会影响该人才的其他岗位视图。'}</p></div>
+            {!isTalentCard && <SaveState status={assessment.status} onRetry={() => void assessment.flush()} />}
           </div>
           {([
             ['competency_leadership', 'Competency & Leadership'],
@@ -222,7 +261,7 @@ export function CalibrationDetailPage() {
             ['mobility_check', 'Mobility Check'],
             ['movement_notes', 'Movement Notes'],
           ] as const).map(([field, label]) => (
-            <label key={field}><span>{label}</span><textarea disabled={!canEdit} rows={3} maxLength={5000} value={assessment.value[field] || ''} onChange={(event) => updateAssessmentText(field, event.target.value)} /></label>
+            <label key={field}><span>{label}</span><textarea disabled={!canWrite} rows={3} maxLength={5000} value={assessment.value[field] || ''} onChange={(event) => updateAssessmentText(field, event.target.value)} /></label>
           ))}
           <fieldset className={styles.careerFields}>
             <legend>Career Elements</legend>
@@ -231,7 +270,7 @@ export function CalibrationDetailPage() {
               ['international_experience', 'International'], ['leadership_experience', 'Leadership'],
               ['project_experience', 'Project'],
             ] as const).map(([field, label]) => (
-              <label key={field}><input type="checkbox" disabled={!canEdit} checked={assessment.value[field] === true} onChange={(event) => assessment.setValue((current) => ({ ...current, [field]: event.target.checked }))} />{label}</label>
+              <label key={field}><input type="checkbox" disabled={!canWrite} checked={assessment.value[field] === true} onChange={(event) => assessment.setValue((current) => ({ ...current, [field]: event.target.checked }))} />{label}</label>
             ))}
           </fieldset>
         </form>
@@ -247,10 +286,14 @@ export function CalibrationDetailPage() {
         </aside>
       </div>
 
-      <form className={styles.resultSection} aria-labelledby="result-heading" onBlur={() => void draft.flush()}>
+      <form
+        className={styles.resultSection}
+        aria-labelledby="result-heading"
+        onBlur={isTalentCard ? undefined : () => void draft.flush()}
+      >
         <div className={styles.sectionHeading}>
           <div><h2 id="result-heading">Calibration Meeting Result</h2><p>{result.meeting_status} · {year} · 仅当前岗位上下文</p></div>
-          <SaveState status={draft.status} onRetry={() => void draft.flush()} />
+          {!isTalentCard && <SaveState status={draft.status} onRetry={() => void draft.flush()} />}
         </div>
         <div className={styles.resultGrid}>
           {([
@@ -259,10 +302,10 @@ export function CalibrationDetailPage() {
             ['ready_3_5_result', '3–5 years ready for position'],
             ['development_action', 'Development Action · position / capability / timeline / owner'],
           ] as const).map(([field, label]) => (
-            <label key={field}><span>{label}</span><textarea disabled={!canEdit || result.meeting_status === 'SUBMITTED'} rows={4} maxLength={5000} value={draft.value[field] || ''} onChange={(event) => updateDraftText(field, event.target.value)} /></label>
+            <label key={field}><span>{label}</span><textarea disabled={!canWrite || result.meeting_status === 'SUBMITTED'} rows={4} maxLength={5000} value={draft.value[field] || ''} onChange={(event) => updateDraftText(field, event.target.value)} /></label>
           ))}
         </div>
-        {submitMutation.isError && <p className={styles.saveError} role="alert">提交失败，请刷新后重试。</p>}
+        {!isTalentCard && submitMutation.isError && <p className={styles.saveError} role="alert">提交失败，请刷新后重试。</p>}
       </form>
     </div>
   )

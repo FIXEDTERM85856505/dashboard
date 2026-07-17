@@ -86,6 +86,21 @@ def get_calibration_detail(
     return CalibrationService(db).get_detail(position_id, talent_id, year)
 
 
+@router.get(
+    "/{position_id}/talents/{talent_id}/talent-card",
+    response_model=CalibrationDetailRead,
+)
+def get_incumbent_talent_card(
+    position_id: UUID,
+    talent_id: UUID,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[AuthContext, Depends(require_business_reader)],
+    year: Annotated[int, Query(ge=2000, le=2100)],
+) -> CalibrationDetailRead:
+    authorize_position(current_user, position_id)
+    return CalibrationService(db).get_incumbent_card(position_id, talent_id, year)
+
+
 @router.put(
     "/{position_id}/talents/{talent_id}/calibration/{year}",
     response_model=CalibrationDraftRead,

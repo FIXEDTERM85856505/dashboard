@@ -28,6 +28,10 @@ export function AppRoutes() {
             path="/positions/:positionId/talents/:talentId/calibration"
             element={<CalibrationDetailPage />}
           />
+          <Route
+            path="/positions/:positionId/talents/:talentId/talent-card"
+            element={<CalibrationDetailPage mode="talent-card" />}
+          />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>
