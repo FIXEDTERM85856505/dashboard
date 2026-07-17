@@ -35,11 +35,18 @@ class Talent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     retirement_countdown: Mapped[str | None] = mapped_column(String(30), nullable=True)
     tenure_count: Mapped[str | None] = mapped_column(String(30), nullable=True)
     is_unstable: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    key_to_retain: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     is_active: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,
         default=True,
         server_default=text("true"),
+    )
+    version: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=1,
+        server_default=text("1"),
     )
 
     incumbent_positions: Mapped[list[Position]] = relationship(

@@ -19,6 +19,7 @@ from app.schemas.calibration import (
     CalibrationDraftData,
     CalibrationDraftRead,
     CalibrationLifecycleRequest,
+    TalentCardSaveData,
 )
 from app.schemas.nominations import NominationCreate, NominationMutationRead
 from app.schemas.rules import RuleResult
@@ -99,6 +100,33 @@ def get_incumbent_talent_card(
 ) -> CalibrationDetailRead:
     authorize_position(current_user, position_id)
     return CalibrationService(db).get_incumbent_card(position_id, talent_id, year)
+
+
+@router.put(
+    "/{position_id}/talents/{talent_id}/talent-card/{year}",
+    response_model=CalibrationDetailRead,
+)
+def save_incumbent_talent_card(
+    position_id: UUID,
+    talent_id: UUID,
+    year: Annotated[int, Path(ge=2000, le=2100)],
+    payload: TalentCardSaveData,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[AuthContext, Depends(require_calibration_editor)],
+    request_id: Annotated[str, Depends(get_request_id)],
+) -> CalibrationDetailRead:
+    authorize_position(current_user, position_id, write=True)
+    return CalibrationService(db).save_incumbent_card(
+        position_id,
+        talent_id,
+        year,
+        payload,
+        current_user.actor,
+        request_id,
+        authorized_position_ids=(
+            None if current_user.all_positions else current_user.position_ids
+        ),
+    )
 
 
 @router.put(

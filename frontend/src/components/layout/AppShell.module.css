@@ -280,6 +280,42 @@
   overflow: hidden;
 }
 
+.talentCardMain {
+  position: relative;
+  padding: 0;
+}
+
+.talentCardBackground {
+  height: 100%;
+  min-height: 0;
+  padding: var(--space-5) clamp(var(--space-5), 2vw, var(--space-8));
+  overflow: hidden;
+  pointer-events: none;
+}
+
+@media (min-width: 52.01rem) {
+  .talentCardApp {
+    grid-template-rows: 3.5rem minmax(0, 1fr);
+  }
+
+  .talentCardApp .header {
+    min-height: 3.5rem;
+  }
+
+  .talentCardApp .brand {
+    gap: var(--space-4);
+    font-size: 1rem;
+  }
+
+  .talentCardApp .brand img {
+    width: 8.5rem;
+  }
+
+  .talentCardApp .brandDivider {
+    height: 2rem;
+  }
+}
+
 @media (hover: hover) {
   .navItem:not(.activeNavItem):not([aria-disabled='true']):hover,
   .collapseButton:hover,
@@ -362,6 +398,15 @@
 
   .dashboardMain {
     overflow: auto;
+  }
+
+  .talentCardMain {
+    overflow: hidden;
+    padding: 0;
+  }
+
+  .talentCardBackground {
+    padding: var(--space-5);
   }
 }
 

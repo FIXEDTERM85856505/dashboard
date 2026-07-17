@@ -1,7 +1,6 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ApiError, apiRequest } from '../api/client'
 import {
   getDashboardSummary,
   getPositions,
@@ -14,45 +13,6 @@ import styles from './DashboardPage.module.css'
 
 const PAGE_SIZE = 25
 
-interface ExcelPreviewResponse {
-  preview_token: string
-  file_sha256: string
-  add_count: number
-  update_count: number
-  conflict_count: number
-  error_count: number
-}
-
-interface ExcelCommitResponse {
-  status: 'COMMITTED'
-  add_count: number
-  update_count: number
-  row_count: number
-}
-
-async function importPositionWorkbook(file: File) {
-  const formData = new FormData()
-  formData.append('file', file)
-  const preview = await apiRequest<ExcelPreviewResponse>('/import/excel/preview', {
-    method: 'POST',
-    body: formData,
-  })
-  if (preview.conflict_count || preview.error_count) {
-    throw new ApiError(
-      409,
-      'IMPORT_PREVIEW_HAS_ISSUES',
-      '文件存在 ' + preview.conflict_count + ' 个冲突和 ' + preview.error_count + ' 个错误，未写入数据库。',
-    )
-  }
-  return apiRequest<ExcelCommitResponse>('/import/excel/commit', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      preview_token: preview.preview_token,
-      file_sha256: preview.file_sha256,
-    }),
-  })
-}
 const EMPTY_FILTERS: DashboardFilters = {
   q: '',
   division: '',
@@ -62,28 +22,11 @@ const EMPTY_FILTERS: DashboardFilters = {
 }
 
 export function DashboardPage() {
-  const { canEdit, isHrAdmin } = useAuth()
+  const { canEdit } = useAuth()
   const queryClient = useQueryClient()
   const [filters, setFilters] = useState<DashboardFilters>(EMPTY_FILTERS)
   const [page, setPage] = useState(1)
-  const [importFile, setImportFile] = useState<File | null>(null)
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const debouncedFilters = useDebouncedValue(filters, 350)
-  const importMutation = useMutation({
-    mutationFn: importPositionWorkbook,
-    onSuccess: async () => {
-      setPage(1)
-      setImportFile(null)
-      if (fileInputRef.current) {
-        fileInputRef.current.value = ''
-      }
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['positions'] }),
-        queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] }),
-      ])
-    },
-  })
-
   useEffect(() => {
     setPage(1)
   }, [debouncedFilters])
@@ -143,7 +86,6 @@ export function DashboardPage() {
     <div className={styles.workspace} aria-busy={isRefreshing}>
       <header className={styles.pageHeader}>
         <div>
-          <p className={styles.context}>SL2 succession planning</p>
           <h1>Position Dashboard</h1>
           <p className={styles.scope}>当前视图展示有效岗位，并支持维护三个成熟度阶段的提名。</p>
         </div>
@@ -152,51 +94,6 @@ export function DashboardPage() {
           {isRefreshing ? '正在更新' : '数据已同步'}
         </div>
       </header>
-
-      {isHrAdmin && (
-        <section className={styles.importSection} aria-labelledby="position-import-heading">
-          <div>
-            <h2 id="position-import-heading">更新岗位与在岗人员数据</h2>
-            <p>上传包含稳定 position_code 和 employee_ref 的 position&amp;incumbent.xlsx。</p>
-          </div>
-          <div className={styles.importControls}>
-            <input
-              ref={fileInputRef}
-              aria-label="选择岗位与在岗人员 Excel 文件"
-              type="file"
-              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              disabled={importMutation.isPending}
-              onChange={(event) => {
-                setImportFile(event.currentTarget.files?.[0] ?? null)
-                importMutation.reset()
-              }}
-            />
-            <button
-              type="button"
-              disabled={!importFile || importMutation.isPending}
-              onClick={() => {
-                if (importFile) {
-                  importMutation.mutate(importFile)
-                }
-              }}
-            >
-              {importMutation.isPending ? '正在导入…' : '上传并刷新'}
-            </button>
-          </div>
-          {importMutation.isError && (
-            <p className={styles.importError} role="alert">
-              {importMutation.error instanceof Error
-                ? importMutation.error.message
-                : '导入失败，请检查文件后重试。'}
-            </p>
-          )}
-          {importMutation.isSuccess && (
-            <p className={styles.importSuccess} role="status">
-              导入完成：新增 {importMutation.data.add_count} 项，更新 {importMutation.data.update_count} 项；岗位数据已刷新。
-            </p>
-          )}
-        </section>
-      )}
 
       <section className={styles.metricsSection} aria-labelledby="coverage-heading">
         <div className={styles.sectionHeading}>

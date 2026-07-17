@@ -1,10 +1,42 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from './App'
-import { installDashboardFetch } from './test/dashboardFixtures'
-import { installCalibrationFetch } from './test/calibrationFixtures'
+import { dashboardSummary, installDashboardFetch, positionPage } from './test/dashboardFixtures'
+import { calibrationDetail, installCalibrationFetch } from './test/calibrationFixtures'
+
+
+function installAppFetch() {
+  let detail = calibrationDetail
+  const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input)
+    if (url.includes('/talent-card')) {
+      if (init?.method === 'PUT') {
+        const payload = JSON.parse(String(init.body))
+        detail = {
+          ...detail,
+          talent: { ...detail.talent, ...payload.talent, version: payload.talent.version + 1 },
+          position: { ...detail.position, ...payload.position, version: payload.position.version + 1 },
+          assessment: { ...detail.assessment, ...payload.assessment, version: payload.assessment.version + 1 },
+          meeting_result: {
+            ...detail.meeting_result,
+            ...payload.meeting_result,
+            id: 'result-1',
+            version: payload.meeting_result.version + 1,
+          },
+        }
+      }
+      return Promise.resolve({ ok: true, status: 200, json: async () => detail })
+    }
+    if (url.includes('/dashboard/summary')) {
+      return Promise.resolve({ ok: true, status: 200, json: async () => dashboardSummary })
+    }
+    return Promise.resolve({ ok: true, status: 200, json: async () => positionPage })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
 
 function renderRoute(route: string) {
   const client = new QueryClient({
@@ -49,20 +81,60 @@ describe('应用路由', () => {
     )
   })
 
-  it('通过独立路由渲染只读 Talent Card', async () => {
-    installCalibrationFetch()
+  it('通过独立路由在 Dashboard 之上渲染可编辑 Talent Card', async () => {
+    const fetchMock = installAppFetch()
     renderRoute('/positions/position-1/talents/talent-2/talent-card?year=2027')
 
     expect(
       await screen.findByRole('heading', { name: 'Talent Calibration Record' }),
     ).toBeInTheDocument()
-    expect(screen.getByLabelText('Competency & Leadership')).toBeDisabled()
-    expect(screen.queryByRole('button', { name: 'Save Draft' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Submit' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '返回 Position Dashboard' })).toHaveAttribute(
-      'href',
-      '/',
-    )
+    expect(screen.getByRole('dialog', { name: 'Talent Calibration Record' })).toBeInTheDocument()
+    expect(await screen.findByLabelText('Competency & Leadership')).toBeEnabled()
+    expect(screen.getByRole('button', { name: '保存修改' })).toBeDisabled()
+    expect(screen.getByRole('heading', { name: 'Position Dashboard' })).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('人员姓名'), { target: { value: '更新后的在岗人' } })
+    fireEvent.click(screen.getByRole('button', { name: '保存修改' }))
+
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some(([input, init]) =>
+        String(input).includes('/talent-card/2027') && init?.method === 'PUT',
+      )).toBe(true)
+    })
+    expect(await screen.findByText('已保存，并已刷新 Dashboard。')).toBeInTheDocument()
+  })
+
+  it('点击 Dashboard 在岗人员会打开 Talent Card', async () => {
+    installAppFetch()
+    renderRoute('/')
+
+    fireEvent.click(await screen.findByRole('link', { name: '示例现任甲' }))
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Talent Calibration Record' }),
+    ).toBeInTheDocument()
+    expect(await screen.findByLabelText('人员姓名')).toBeEnabled()
+  })
+
+  it('Talent Review 通过下拉选择并打开无应用外壳的全页 Talent Card', async () => {
+    installAppFetch()
+    renderRoute('/')
+
+    fireEvent.click(screen.getByRole('link', { name: 'Talent Review' }))
+    expect(await screen.findByRole('heading', { name: 'Talent Review' })).toBeInTheDocument()
+
+    fireEvent.change(await screen.findByRole('combobox', { name: '选择人员' }), {
+      target: { value: 'position-1:talent-incumbent-1' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '查看 Talent Calibration Record' }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Talent Calibration Record' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('main').className).toContain('pageOverlay')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: '主导航' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: '返回 Talent Review' }).length).toBeGreaterThan(0)
   })
 
   it('为未知地址显示 404 页面', () => {

@@ -74,6 +74,7 @@ class ExcelImportParser:
         "talent_employee_ref",
         "talent_name",
         "talent_division",
+        "talent_function",
         "talent_location",
         "grade",
         "current_position_since",
@@ -89,6 +90,7 @@ class ExcelImportParser:
         "project_experience",
         "movement_notes",
         "is_unstable",
+        "key_to_retain",
     )
     overview_header_aliases = {
         "function": "function_name",
@@ -312,6 +314,7 @@ class ExcelImportParser:
                         "leadership_experience",
                         "project_experience",
                         "is_unstable",
+                        "key_to_retain",
                     )
                 }
             except ValueError as error:
@@ -332,6 +335,7 @@ class ExcelImportParser:
             }
             for field_name in (
                 "talent_division",
+                "talent_function",
                 "talent_location",
                 "grade",
                 "retirement_countdown",

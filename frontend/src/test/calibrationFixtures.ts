@@ -5,12 +5,14 @@ export const calibrationDetail: CalibrationDetail = {
   position: {
     id: 'position-1', position_code: 'AAA/POSITION-001', position_name: '示例岗位',
     division: 'AAA', function_name: 'Engineering', location: 'CN',
+    span_of_control: 6, version: 1,
   },
   talent: {
     id: 'talent-2', display_name: '示例校准人才', grade: 'G7', division: 'AAA',
     function_name: 'Engineering', location: 'CN', performance: 'Strong', tp_info: 'TP2',
     tp_year: 2026, current_position_since: '2023-01-01', retirement_countdown: '10+ years',
     tenure_count: '3 years', is_unstable: false,
+    key_to_retain: false, version: 1,
   },
   nominations: [{
     id: 'nomination-1', readiness: 'READY_NOW', nomination_note: null,

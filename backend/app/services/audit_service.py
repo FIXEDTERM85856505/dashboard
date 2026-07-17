@@ -32,6 +32,15 @@ SENSITIVE_FIELDS = {
     "function_name",
     "location",
     "current_position_since",
+    "grade",
+    "performance",
+    "tp_info",
+    "tp_year",
+    "retirement_countdown",
+    "tenure_count",
+    "is_unstable",
+    "key_to_retain",
+    "span_of_control",
 }
 
 

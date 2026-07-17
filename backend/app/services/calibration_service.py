@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import exists, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -25,6 +25,9 @@ from app.schemas.calibration import (
     CalibrationNomination,
     CalibrationPosition,
     CalibrationTalent,
+    TalentCardPositionData,
+    TalentCardSaveData,
+    TalentCardTalentData,
 )
 from app.services.rule_service import RuleService
 from app.services.audit_service import AuditService
@@ -53,6 +56,30 @@ CALIBRATION_AUDIT_FIELDS = (
     "meeting_status",
     "version",
 )
+TALENT_PROFILE_AUDIT_FIELDS = (
+    "display_name",
+    "grade",
+    "division",
+    "function_name",
+    "location",
+    "performance",
+    "tp_info",
+    "tp_year",
+    "current_position_since",
+    "retirement_countdown",
+    "tenure_count",
+    "is_unstable",
+    "key_to_retain",
+    "version",
+)
+POSITION_PROFILE_AUDIT_FIELDS = (
+    "position_name",
+    "division",
+    "function_name",
+    "location",
+    "span_of_control",
+    "version",
+)
 
 
 class CalibrationService:
@@ -68,17 +95,7 @@ class CalibrationService:
         position, talent, nominations = self._get_context(position_id, talent_id)
         assessment = self.session.get(TalentAssessment, talent_id)
         result = self._get_result(position_id, talent_id, year)
-        return CalibrationDetailRead(
-            position=CalibrationPosition.model_validate(position, from_attributes=True),
-            talent=CalibrationTalent.model_validate(talent, from_attributes=True),
-            nominations=[
-                CalibrationNomination.model_validate(item, from_attributes=True)
-                for item in nominations
-            ],
-            assessment=self._assessment_read(assessment),
-            checks=RuleService(self.session).talent_checks(talent, nominations, assessment),
-            meeting_result=self._draft_read(result, year),
-        )
+        return self._detail_read(position, talent, nominations, assessment, result, year)
 
     def get_incumbent_card(
         self,
@@ -86,46 +103,58 @@ class CalibrationService:
         talent_id: UUID,
         year: int,
     ) -> CalibrationDetailRead:
-        context = self.session.execute(
-            select(Position, Talent)
-            .join(Talent, Talent.id == Position.incumbent_talent_id)
-            .where(
-                Position.id == position_id,
-                Position.is_active.is_(True),
-                Talent.id == talent_id,
-                Talent.is_active.is_(True),
-            )
-        ).one_or_none()
-        if context is None:
-            raise DomainNotFound(
-                "TALENT_CARD_CONTEXT_NOT_FOUND",
-                "人才卡片上下文不存在。",
-            )
-        position, talent = context
-        nominations = list(
-            self.session.scalars(
-                select(Nomination)
-                .where(
-                    Nomination.position_id == position_id,
-                    Nomination.talent_id == talent_id,
-                    Nomination.is_deleted.is_(False),
-                )
-                .order_by(Nomination.sort_order, Nomination.created_at)
-            ).all()
+        position, talent, nominations = self._get_incumbent_context(
+            position_id, talent_id
         )
         assessment = self.session.get(TalentAssessment, talent_id)
         result = self._get_result(position_id, talent_id, year)
-        return CalibrationDetailRead(
-            position=CalibrationPosition.model_validate(position, from_attributes=True),
-            talent=CalibrationTalent.model_validate(talent, from_attributes=True),
-            nominations=[
-                CalibrationNomination.model_validate(item, from_attributes=True)
-                for item in nominations
-            ],
-            assessment=self._assessment_read(assessment),
-            checks=RuleService(self.session).talent_checks(talent, nominations, assessment),
-            meeting_result=self._draft_read(result, year),
-        )
+        return self._detail_read(position, talent, nominations, assessment, result, year)
+
+    def save_incumbent_card(
+        self,
+        position_id: UUID,
+        talent_id: UUID,
+        year: int,
+        payload: TalentCardSaveData,
+        actor: str,
+        request_id: str,
+        authorized_position_ids: frozenset[UUID] | None = None,
+    ) -> CalibrationDetailRead:
+        try:
+            position, talent, _ = self._get_incumbent_context(
+                position_id, talent_id, for_update=True
+            )
+            self._ensure_shared_talent_write_access(
+                talent_id, authorized_position_ids
+            )
+            audit = AuditService(self.session)
+            if payload.talent is not None:
+                self._save_talent_profile(
+                    talent, payload.talent, audit, actor, request_id
+                )
+            if payload.position is not None:
+                self._save_position_profile(
+                    position, payload.position, audit, actor, request_id
+                )
+            if payload.assessment is not None:
+                self._save_assessment_in_transaction(
+                    talent_id, payload.assessment, audit, actor, request_id
+                )
+            if payload.meeting_result is not None:
+                self._save_draft_in_transaction(
+                    position_id,
+                    talent_id,
+                    year,
+                    payload.meeting_result,
+                    audit,
+                    actor,
+                    request_id,
+                )
+            self._commit()
+        except Exception:
+            self.session.rollback()
+            raise
+        return self.get_incumbent_card(position_id, talent_id, year)
 
     def save_assessment(
         self,
@@ -135,72 +164,14 @@ class CalibrationService:
         request_id: str,
         authorized_position_ids: frozenset[UUID] | None = None,
     ) -> AssessmentRead:
-        talent = self.session.scalar(
-            select(Talent).where(Talent.id == talent_id).with_for_update()
+        talent = self._get_active_talent_for_update(
+            talent_id, authorized_position_ids
         )
-        if talent is None or not talent.is_active:
-            if authorized_position_ids is not None:
-                # 岗位编辑者不应通过响应差异探测全局人才是否存在。
-                raise DomainForbidden(
-                    "POSITION_ACCESS_DENIED",
-                    "当前用户没有该人才所属岗位权限。",
-                )
-            raise DomainNotFound("TALENT_NOT_FOUND", "人才不存在。")
-        if authorized_position_ids is not None:
-            affected_position_ids = frozenset(
-                self.session.scalars(
-                    select(Nomination.position_id)
-                    .join(Position, Position.id == Nomination.position_id)
-                    .where(
-                        Nomination.talent_id == talent_id,
-                        Nomination.is_deleted.is_(False),
-                        Position.is_active.is_(True),
-                    )
-                    .distinct()
-                ).all()
-            )
-            # 在人才行锁内做最终授权检查，与新增/恢复提名形成同一串行化边界。
-            if not affected_position_ids or not affected_position_ids.issubset(
-                authorized_position_ids
-            ):
-                raise DomainForbidden(
-                    "POSITION_ACCESS_DENIED",
-                    "当前用户没有该人才所属岗位权限。",
-                )
-        assessment = self.session.scalar(
-            select(TalentAssessment)
-            .where(TalentAssessment.talent_id == talent_id)
-            .with_for_update()
+        self._ensure_shared_talent_write_access(
+            talent.id, authorized_position_ids
         )
-        audit = AuditService(self.session)
-        if assessment is None:
-            if payload.version != 0:
-                raise DomainConflict(
-                    "VERSION_CONFLICT",
-                    "评估尚未创建，请刷新后重试。",
-                    {"latest": {"id": str(talent_id), "version": 0}},
-                )
-            assessment = TalentAssessment(talent_id=talent_id, version=1)
-            self.session.add(assessment)
-            before: dict[str, object] = {}
-            action = "CREATE"
-        else:
-            audit.ensure_version(assessment, payload.version)
-            before = audit.snapshot(assessment, ASSESSMENT_AUDIT_FIELDS)
-            assessment.version += 1
-            action = "UPDATE"
-        for field, value in payload.model_dump(exclude={"version"}).items():
-            setattr(assessment, field, value)
-        assessment.updated_by = actor
-        self.session.flush()
-        audit.record(
-            "ASSESSMENT",
-            talent_id,
-            action,
-            actor,
-            request_id,
-            before,
-            audit.snapshot(assessment, ASSESSMENT_AUDIT_FIELDS),
+        assessment = self._save_assessment_in_transaction(
+            talent_id, payload, AuditService(self.session), actor, request_id
         )
         self._commit()
         return self._assessment_read(assessment)
@@ -215,46 +186,14 @@ class CalibrationService:
         request_id: str,
     ) -> CalibrationDraftRead:
         self._get_context(position_id, talent_id, for_update=True)
-        result = self._get_result(position_id, talent_id, year, for_update=True)
-        audit = AuditService(self.session)
-        if result is None:
-            if payload.version != 0:
-                raise DomainConflict(
-                    "VERSION_CONFLICT",
-                    "校准结果尚未创建，请刷新后重试。",
-                    {"latest": {"version": 0, "meeting_status": "DRAFT"}},
-                )
-            result = CalibrationResult(
-                position_id=position_id,
-                talent_id=talent_id,
-                calibration_year=year,
-                version=1,
-            )
-            self.session.add(result)
-            before: dict[str, object] = {}
-            action = "CREATE"
-        else:
-            audit.ensure_version(result, payload.version)
-            if result.meeting_status == "SUBMITTED":
-                raise DomainConflict(
-                    "CALIBRATION_SUBMITTED_READ_ONLY",
-                    "校准结果已提交，重开前不能修改。",
-                )
-            before = audit.snapshot(result, CALIBRATION_AUDIT_FIELDS)
-            result.version += 1
-            action = "UPDATE"
-        for field, value in payload.model_dump(exclude={"version"}).items():
-            setattr(result, field, value)
-        result.updated_by = actor
-        self.session.flush()
-        audit.record(
-            "CALIBRATION_RESULT",
-            result.id,
-            action,
+        result = self._save_draft_in_transaction(
+            position_id,
+            talent_id,
+            year,
+            payload,
+            AuditService(self.session),
             actor,
             request_id,
-            before,
-            audit.snapshot(result, CALIBRATION_AUDIT_FIELDS),
         )
         self._commit()
         return self._draft_read(result, year)
@@ -324,6 +263,253 @@ class CalibrationService:
         )
         self._commit()
         return self._draft_read(result, year)
+
+    def _get_active_talent_for_update(
+        self,
+        talent_id: UUID,
+        authorized_position_ids: frozenset[UUID] | None,
+    ) -> Talent:
+        talent = self.session.scalar(
+            select(Talent)
+            .where(Talent.id == talent_id, Talent.is_active.is_(True))
+            .with_for_update()
+        )
+        if talent is not None:
+            return talent
+        if authorized_position_ids is not None:
+            # 岗位编辑者不应通过响应差异探测全局人才是否存在。
+            raise DomainForbidden(
+                "POSITION_ACCESS_DENIED",
+                "当前用户没有该人才所属岗位权限。",
+            )
+        raise DomainNotFound("TALENT_NOT_FOUND", "人才不存在。")
+
+    def _ensure_shared_talent_write_access(
+        self,
+        talent_id: UUID,
+        authorized_position_ids: frozenset[UUID] | None,
+    ) -> None:
+        if authorized_position_ids is None:
+            return
+        nominated_for_position = exists().where(
+            Nomination.position_id == Position.id,
+            Nomination.talent_id == talent_id,
+            Nomination.is_deleted.is_(False),
+        )
+        affected_position_ids = frozenset(
+            self.session.scalars(
+                select(Position.id)
+                .where(
+                    Position.is_active.is_(True),
+                    or_(
+                        Position.incumbent_talent_id == talent_id,
+                        nominated_for_position,
+                    ),
+                )
+                .distinct()
+            ).all()
+        )
+        # 共享资料会影响所有关联岗位，编辑者必须同时拥有全部有效岗位权限。
+        if not affected_position_ids or not affected_position_ids.issubset(
+            authorized_position_ids
+        ):
+            raise DomainForbidden(
+                "POSITION_ACCESS_DENIED",
+                "当前用户没有该人才所属岗位权限。",
+            )
+
+    def _save_talent_profile(
+        self,
+        talent: Talent,
+        payload: TalentCardTalentData,
+        audit: AuditService,
+        actor: str,
+        request_id: str,
+    ) -> None:
+        updates = payload.model_dump(exclude={"version"}, exclude_unset=True)
+        if not updates:
+            return
+        audit.ensure_version(talent, payload.version)
+        before = audit.snapshot(talent, TALENT_PROFILE_AUDIT_FIELDS)
+        for field, value in updates.items():
+            setattr(talent, field, value)
+        talent.version += 1
+        self.session.flush()
+        audit.record(
+            "TALENT",
+            talent.id,
+            "UPDATE",
+            actor,
+            request_id,
+            before,
+            audit.snapshot(talent, TALENT_PROFILE_AUDIT_FIELDS),
+        )
+
+    def _save_position_profile(
+        self,
+        position: Position,
+        payload: TalentCardPositionData,
+        audit: AuditService,
+        actor: str,
+        request_id: str,
+    ) -> None:
+        updates = payload.model_dump(exclude={"version"}, exclude_unset=True)
+        if not updates:
+            return
+        audit.ensure_version(position, payload.version)
+        before = audit.snapshot(position, POSITION_PROFILE_AUDIT_FIELDS)
+        for field, value in updates.items():
+            setattr(position, field, value)
+        position.version += 1
+        self.session.flush()
+        audit.record(
+            "POSITION",
+            position.id,
+            "UPDATE",
+            actor,
+            request_id,
+            before,
+            audit.snapshot(position, POSITION_PROFILE_AUDIT_FIELDS),
+        )
+
+    def _save_assessment_in_transaction(
+        self,
+        talent_id: UUID,
+        payload: AssessmentData,
+        audit: AuditService,
+        actor: str,
+        request_id: str,
+    ) -> TalentAssessment:
+        assessment = self.session.scalar(
+            select(TalentAssessment)
+            .where(TalentAssessment.talent_id == talent_id)
+            .with_for_update()
+        )
+        if assessment is None:
+            if payload.version != 0:
+                raise DomainConflict(
+                    "VERSION_CONFLICT",
+                    "评估尚未创建，请刷新后重试。",
+                    {"latest": {"id": str(talent_id), "version": 0}},
+                )
+            assessment = TalentAssessment(talent_id=talent_id, version=1)
+            self.session.add(assessment)
+            before: dict[str, object] = {}
+            action = "CREATE"
+        else:
+            audit.ensure_version(assessment, payload.version)
+            before = audit.snapshot(assessment, ASSESSMENT_AUDIT_FIELDS)
+            assessment.version += 1
+            action = "UPDATE"
+        for field, value in payload.model_dump(exclude={"version"}).items():
+            setattr(assessment, field, value)
+        assessment.updated_by = actor
+        self.session.flush()
+        audit.record(
+            "ASSESSMENT",
+            talent_id,
+            action,
+            actor,
+            request_id,
+            before,
+            audit.snapshot(assessment, ASSESSMENT_AUDIT_FIELDS),
+        )
+        return assessment
+
+    def _save_draft_in_transaction(
+        self,
+        position_id: UUID,
+        talent_id: UUID,
+        year: int,
+        payload: CalibrationDraftData,
+        audit: AuditService,
+        actor: str,
+        request_id: str,
+    ) -> CalibrationResult:
+        result = self._get_result(position_id, talent_id, year, for_update=True)
+        if result is None:
+            if payload.version != 0:
+                raise DomainConflict(
+                    "VERSION_CONFLICT",
+                    "校准结果尚未创建，请刷新后重试。",
+                    {"latest": {"version": 0, "meeting_status": "DRAFT"}},
+                )
+            result = CalibrationResult(
+                position_id=position_id,
+                talent_id=talent_id,
+                calibration_year=year,
+                version=1,
+            )
+            self.session.add(result)
+            before: dict[str, object] = {}
+            action = "CREATE"
+        else:
+            audit.ensure_version(result, payload.version)
+            if result.meeting_status == "SUBMITTED":
+                raise DomainConflict(
+                    "CALIBRATION_SUBMITTED_READ_ONLY",
+                    "校准结果已提交，重开前不能修改。",
+                )
+            before = audit.snapshot(result, CALIBRATION_AUDIT_FIELDS)
+            result.version += 1
+            action = "UPDATE"
+        for field, value in payload.model_dump(exclude={"version"}).items():
+            setattr(result, field, value)
+        result.updated_by = actor
+        self.session.flush()
+        audit.record(
+            "CALIBRATION_RESULT",
+            result.id,
+            action,
+            actor,
+            request_id,
+            before,
+            audit.snapshot(result, CALIBRATION_AUDIT_FIELDS),
+        )
+        return result
+
+    def _get_incumbent_context(
+        self,
+        position_id: UUID,
+        talent_id: UUID,
+        for_update: bool = False,
+    ) -> tuple[Position, Talent, list[Nomination]]:
+        position_statement = select(Position).where(
+            Position.id == position_id,
+            Position.is_active.is_(True),
+            Position.incumbent_talent_id == talent_id,
+        )
+        if for_update:
+            position_statement = position_statement.with_for_update()
+        position = self.session.scalar(position_statement)
+        if position is None:
+            raise DomainNotFound(
+                "TALENT_CARD_CONTEXT_NOT_FOUND",
+                "人才卡片上下文不存在。",
+            )
+        talent_statement = select(Talent).where(
+            Talent.id == talent_id, Talent.is_active.is_(True)
+        )
+        if for_update:
+            talent_statement = talent_statement.with_for_update()
+        talent = self.session.scalar(talent_statement)
+        if talent is None:
+            raise DomainNotFound(
+                "TALENT_CARD_CONTEXT_NOT_FOUND",
+                "人才卡片上下文不存在。",
+            )
+        nominations = list(
+            self.session.scalars(
+                select(Nomination)
+                .where(
+                    Nomination.position_id == position_id,
+                    Nomination.talent_id == talent_id,
+                    Nomination.is_deleted.is_(False),
+                )
+                .order_by(Nomination.sort_order, Nomination.created_at)
+            ).all()
+        )
+        return position, talent, nominations
 
     def _get_context(
         self,
@@ -400,6 +586,27 @@ class CalibrationService:
         except IntegrityError as error:
             self.session.rollback()
             raise translate_integrity_error(error) from error
+
+    def _detail_read(
+        self,
+        position: Position,
+        talent: Talent,
+        nominations: list[Nomination],
+        assessment: TalentAssessment | None,
+        result: CalibrationResult | None,
+        year: int,
+    ) -> CalibrationDetailRead:
+        return CalibrationDetailRead(
+            position=CalibrationPosition.model_validate(position, from_attributes=True),
+            talent=CalibrationTalent.model_validate(talent, from_attributes=True),
+            nominations=[
+                CalibrationNomination.model_validate(item, from_attributes=True)
+                for item in nominations
+            ],
+            assessment=self._assessment_read(assessment),
+            checks=RuleService(self.session).talent_checks(talent, nominations, assessment),
+            meeting_result=self._draft_read(result, year),
+        )
 
     @staticmethod
     def _assessment_read(assessment: TalentAssessment | None) -> AssessmentRead:

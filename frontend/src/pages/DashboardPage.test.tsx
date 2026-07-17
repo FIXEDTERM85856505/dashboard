@@ -27,6 +27,21 @@ afterEach(() => {
 })
 
 describe('Dashboard 交互', () => {
+  it('不再显示 SL2 文案或 Excel 上传区', async () => {
+    installDashboardFetch()
+    renderDashboard()
+
+    await screen.findByText('AAA/POSITION-001')
+
+    expect(screen.queryByText('SL2 succession planning')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: '更新岗位与在岗人员数据' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText('选择岗位与在岗人员 Excel 文件'),
+    ).not.toBeInTheDocument()
+  })
+
   it('展示空结果而不是错误', async () => {
     installDashboardFetch({
       ...positionPage,
@@ -120,7 +135,7 @@ describe('Dashboard 交互', () => {
     ).not.toBeNull()
   })
 
-  it('在岗人员有稳定人才标识时链接到只读 Talent Card', async () => {
+  it('在岗人员有稳定人才标识时链接到 Talent Card', async () => {
     installDashboardFetch()
     renderDashboard()
 

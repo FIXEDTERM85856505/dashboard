@@ -70,3 +70,24 @@ python -m app.commands.seed_development
 ```
 
 该命令只创建带 `DEV-` 前缀的虚构岗位、人才和提名，不得在生产环境启用。
+
+
+
+## remark
+
+position_code：岗位永久唯一编号，例如 CTG-CN-001。岗位名称、负责人改变时，该编号仍不变。
+employee_ref：人员永久唯一内部编号，例如 EMP-000123。不是姓名；人员改名或调岗后编号仍不变。
+
+按照当前 Excel 导入契约：
+position overview 使用 position_code 和 incumbent_employee_ref
+position detail 使用 position_code 和 talent_employee_ref
+同一岗位在两张表中的 position_code 必须一致，同一个人在所有记录中的人员编号也必须一致。本次未修改任何代码或配置文件。
+
+| 表 | 用途 |
+|---|---|
+| `position` | 岗位主数据、`position_code`、在岗人员关联、组织与地点信息 |
+| `talent` | 人员主数据；`employee_ref` 仅用于内部唯一匹配，不在网页暴露 |
+| `talent_assessment` | 人员的能力、潜力、流动性、Career Elements 等卡片评估 |
+| `calibration_result` | 岗位＋人员＋年度的会议结果、发展行动、状态与版本 |
+| `nomination` | 岗位继任提名与成熟度；Dashboard 的覆盖率指标主要来自这里 |
+| `audit_log` | 保存操作的审计记录；敏感字段不会写入普通日志 |

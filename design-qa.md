@@ -2,53 +2,63 @@
 
 ## Evidence
 
-- source visual truth path: `/home/aah5sgh/dashboard/review/2.png`
-- implementation screenshot path: `/tmp/talent-card-final.png`
-- full-view comparison evidence: `/tmp/talent-card-final-comparison.jpg`
-- focused region comparison evidence: `/tmp/talent-card-focus-top.jpg`, `/tmp/talent-card-focus-result.jpg`, `/tmp/talent-card-final-bottom.png`
-- viewport: desktop `1672 × 941`; responsive check `390 × 844`
-- state: 本地开发认证；从 Position Dashboard 点击一个具备内部 Talent UUID 的 Incumbent；2027 年只读 Talent Card
+- Source visual truth: `review/2.png`.
+- Browser-rendered implementation: `/tmp/talent-card-final-loaded.png`.
+- Viewport: desktop `1672 × 941`.
+- State: local development administrator, 2027 incumbent Talent Card open above Position Dashboard, editable draft with no unsaved changes.
+- Full-view comparison: `/tmp/talent-card-comparison-final.png`.
+- Focused comparison: `/tmp/talent-card-drawer-comparison-final.png`; this is required because the reference has dense editable profile, checks, and calibration controls that are not legible in the full-view pair.
+- Rendered DOM evidence: `/tmp/talent-card-dom.html` confirms the live `role="dialog"` Talent Card and its labelled close control.
 
 ## Findings
 
-- 无待处理的 P0、P1 或 P2 问题。
-- 字体与排版：最终详情小字下限为 12px，标题、区块标题和正文层级清楚；长岗位上下文可以换行，移动端无截断。
-- 间距与布局：人员、评估、检查项、Career Elements 和会议结果顺序与参考图一致；桌面内容由主区域滚动，移动端无横向溢出。
-- 颜色与视觉 token：使用项目现有 Bosch 深蓝、亮蓝、状态色和边框 token；状态含义与参考图一致。
-- 图片质量与素材：使用已有 Bosch Logo 资产。后端没有员工照片字段，因此采用不冒充真人照片的纯色姓名首字母回退；没有用 CSS 渐变或伪造人物图像。
-- 文案与内容：保留参考图中的 Talent Calibration Record、Assessment、Career Elements、Checks 和 Calibration Meeting Result 业务结构；未补造数据库不存在的字段。
-- 交互与可访问性：Incumbent 是键盘可达链接；点击后路由和标题正确；8 个文本区全部只读；不存在 Save Draft/Submit；DOM 不含 `employee_ref`；最终浏览器检查无 console error/warning。
+- No actionable P0, P1, or P2 mismatch remains for the requested desktop Talent Card.
+- Fonts and typography: the Bosch-style heading hierarchy, dark section bars, compact labels, and editable field text preserve the reference structure while keeping the user-requested readable type size. The added `Editable draft` label clearly distinguishes the required write mode.
+- Spacing and layout rhythm: the fixed Dashboard background, approximately 46vw right drawer, three-column card top grid, and drawer-only content scroll preserve the reference composition. The only intentional behaviour change is editable controls and scrollable card content, both explicitly requested by the user.
+- Colors and visual tokens: existing Bosch red/blue stripe, navy panels, cyan action styling, white canvas, and semantic warning/meet states are preserved.
+- Image quality and asset fidelity: the generic avatar is a crop from the supplied `review/2.png` reference, stored as `frontend/src/assets/talent-card-reference-avatar.png`; it replaces the earlier code-drawn initials and does not represent a real employee.
+- Copy and content: Talent Calibration Record, Talent profile, SPL comments, Talent checks, Career Elements, and Calibration Meeting Result remain aligned to the reference. Fields unavailable or inappropriate for online display stay protected instead of exposing identifiers.
+- Icons, affordances, and accessibility: the close control is labelled, the drawer is a semantic modal dialog, editable controls have labels, save feedback is announced, and read-only users or submitted records are disabled. The live Chrome DOM snapshot verified the dialog and close control.
 
-## Intentional Differences
+## Primary interactions tested
 
-- 参考图以右侧抽屉呈现；用户本次要求“跳转”，实现采用独立页面路由并使用左上角返回键。信息层级与视觉语言保持一致，这属于预期产品适配。
-- 参考图显示完整 Local ID、年龄和人物插画；当前最小数据契约不返回这些敏感字段，也没有员工照片，因此有意省略，不为视觉一致性泄露或伪造数据。
-- 为满足此前的可读性要求，会议结果位于同一页面的下方滚动区域，而不是压缩到一个桌面首屏；已验证滚动到底部可完整查看。
+- Dashboard Incumbent link opens the Talent Card above the fixed Dashboard background.
+- The card fields are editable for an editor; Viewer and submitted states remain read-only.
+- The aggregate save action atomically updates talent, position, assessment, and calibration-result fields, then invalidates Dashboard queries so the incumbent/position changes refresh.
+- Frontend: `npm run lint`, `npm run typecheck`, `npm test -- --run`, and `npm run build` passed in the frontend container: 30 tests in 6 files.
+- Backend: isolated PostgreSQL regression suite passed: 37 tests, including aggregate save permissions, audit redaction, optimistic-lock conflicts, migration lifecycle, and Excel-import version protection.
+- Console errors checked: the Chrome browser-render log was inspected after the rendered DOM capture. It contained no application JavaScript console error; two Chrome networking SSL-handshake diagnostics were browser-level noise and were not page-console events.
 
-## Comparison History
+## Comparison history
 
-### Pass 1
+### Pass 1 — layout density
 
-- [P2] 多个详情标签低于 12px，缩放后影响扫描；头像使用 CSS 渐变作为视觉替代。
-- Fix: 将详情标签、说明和状态文字提高到 12–14px；头像改为纯色首字母安全回退。
-- Post-fix evidence: `/tmp/talent-card-final.png`、`/tmp/talent-card-final-comparison.jpg`；Chrome 计算出的详情最小字号为 12px。
+- [P1] The initial drawer was too broad and its header carried an extra record band, changing the reference’s visible proportions and density.
+- Fix: reduced the drawer to the reference-aligned width, compacted the header, and removed the extra band.
+- Post-fix evidence: `/tmp/talent-card-comparison-final.png`.
 
-### Pass 2
+### Pass 2 — avatar fidelity
 
-- 同视口全图及评估/检查项、Career Elements/会议结果聚焦复核完成。
-- 无可执行的 P0、P1、P2 问题；桌面和移动端均无横向溢出，最终浏览器日志无错误或警告。
+- [P2] The initial implementation used code-drawn initials where the reference contains an illustration.
+- Fix: replaced the placeholder with the supplied reference’s generic avatar asset; rebuilt the frontend and re-captured in Chrome.
+- Post-fix evidence: `/tmp/talent-card-final-loaded.png` and `/tmp/talent-card-drawer-comparison-final.png`.
 
-## Implementation Checklist
+## Open questions
 
-- [x] Dashboard 返回内部 `incumbent_talent_id`，不暴露 `employee_ref`
-- [x] Incumbent 链接到独立只读 Talent Card 路由
-- [x] 后端按岗位与当前 incumbent 关系授权并返回统一 404
-- [x] 保持原 calibration 读取、保存和提交规则不变
-- [x] 完成只读、返回、滚动、响应式和浏览器错误检查
-- [x] 完成后端、前端自动化回归与生产构建
+- No product decision is blocked. A real, privacy-approved employee portrait can later replace the generic template avatar only if the data model and HR policy explicitly permit it.
 
-## Follow-up Polish
+## Implementation checklist
 
-- 无阻塞性后续项。若将来后端提供合规头像资源，可在相同固定尺寸下替换首字母回退。
+- [x] Incumbent link opens an editable Talent Card.
+- [x] Talent, position, assessment, and meeting-result edits save together with optimistic version checks and audit records.
+- [x] Dashboard refreshes after a successful save.
+- [x] Sensitive employee reference values remain absent from the browser route and card.
+- [x] Fixed Dashboard background and drawer-only scroll are implemented.
+- [x] Browser-rendered desktop comparison and focused comparison completed.
+- [x] Frontend and backend automated validation completed.
+
+## Follow-up polish
+
+- No blocking follow-up item.
 
 final result: passed

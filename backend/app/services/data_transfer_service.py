@@ -9,7 +9,7 @@ from uuid import UUID
 from openpyxl import Workbook
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import Settings
 from app.core.domain_errors import (
@@ -45,6 +45,7 @@ POSITION_AUDIT_FIELDS = (
     "vacancy_risk",
     "vacancy_triggers",
     "estimated_timeline",
+    "span_of_control",
     "is_active",
     "version",
 )
@@ -64,10 +65,19 @@ NOMINATION_AUDIT_FIELDS = (
 TALENT_AUDIT_FIELDS = (
     "employee_ref",
     "display_name",
+    "grade",
     "division",
     "function_name",
     "location",
+    "performance",
+    "tp_info",
+    "tp_year",
     "current_position_since",
+    "retirement_countdown",
+    "tenure_count",
+    "is_unstable",
+    "key_to_retain",
+    "version",
 )
 
 
@@ -335,6 +345,162 @@ class DataTransferService:
         self.session.commit()
         return buffer.getvalue(), row_count, event.id
 
+    def export_position_incumbent_excel(
+        self,
+        actor: str,
+        request_id: str,
+    ) -> tuple[bytes, int, UUID]:
+        positions = list(
+            self.session.execute(
+                select(Position)
+                .where(Position.is_active.is_(True))
+                .options(
+                    joinedload(Position.incumbent).joinedload(Talent.assessment)
+                )
+                .order_by(Position.position_code, Position.id)
+            )
+            .unique()
+            .scalars()
+            .all()
+        )
+        workbook = Workbook()
+        overview = workbook.active
+        overview.title = "position overview"
+        detail = workbook.create_sheet("position detail")
+        overview.append(
+            [
+                "position_code",
+                "position_name",
+                "division",
+                "function_name",
+                "location",
+                "vacancy_risk",
+                "vacancy_triggers",
+                "estimated_timeline",
+                "incumbent_employee_ref",
+                "incumbent_name",
+            ]
+        )
+        detail.append(
+            [
+                "position_code",
+                "talent_employee_ref",
+                "talent_name",
+                "talent_division",
+                "talent_function",
+                "talent_location",
+                "grade",
+                "performance",
+                "tp_info",
+                "tp_date",
+                "current_position_since",
+                "retirement_countdown",
+                "tenure_count",
+                "is_unstable",
+                "key_to_retain",
+                "is_active",
+                "version",
+                "cross_division",
+                "cross_function",
+                "international_experience",
+                "leadership_experience",
+                "project_experience",
+                "movement_notes",
+            ]
+        )
+
+        detail_count = 0
+        for position in positions:
+            talent = position.incumbent
+            overview.append(
+                [
+                    self._excel_safe(position.position_code),
+                    self._excel_safe(position.position_name),
+                    self._excel_safe(position.division),
+                    self._excel_safe(position.function_name),
+                    self._excel_safe(position.location),
+                    "Y" if position.vacancy_risk else "N",
+                    self._excel_safe(position.vacancy_triggers),
+                    self._excel_safe(position.estimated_timeline),
+                    self._excel_safe(talent.employee_ref if talent else None),
+                    self._excel_safe(
+                        talent.display_name
+                        if talent is not None
+                        else position.incumbent_name_snapshot
+                    ),
+                ]
+            )
+            # 无内部唯一标识的历史人员不能安全回导，保留在 overview 供人工补齐。
+            if talent is None or talent.employee_ref is None:
+                continue
+            assessment = talent.assessment
+            detail.append(
+                [
+                    self._excel_safe(position.position_code),
+                    self._excel_safe(talent.employee_ref),
+                    self._excel_safe(talent.display_name),
+                    self._excel_safe(talent.division),
+                    self._excel_safe(talent.function_name),
+                    self._excel_safe(talent.location),
+                    self._excel_safe(talent.grade),
+                    self._excel_safe(talent.performance),
+                    self._excel_safe(talent.tp_info),
+                    talent.tp_year,
+                    talent.current_position_since,
+                    self._excel_safe(talent.retirement_countdown),
+                    self._excel_safe(talent.tenure_count),
+                    self._excel_boolean(talent.is_unstable),
+                    self._excel_boolean(talent.key_to_retain),
+                    "Y" if talent.is_active else "N",
+                    talent.version,
+                    self._excel_boolean(
+                        assessment.cross_division if assessment else None
+                    ),
+                    self._excel_boolean(
+                        assessment.cross_function if assessment else None
+                    ),
+                    self._excel_boolean(
+                        assessment.international_experience if assessment else None
+                    ),
+                    self._excel_boolean(
+                        assessment.leadership_experience if assessment else None
+                    ),
+                    self._excel_boolean(
+                        assessment.project_experience if assessment else None
+                    ),
+                    self._excel_safe(
+                        assessment.movement_notes if assessment else None
+                    ),
+                ]
+            )
+            detail_count += 1
+
+        buffer = BytesIO()
+        workbook.save(buffer)
+        workbook.close()
+        row_count = len(positions) + detail_count
+        event = ExportEvent(
+            filter_params={"workbook": "position_incumbent"},
+            row_count=row_count,
+            created_by=actor,
+        )
+        self.session.add(event)
+        self.session.flush()
+        AuditService(self.session).record(
+            "EXPORT_EVENT",
+            event.id,
+            "EXPORT",
+            actor,
+            request_id,
+            {},
+            {
+                "row_count": row_count,
+                "filter_params": {"workbook": "position_incumbent"},
+            },
+        )
+        self.session.commit()
+        return buffer.getvalue(), row_count, event.id
+
     def _build_preview_payload(self, parsed: ParsedWorkbook) -> dict[str, object]:
         rows: list[dict[str, object]] = [
             self._preview_row(
@@ -407,6 +573,17 @@ class DataTransferService:
             if talent.employee_ref is not None
         } if refs else {}
 
+        existing_assessments = {
+            assessment.talent_id: assessment
+            for assessment in self.session.scalars(
+                select(TalentAssessment).where(
+                    TalentAssessment.talent_id.in_(
+                        [talent.id for talent in existing_talents.values()]
+                    )
+                )
+            ).all()
+        } if existing_talents else {}
+
         existing_nomination_map = self._existing_nomination_map(codes)
         associations = self._existing_associations(refs)
         seen_talent_data: dict[str, dict[str, object]] = {}
@@ -439,7 +616,28 @@ class DataTransferService:
                 continue
             seen_talent_data[employee_ref] = talent_data
             talent_action = "UPDATE" if existing_talent is not None else "ADD"
-            talent_operations.append(self._operation(item.sheet, item.row, talent_action, talent_data))
+            talent_operation = self._operation(
+                item.sheet,
+                item.row,
+                talent_action,
+                talent_data,
+                existing_talent.version if existing_talent is not None else None,
+                existing_talent.id if existing_talent is not None else None,
+            )
+            existing_assessment = (
+                existing_assessments.get(existing_talent.id)
+                if existing_talent is not None
+                else None
+            )
+            talent_operation["expected_assessment_version"] = (
+                existing_assessment.version if existing_assessment is not None else 0
+            )
+            talent_operation["expected_assessment_entity_id"] = (
+                str(existing_assessment.talent_id)
+                if existing_assessment is not None
+                else None
+            )
+            talent_operations.append(talent_operation)
             rows.append(self._preview_row(item.sheet, item.row, "TALENT", employee_ref, talent_action, talent_data))
 
         for item in parsed.details:
@@ -470,7 +668,29 @@ class DataTransferService:
                 else:
                     seen_talent_data[employee_ref] = talent_data
                     talent_action = "UPDATE" if existing_talent is not None else "ADD"
-                    talent_operation = self._operation(item.sheet, item.row, talent_action, talent_data)
+                    talent_operation = self._operation(
+                        item.sheet,
+                        item.row,
+                        talent_action,
+                        talent_data,
+                        existing_talent.version if existing_talent is not None else None,
+                        existing_talent.id if existing_talent is not None else None,
+                    )
+                    existing_assessment = (
+                        existing_assessments.get(existing_talent.id)
+                        if existing_talent is not None
+                        else None
+                    )
+                    talent_operation["expected_assessment_version"] = (
+                        existing_assessment.version
+                        if existing_assessment is not None
+                        else 0
+                    )
+                    talent_operation["expected_assessment_entity_id"] = (
+                        str(existing_assessment.talent_id)
+                        if existing_assessment is not None
+                        else None
+                    )
                     talent_operations.append(talent_operation)
                     rows.append(self._preview_row(item.sheet, item.row, "TALENT", employee_ref, talent_action, talent_data))
 
@@ -638,6 +858,9 @@ class DataTransferService:
                     display_name=str(data["display_name"]),
                 )
                 self.session.add(talent)
+            else:
+                self._validate_import_version(operation, talent)
+                talent.version += 1
             for field_name in (
                 "display_name",
                 "grade",
@@ -650,6 +873,7 @@ class DataTransferService:
                 "retirement_countdown",
                 "tenure_count",
                 "is_unstable",
+                "key_to_retain",
             ):
                 if field_name in data:
                     setattr(talent, field_name, data[field_name])
@@ -674,6 +898,7 @@ class DataTransferService:
                     .where(TalentAssessment.talent_id == talent.id)
                     .with_for_update()
                 )
+                self._validate_assessment_import_version(operation, assessment)
                 if assessment is None:
                     assessment = TalentAssessment(
                         talent_id=talent.id,
@@ -878,6 +1103,7 @@ class DataTransferService:
             "retirement_countdown": "retirement_countdown",
             "tenure_count": "tenure_count",
             "is_unstable": "is_unstable",
+            "key_to_retain": "key_to_retain",
             "cross_division": "cross_division",
             "cross_function": "cross_function",
             "international_experience": "international_experience",
@@ -944,6 +1170,27 @@ class DataTransferService:
         AuditService.ensure_version(entity, int(expected))
 
     @staticmethod
+    def _validate_assessment_import_version(
+        operation: dict[str, object],
+        assessment: TalentAssessment | None,
+    ) -> None:
+        expected = operation.get("expected_assessment_version")
+        expected_entity_id = operation.get("expected_assessment_entity_id")
+        if expected is None:
+            raise DomainConflict("IMPORT_PREVIEW_STALE", "预览缺少评估版本，请重新预览。")
+        if assessment is None:
+            if int(expected) == 0 and expected_entity_id is None:
+                return
+            raise DomainConflict("VERSION_CONFLICT", "人员评估已被其他编辑者更新，请刷新后重试。", {"latest": {"version": 0}})
+        if expected_entity_id is None or str(assessment.talent_id) != str(expected_entity_id):
+            raise DomainConflict(
+                "VERSION_CONFLICT",
+                "人员评估已被其他编辑者更新，请刷新后重试。",
+                {"latest": {"id": str(assessment.talent_id), "version": assessment.version}},
+            )
+        AuditService.ensure_version(assessment, int(expected))
+
+    @staticmethod
     def _preview_row(
         sheet: str,
         row: int,
@@ -994,3 +1241,9 @@ class DataTransferService:
         if isinstance(value, str) and value.startswith(("=", "+", "-", "@")):
             return f"'{value}"
         return value
+
+    @staticmethod
+    def _excel_boolean(value: bool | None) -> str | None:
+        if value is None:
+            return None
+        return "Y" if value else "N"

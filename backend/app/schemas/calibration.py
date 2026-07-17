@@ -15,6 +15,8 @@ class CalibrationPosition(BaseModel):
     division: str
     function_name: str | None
     location: str | None
+    span_of_control: int | None
+    version: int
 
 
 class CalibrationTalent(BaseModel):
@@ -31,6 +33,66 @@ class CalibrationTalent(BaseModel):
     retirement_countdown: str | None
     tenure_count: str | None
     is_unstable: bool | None
+    key_to_retain: bool | None
+    version: int
+
+
+class TalentCardTalentData(BaseModel):
+    version: int = Field(ge=1)
+    display_name: str | None = Field(default=None, max_length=160)
+    grade: str | None = Field(default=None, max_length=40)
+    division: str | None = Field(default=None, max_length=50)
+    function_name: str | None = Field(default=None, max_length=80)
+    location: str | None = Field(default=None, max_length=80)
+    performance: str | None = Field(default=None, max_length=20)
+    tp_info: str | None = Field(default=None, max_length=50)
+    tp_year: int | None = Field(default=None, ge=2000, le=2100)
+    current_position_since: date | None = None
+    retirement_countdown: str | None = Field(default=None, max_length=30)
+    tenure_count: str | None = Field(default=None, max_length=30)
+    is_unstable: bool | None = None
+    key_to_retain: bool | None = None
+
+    @model_validator(mode="after")
+    def normalize_text(self) -> Self:
+        for field in (
+            "display_name",
+            "grade",
+            "division",
+            "function_name",
+            "location",
+            "performance",
+            "tp_info",
+            "retirement_countdown",
+            "tenure_count",
+        ):
+            value = getattr(self, field)
+            if value is not None:
+                setattr(self, field, value.strip() or None)
+        if "display_name" in self.model_fields_set and not self.display_name:
+            raise ValueError("display_name 不能为空。")
+        if "division" in self.model_fields_set and not self.division:
+            raise ValueError("division 不能为空。")
+        return self
+
+
+class TalentCardPositionData(BaseModel):
+    version: int = Field(ge=1)
+    position_name: str | None = Field(default=None, max_length=200)
+    division: str | None = Field(default=None, max_length=50)
+    function_name: str | None = Field(default=None, max_length=80)
+    location: str | None = Field(default=None, max_length=80)
+    span_of_control: int | None = Field(default=None, ge=0, le=100000)
+
+    @model_validator(mode="after")
+    def normalize_text(self) -> Self:
+        for field in ("position_name", "division", "function_name", "location"):
+            value = getattr(self, field)
+            if value is not None:
+                setattr(self, field, value.strip() or None)
+        if "division" in self.model_fields_set and not self.division:
+            raise ValueError("division 不能为空。")
+        return self
 
 
 class CalibrationNomination(BaseModel):
@@ -102,6 +164,27 @@ class CalibrationDraftRead(CalibrationDraftData):
     version: int = 0
     updated_by: str | None = None
     updated_at: datetime | None = None
+
+
+class TalentCardSaveData(BaseModel):
+    talent: TalentCardTalentData | None = None
+    position: TalentCardPositionData | None = None
+    assessment: AssessmentData | None = None
+    meeting_result: CalibrationDraftData | None = None
+
+    @model_validator(mode="after")
+    def require_update(self) -> Self:
+        if all(
+            value is None
+            for value in (
+                self.talent,
+                self.position,
+                self.assessment,
+                self.meeting_result,
+            )
+        ):
+            raise ValueError("至少需要提交一个 Talent Card 更新区域。")
+        return self
 
 
 class CalibrationLifecycleRequest(BaseModel):

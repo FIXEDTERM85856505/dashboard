@@ -512,6 +512,60 @@ def test_viewer_reads_authorized_context_but_all_write_and_admin_paths_are_denie
     assert all(response.status_code == 403 for response in forbidden)
 
 
+def test_incumbent_talent_card_write_requires_editor_and_position_access(
+    session_factory: sessionmaker[Session],
+    oidc_keys,
+) -> None:
+    context = seed_role_matrix(session_factory)
+    app.dependency_overrides[get_settings] = oidc_settings
+    first_url = (
+        f"/api/v1/positions/{context['first_position']}/talents/"
+        f"{context['first_incumbent']}/talent-card/2027"
+    )
+    second_url = (
+        f"/api/v1/positions/{context['second_position']}/talents/"
+        f"{context['second_incumbent']}/talent-card/2027"
+    )
+    try:
+        with TestClient(app) as client:
+            viewer = client.put(
+                first_url,
+                json={"talent": {"version": 1, "display_name": "不应写入"}},
+                headers=authorization(token_for(oidc_keys, "subject-viewer")),
+            )
+            editor = client.put(
+                first_url,
+                json={
+                    "talent": {
+                        "version": 1,
+                        "display_name": "虚构编辑后现任",
+                        "key_to_retain": True,
+                    }
+                },
+                headers=authorization(token_for(oidc_keys, "subject-editor")),
+            )
+            cross_position = client.put(
+                second_url,
+                json={"talent": {"version": 1, "display_name": "越权"}},
+                headers=authorization(token_for(oidc_keys, "subject-editor")),
+            )
+            system = client.put(
+                first_url,
+                json={"talent": {"version": 1, "display_name": "系统管理员不得写入"}},
+                headers=authorization(token_for(oidc_keys, "subject-system")),
+            )
+    finally:
+        app.dependency_overrides.pop(get_settings, None)
+
+    assert viewer.status_code == 403
+    assert editor.status_code == 200
+    assert editor.json()["talent"]["display_name"] == "虚构编辑后现任"
+    assert editor.json()["talent"]["key_to_retain"] is True
+    assert "RBAC-TALENT-002" not in editor.text
+    assert cross_position.status_code == 403
+    assert system.status_code == 403
+
+
 def test_editor_allowed_surfaces_and_entity_existence_responses_are_indistinguishable(
     session_factory: sessionmaker[Session],
     oidc_keys,

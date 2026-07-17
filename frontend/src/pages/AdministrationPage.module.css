@@ -1,0 +1,435 @@
+.workspace {
+  display: grid;
+  gap: var(--space-5);
+  animation: enter 220ms ease-out both;
+}
+
+.pageHeader {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.pageHeader p,
+.pageHeader h1,
+.pageHeader span,
+.sectionHeading h2,
+.sectionHeading p,
+.peopleHeading h2,
+.peopleHeading p,
+.transferGrid h3,
+.transferGrid p,
+.formHeader h3,
+.formHeader p {
+  margin: 0;
+}
+
+.pageHeader p {
+  margin-bottom: var(--space-2);
+  color: var(--color-accent);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pageHeader h1 {
+  font-size: clamp(2rem, 3vw, 2.75rem);
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+}
+
+.pageHeader span {
+  display: block;
+  margin-top: var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.transferSection,
+.peopleSection {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.sectionHeading,
+.peopleHeading,
+.formHeader,
+.formActions,
+.pagination,
+.pagination div {
+  display: flex;
+  align-items: center;
+}
+
+.sectionHeading,
+.peopleHeading,
+.formHeader,
+.pagination {
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.sectionHeading p,
+.peopleHeading p,
+.formHeader p,
+.transferGrid p {
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.transferGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.transferGrid article {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+}
+
+.transferGrid input[type='file'] {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.transferGrid input[type='file']::file-selector-button {
+  min-height: 2rem;
+  margin-right: var(--space-3);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.peopleHeading > button,
+.transferGrid article > button,
+.formActions > button,
+.state button {
+  min-height: 2.75rem;
+  padding: 0 var(--space-5);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: white;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.peopleHeading > button:disabled,
+.transferGrid article > button:disabled,
+.formActions > button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.searchField {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 38rem;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.searchField input,
+.talentForm input,
+.talentForm select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.talentForm {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-accent);
+  background: var(--color-surface-muted);
+}
+
+.formHeader {
+  align-items: flex-start;
+}
+
+.formHeader > button {
+  min-height: 2.5rem;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.talentForm fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.talentForm legend {
+  padding: 0 var(--space-2);
+  color: var(--bosch-dark-blue);
+  font-weight: 700;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.formGrid label {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.formGrid input:disabled {
+  background: #edf1f3;
+  color: var(--color-text-muted);
+}
+
+.formActions {
+  min-height: 2.75rem;
+  justify-content: flex-end;
+  gap: var(--space-4);
+}
+
+.formActions .errorText {
+  margin-right: auto;
+}
+
+.tableViewport {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.tableViewport:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
+  outline-offset: 2px;
+}
+
+.tableViewport table {
+  width: 100%;
+  min-width: 58rem;
+  border-collapse: collapse;
+}
+
+.tableViewport caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.tableViewport th {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border-strong);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.tableViewport td {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+  font-size: 0.875rem;
+}
+
+.tableViewport tr:last-child td {
+  border-bottom: 0;
+}
+
+.tableViewport td > strong,
+.tableViewport td > span {
+  display: block;
+}
+
+.tableViewport td > span {
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.employeeRef {
+  font-family: var(--font-mono);
+  font-size: 0.8rem !important;
+}
+
+.activeStatus,
+.inactiveStatus {
+  width: fit-content;
+  padding: 0.2rem 0.45rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.activeStatus {
+  background: color-mix(in srgb, var(--color-success) 12%, white);
+  color: var(--color-success) !important;
+}
+
+.inactiveStatus {
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted) !important;
+}
+
+.rowActions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.rowActions button,
+.pagination button {
+  min-height: 2.35rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8125rem;
+}
+
+.rowActions button:last-child {
+  border-color: color-mix(in srgb, var(--color-danger) 45%, var(--color-border));
+  color: var(--color-danger);
+}
+
+.rowActions button:disabled,
+.pagination button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.pagination {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.pagination div {
+  gap: var(--space-2);
+}
+
+.state {
+  display: grid;
+  min-height: 10rem;
+  align-content: center;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+}
+
+.state p,
+.errorText,
+.successText {
+  margin: 0;
+}
+
+.errorText {
+  color: var(--color-danger);
+}
+
+.successText {
+  color: var(--color-success);
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.35rem);
+  }
+}
+
+@media (hover: hover) {
+  .peopleHeading > button:hover,
+  .transferGrid article > button:hover:not(:disabled),
+  .formActions > button:hover:not(:disabled) {
+    border-color: var(--color-accent-strong);
+    background: var(--color-accent-strong);
+  }
+
+  .rowActions button:hover,
+  .pagination button:hover:not(:disabled),
+  .formHeader > button:hover {
+    background: var(--color-surface-muted);
+  }
+}
+
+@media (max-width: 72rem) {
+  .formGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 52rem) {
+  .transferGrid,
+  .formGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .peopleHeading,
+  .formHeader,
+  .formActions,
+  .pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .peopleHeading > button,
+  .formActions > button {
+    width: 100%;
+  }
+
+  .formActions .errorText {
+    margin-right: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace {
+    animation: none;
+  }
+}

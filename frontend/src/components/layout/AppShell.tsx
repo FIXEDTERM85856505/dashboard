@@ -3,6 +3,7 @@ import boschLogo from '../../assets/bosch-logo.svg'
 import { useAuth } from '../../auth/authState'
 import { oidcEnabled, signOut } from '../../auth/oidc'
 import { useAppStore } from '../../store/useAppStore'
+import { TalentCardDrawer } from '../../pages/TalentCardDrawer'
 import styles from './AppShell.module.css'
 
 type ShellIconName =
@@ -45,10 +46,14 @@ function ShellIcon({ name }: { name: ShellIconName }) {
 
 export function AppShell() {
   const location = useLocation()
-  const isDashboard = location.pathname === '/'
+  const isTalentCard = /^\/positions\/[^/]+\/talents\/[^/]+\/talent-card$/.test(
+    location.pathname,
+  )
+  const isTalentReview = location.pathname === '/talent-review'
+  const isDashboard = location.pathname === '/' || isTalentCard
   const navigationExpanded = useAppStore((state) => state.navigationExpanded)
   const toggleNavigation = useAppStore((state) => state.toggleNavigation)
-  const { user } = useAuth()
+  const { user, isHrAdmin } = useAuth()
   const initials =
     user.display_name
       .trim()
@@ -60,7 +65,11 @@ export function AppShell() {
 
   return (
     <div
-      className={[styles.app, navigationExpanded ? '' : styles.navigationCollapsed]
+      className={[
+        styles.app,
+        isTalentCard ? styles.talentCardApp : '',
+        navigationExpanded ? '' : styles.navigationCollapsed,
+      ]
         .filter(Boolean)
         .join(' ')}
     >
@@ -116,7 +125,7 @@ export function AppShell() {
         <nav className={styles.navigation}>
           <NavLink
             className={({ isActive }) =>
-              [styles.navItem, isActive ? styles.activeNavItem : '']
+              [styles.navItem, isActive || isDashboard ? styles.activeNavItem : '']
                 .filter(Boolean)
                 .join(' ')
             }
@@ -126,18 +135,40 @@ export function AppShell() {
             <ShellIcon name="dashboard" />
             <span className={styles.navLabel}>Position Dashboard</span>
           </NavLink>
-          <span className={styles.navItem} aria-disabled="true">
+          <NavLink
+            className={({ isActive }) =>
+              [styles.navItem, isActive || isTalentReview ? styles.activeNavItem : '']
+                .filter(Boolean)
+                .join(' ')
+            }
+            to="/talent-review"
+            end
+          >
             <ShellIcon name="talent" />
             <span className={styles.navLabel}>Talent Review</span>
-          </span>
+          </NavLink>
           <span className={styles.navItem} aria-disabled="true">
             <ShellIcon name="reports" />
             <span className={styles.navLabel}>Reports</span>
           </span>
-          <span className={styles.navItem} aria-disabled="true">
-            <ShellIcon name="admin" />
-            <span className={styles.navLabel}>Administration</span>
-          </span>
+          {isHrAdmin ? (
+            <NavLink
+              className={({ isActive }) =>
+                [styles.navItem, isActive ? styles.activeNavItem : '']
+                  .filter(Boolean)
+                  .join(' ')
+              }
+              to="/administration"
+            >
+              <ShellIcon name="admin" />
+              <span className={styles.navLabel}>Administration</span>
+            </NavLink>
+          ) : (
+            <span className={styles.navItem} aria-disabled="true">
+              <ShellIcon name="admin" />
+              <span className={styles.navLabel}>Administration</span>
+            </span>
+          )}
         </nav>
         <button
           className={styles.collapseButton}
@@ -151,12 +182,25 @@ export function AppShell() {
       </aside>
       <main
         id="main-content"
-        className={[styles.main, isDashboard ? styles.dashboardMain : '']
+        className={[
+          styles.main,
+          isDashboard ? styles.dashboardMain : '',
+          isTalentCard ? styles.talentCardMain : '',
+        ]
           .filter(Boolean)
           .join(' ')}
         tabIndex={-1}
       >
-        <Outlet />
+        {isTalentCard ? (
+          <>
+            <div className={styles.talentCardBackground} inert>
+              <Outlet />
+            </div>
+            <TalentCardDrawer closeTo="/" />
+          </>
+        ) : (
+          <Outlet />
+        )}
       </main>
     </div>
   )

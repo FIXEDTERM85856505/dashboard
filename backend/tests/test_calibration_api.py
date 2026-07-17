@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
@@ -5,6 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.main import app
+from app.models.audit_log import AuditLog
 from app.models.calibration_result import CalibrationResult
 from app.models.enums import NominationSource, ReadinessLevel
 from app.models.nomination import Nomination
@@ -169,6 +171,184 @@ def test_incumbent_talent_card_allows_only_current_incumbent(
     assert existing_calibration.json()["error"]["code"] == (
         "CALIBRATION_CONTEXT_NOT_FOUND"
     )
+
+
+def test_incumbent_talent_card_aggregate_save_updates_dashboard_and_is_atomic(
+    session_factory: sessionmaker[Session],
+) -> None:
+    context = seed_calibration_context(session_factory)
+    position_id = context["first_position_id"]
+    incumbent_id = context["unrelated_id"]
+    card_url = (
+        f"/api/v1/positions/{position_id}/talents/{incumbent_id}/talent-card"
+    )
+    save_url = f"{card_url}/2027"
+
+    with TestClient(app) as client:
+        initial = client.get(card_url, params={"year": 2027})
+        assert initial.status_code == 200
+        initial_payload = initial.json()
+        saved = client.put(
+            save_url,
+            json={
+                "talent": {
+                    "version": initial_payload["talent"]["version"],
+                    "display_name": "虚构更新现任",
+                    "grade": "G8",
+                    "division": "NEW",
+                    "function_name": "Operations",
+                    "location": "CN",
+                    "current_position_since": "2024-01-01",
+                    "tenure_count": "2 years",
+                    "key_to_retain": True,
+                },
+                "position": {
+                    "version": initial_payload["position"]["version"],
+                    "position_name": "虚构更新岗位",
+                    "division": "NEW",
+                    "function_name": "Operations",
+                    "location": "CN",
+                    "span_of_control": 8,
+                },
+                "assessment": {
+                    "version": initial_payload["assessment"]["version"],
+                    "competency_leadership": "虚构评估更新",
+                    "cross_division": True,
+                },
+                "meeting_result": {
+                    "version": initial_payload["meeting_result"]["version"],
+                    "ready_now_result": "Yes",
+                    "development_action": "虚构发展行动",
+                },
+            },
+        )
+        dashboard = client.get(f"/api/v1/positions/{position_id}")
+        stale = client.put(
+            save_url,
+            json={
+                "talent": {
+                    "version": saved.json()["talent"]["version"],
+                    "display_name": "不应写入",
+                },
+                "position": {
+                    "version": initial_payload["position"]["version"],
+                    "position_name": "不应写入",
+                },
+            },
+        )
+        reloaded = client.get(card_url, params={"year": 2027})
+
+    with session_factory() as session:
+        result = session.scalar(
+            select(CalibrationResult).where(
+                CalibrationResult.position_id == position_id,
+                CalibrationResult.talent_id == incumbent_id,
+                CalibrationResult.calibration_year == 2027,
+            )
+        )
+        assert result is not None
+        result.meeting_status = "SUBMITTED"
+        result.version += 1
+        session.commit()
+
+    with TestClient(app) as client:
+        submitted_write = client.put(
+            save_url,
+            json={
+                "talent": {
+                    "version": saved.json()["talent"]["version"],
+                    "display_name": "提交后不应写入",
+                },
+                "meeting_result": {
+                    "version": saved.json()["meeting_result"]["version"] + 1,
+                    "ready_now_result": "不应写入",
+                },
+            },
+        )
+        submitted_reloaded = client.get(card_url, params={"year": 2027})
+
+    assert saved.status_code == 200
+    payload = saved.json()
+    assert payload["talent"]["display_name"] == "虚构更新现任"
+    assert payload["talent"]["key_to_retain"] is True
+    assert payload["talent"]["version"] == initial_payload["talent"]["version"] + 1
+    assert payload["position"]["position_name"] == "虚构更新岗位"
+    assert payload["position"]["span_of_control"] == 8
+    assert payload["position"]["version"] == initial_payload["position"]["version"] + 1
+    assert payload["assessment"]["competency_leadership"] == "虚构评估更新"
+    assert payload["meeting_result"]["ready_now_result"] == "Yes"
+    assert dashboard.status_code == 200
+    assert dashboard.json()["incumbent_name"] == "虚构更新现任"
+    assert "TEST-INCUMBENT-CARD-SECRET" not in saved.text
+
+    assert stale.status_code == 409
+    assert stale.json()["error"]["code"] == "VERSION_CONFLICT"
+    assert reloaded.json()["talent"]["display_name"] == "虚构更新现任"
+    assert reloaded.json()["position"]["position_name"] == "虚构更新岗位"
+    assert submitted_write.status_code == 409
+    assert submitted_write.json()["error"]["code"] == "CALIBRATION_SUBMITTED_READ_ONLY"
+    assert submitted_reloaded.json()["talent"]["display_name"] == "虚构更新现任"
+    assert submitted_reloaded.json()["meeting_result"]["meeting_status"] == "SUBMITTED"
+
+    with session_factory() as session:
+        audit_logs = list(session.scalars(select(AuditLog)).all())
+        audit_types = {item.entity_type for item in audit_logs}
+    assert {"TALENT", "POSITION", "ASSESSMENT", "CALIBRATION_RESULT"}.issubset(
+        audit_types
+    )
+    changes = [item.changes for item in audit_logs]
+    assert all("虚构更新现任" not in str(item) for item in changes)
+    assert all("虚构评估更新" not in str(item) for item in changes)
+    assert all("虚构发展行动" not in str(item) for item in changes)
+
+
+def test_incumbent_talent_card_concurrent_profile_writes_allow_one_winner(
+    session_factory: sessionmaker[Session],
+) -> None:
+    context = seed_calibration_context(session_factory)
+    position_id = context["first_position_id"]
+    incumbent_id = context["unrelated_id"]
+    card_url = (
+        f"/api/v1/positions/{position_id}/talents/{incumbent_id}/talent-card"
+    )
+    save_url = f"{card_url}/2027"
+
+    with TestClient(app) as client:
+        initial = client.get(card_url, params={"year": 2027})
+    assert initial.status_code == 200
+    version = initial.json()["talent"]["version"]
+
+    def save_from_client(display_name: str) -> tuple[int, dict[str, object]]:
+        with TestClient(app) as client:
+            response = client.put(
+                save_url,
+                json={
+                    "talent": {
+                        "version": version,
+                        "display_name": display_name,
+                    }
+                },
+            )
+            return response.status_code, response.json()
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        responses = list(
+            executor.map(
+                save_from_client,
+                ["并发写入甲", "并发写入乙"],
+            )
+        )
+
+    assert sorted(status for status, _ in responses) == [200, 409]
+    conflict = next(payload for status, payload in responses if status == 409)
+    assert conflict["error"]["code"] == "VERSION_CONFLICT"
+    assert conflict["error"]["latest"]["version"] == version + 1
+
+    with TestClient(app) as client:
+        reloaded = client.get(card_url, params={"year": 2027})
+    assert reloaded.status_code == 200
+    assert reloaded.json()["talent"]["display_name"] in {"并发写入甲", "并发写入乙"}
+    assert reloaded.json()["talent"]["version"] == version + 1
 
 
 def test_shared_assessment_is_visible_from_each_position(

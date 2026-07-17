@@ -44,6 +44,8 @@ export interface CalibrationDetail {
     division: string
     function_name: string | null
     location: string | null
+    span_of_control: number | null
+    version: number
   }
   talent: {
     id: string
@@ -59,6 +61,8 @@ export interface CalibrationDetail {
     retirement_countdown: string | null
     tenure_count: string | null
     is_unstable: boolean | null
+    key_to_retain: boolean | null
+    version: number
   }
   nominations: Array<{
     id: string
@@ -71,6 +75,34 @@ export interface CalibrationDetail {
   assessment: AssessmentRead
   checks: RuleResult[]
   meeting_result: CalibrationDraftRead
+}
+
+export interface TalentCardTalentUpdate {
+  version: number
+  display_name: string
+  grade: string | null
+  division: string | null
+  function_name: string | null
+  location: string | null
+  current_position_since: string | null
+  tenure_count: string | null
+  key_to_retain: boolean | null
+}
+
+export interface TalentCardPositionUpdate {
+  version: number
+  position_name: string | null
+  division: string
+  function_name: string | null
+  location: string | null
+  span_of_control: number | null
+}
+
+export interface TalentCardUpdate {
+  talent: TalentCardTalentUpdate
+  position: TalentCardPositionUpdate
+  assessment: AssessmentData
+  meeting_result: CalibrationDraftData
 }
 
 const jsonHeaders = { 'Content-Type': 'application/json' }
@@ -96,6 +128,22 @@ export function getTalentCard(
   return apiRequest<CalibrationDetail>(
     `/positions/${positionId}/talents/${talentId}/talent-card?year=${year}`,
     { signal },
+  )
+}
+
+export function saveTalentCard(
+  positionId: string,
+  talentId: string,
+  year: number,
+  payload: TalentCardUpdate,
+) {
+  return apiRequest<CalibrationDetail>(
+    `/positions/${positionId}/talents/${talentId}/talent-card/${year}`,
+    {
+      method: 'PUT',
+      headers: jsonHeaders,
+      body: JSON.stringify(payload),
+    },
   )
 }
 
