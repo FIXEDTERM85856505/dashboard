@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/authState'
 import { StatusPanel } from '../components/feedback/StatusPanel'
 import {
-  exportPositionIncumbentWorkbook,
+  exportLatestDashboardWorkbook,
   importPositionWorkbook,
 } from '../api/dataTransfer'
 import {
@@ -24,6 +24,12 @@ import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import styles from './AdministrationPage.module.css'
 
 const PAGE_SIZE = 20
+
+const READINESS_LABELS = {
+  READY_NOW: 'Ready-now',
+  READY_2_3_YEARS: '2–3 years',
+  READY_3_PLUS_YEARS: '3 years+',
+} as const
 
 interface TalentFormDraft {
   employee_ref: string
@@ -155,12 +161,12 @@ export function AdministrationPage() {
   })
 
   const exportMutation = useMutation({
-    mutationFn: exportPositionIncumbentWorkbook,
+    mutationFn: exportLatestDashboardWorkbook,
     onSuccess: ({ blob, filename }) => {
       const objectUrl = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = objectUrl
-      link.download = filename || 'position-incumbent.xlsx'
+      link.download = filename || 'spl-dashboard-export.xlsx'
       document.body.append(link)
       link.click()
       link.remove()
@@ -300,8 +306,8 @@ export function AdministrationPage() {
           </article>
 
           <article>
-            <h3>导出岗位与在岗人员数据</h3>
-            <p>下载数据库中最新的岗位与人员信息，可用于后续受控维护。</p>
+            <h3>导出岗位与提名数据</h3>
+            <p>下载数据库中最新的岗位、人员和三个成熟度阶段提名。</p>
             <button
               type="button"
               disabled={exportMutation.isPending}
@@ -418,6 +424,7 @@ export function AdministrationPage() {
                     <th scope="col">Name</th>
                     <th scope="col">Division / Function</th>
                     <th scope="col">Location</th>
+                    <th scope="col">Position nominations</th>
                     <th scope="col">Status</th>
                     <th scope="col">Actions</th>
                   </tr>
@@ -429,6 +436,15 @@ export function AdministrationPage() {
                       <td><strong>{talent.display_name}</strong><span>{talent.grade || '—'}</span></td>
                       <td>{[talent.division, talent.function_name].filter(Boolean).join(' / ') || '—'}</td>
                       <td>{talent.location || '—'}</td>
+                      <td>
+                        {talent.nominations.length > 0
+                          ? talent.nominations.map((nomination) => (
+                              <span key={`${nomination.position_id}-${nomination.readiness}`}>
+                                {nomination.position_code} · {READINESS_LABELS[nomination.readiness]}
+                              </span>
+                            ))
+                          : '—'}
+                      </td>
                       <td><span className={talent.is_active ? styles.activeStatus : styles.inactiveStatus}>{talent.is_active ? 'Active' : 'Inactive'}</span></td>
                       <td>
                         <div className={styles.rowActions}>

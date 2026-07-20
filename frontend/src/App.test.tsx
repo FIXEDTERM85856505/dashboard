@@ -73,7 +73,7 @@ describe('应用路由', () => {
     installCalibrationFetch()
     renderRoute('/positions/position-1/talents/talent-2/calibration?year=2027')
 
-    expect(await screen.findByRole('heading', { name: 'Ready for AAA/POSITION-001' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Talent Review' })).toBeInTheDocument()
     expect(screen.getByText('示例校准人才')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Calibration Meeting Result' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '返回 Position Dashboard' })).toHaveAttribute(
@@ -87,9 +87,9 @@ describe('应用路由', () => {
     renderRoute('/positions/position-1/talents/talent-2/talent-card?year=2027')
 
     expect(
-      await screen.findByRole('heading', { name: 'Talent Calibration Record' }),
+      await screen.findByRole('heading', { name: 'Talent Review' }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('dialog', { name: 'Talent Calibration Record' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Talent Review' })).toBeInTheDocument()
     expect(await screen.findByLabelText('Competency & Leadership')).toBeEnabled()
     expect(screen.getByRole('button', { name: '保存修改' })).toBeDisabled()
     expect(screen.getByRole('heading', { name: 'Position Dashboard' })).toBeInTheDocument()
@@ -112,7 +112,7 @@ describe('应用路由', () => {
     fireEvent.click(await screen.findByRole('link', { name: '示例现任甲' }))
 
     expect(
-      await screen.findByRole('dialog', { name: 'Talent Calibration Record' }),
+      await screen.findByRole('dialog', { name: 'Talent Review' }),
     ).toBeInTheDocument()
     expect(await screen.findByLabelText('人员姓名')).toBeEnabled()
   })
@@ -127,15 +127,15 @@ describe('应用路由', () => {
     const talentSelector = await screen.findByRole('combobox', { name: '选择人员' })
     fireEvent.focus(talentSelector)
     fireEvent.click(await screen.findByRole('option', { name: /示例现任甲/ }))
-    fireEvent.click(screen.getByRole('button', { name: '查看 Talent Calibration Record' }))
+    fireEvent.click(screen.getByRole('button', { name: '查看 Talent Review' }))
 
     expect(
-      await screen.findByRole('heading', { name: 'Talent Calibration Record' }),
+      await screen.findByRole('heading', { name: 'Talent Review' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('main').className).toContain('pageOverlay')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: '主导航' })).not.toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: '返回 Talent Review' }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('button', { name: '返回人员选择' }).length).toBeGreaterThan(0)
   })
 
   it('为未知地址显示 404 页面', () => {

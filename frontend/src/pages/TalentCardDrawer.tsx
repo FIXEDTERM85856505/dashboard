@@ -147,7 +147,7 @@ export function TalentCardDrawer({
   }, [isDirty, updateMutation.isPending])
 
   function requestClose() {
-    if ((isDirty || updateMutation.isPending) && !window.confirm('存在未保存的修改，仍要关闭 Talent Card 吗？')) {
+    if ((isDirty || updateMutation.isPending) && !window.confirm('存在未保存的修改，仍要关闭 Talent Review 吗？')) {
       return
     }
     navigate(closeTo, { replace: true })
@@ -175,6 +175,18 @@ export function TalentCardDrawer({
         ? { ...current, assessment: { ...current.assessment, [field]: value } }
         : current,
     )
+  }
+
+  function confirmCareerElementChange(
+    field: keyof TalentCardUpdate['assessment'],
+    label: string,
+    checked: boolean,
+  ) {
+    const action = checked ? '勾选' : '取消勾选'
+    if (!window.confirm(`确认${action}“${label}”吗？该人员评估为共享信息；确认后仍需点击“保存修改”，并会影响其在其他岗位中的 Talent Review。`)) {
+      return
+    }
+    updateAssessment(field, checked)
   }
 
   function updateResult(field: string, value: string | null) {
@@ -226,10 +238,10 @@ export function TalentCardDrawer({
       >
         <header className={styles.drawerHeader}>
           <div>
-            <h1 id="talent-card-title">Talent Calibration Record</h1>
+            <h1 id="talent-card-title">Talent Review</h1>
             {detailQuery.data && (
               <p className={styles.contextLine}>
-                {detailQuery.data.position.division} / {detailQuery.data.position.function_name || '—'} / {detailQuery.data.position.position_code} · {detailQuery.data.position.position_name || '未命名岗位'}
+                {detailQuery.data.talent.display_name} · {detailQuery.data.position.position_code} · {detailQuery.data.position.position_name || '未命名岗位'} · {year}
               </p>
             )}
           </div>
@@ -239,10 +251,10 @@ export function TalentCardDrawer({
               ref={closeButtonRef}
               className={[styles.closeButton, isPage ? styles.pageBackButton : ''].filter(Boolean).join(' ')}
               type="button"
-              aria-label={isPage ? '返回 Talent Review' : '关闭 Talent Card'}
+              aria-label={isPage ? '返回人员选择' : '关闭 Talent Review'}
               onClick={requestClose}
             >
-              {isPage ? <span>返回 Talent Review</span> : <span aria-hidden="true">×</span>}
+              {isPage ? <span>返回人员选择</span> : <span aria-hidden="true">×</span>}
             </button>
           </div>
         </header>
@@ -252,10 +264,10 @@ export function TalentCardDrawer({
             年度无效。请选择 2000 至 2100 之间的年度后重试。
           </div>
         ) : detailQuery.isPending || !draft ? (
-          <div className={styles.loading} role="status">正在加载 Talent Card…</div>
+          <div className={styles.loading} role="status">正在加载 Talent Review…</div>
         ) : detailQuery.isError || !detailQuery.data ? (
           <div className={styles.notice} role="alert">
-            <strong>无法加载 Talent Card</strong>
+            <strong>无法加载 Talent Review</strong>
             <p>岗位与在岗人员关联不存在，或服务暂时不可用。</p>
             <button type="button" onClick={() => void detailQuery.refetch()}>重新加载</button>
           </div>
@@ -320,7 +332,15 @@ export function TalentCardDrawer({
                       ['project_experience', 'Project'],
                     ] as const).map(([field, label]) => (
                       <label key={field}>
-                        <input aria-label={label} type="checkbox" disabled={!canWrite} checked={draft.assessment[field] === true} onChange={(event) => updateAssessment(field, event.target.checked)} />
+                        <input
+                          aria-label={label}
+                          type="checkbox"
+                          disabled={!canWrite}
+                          checked={draft.assessment[field] === true}
+                          onChange={(event) =>
+                            confirmCareerElementChange(field, label, event.target.checked)
+                          }
+                        />
                         <span>{label}</span>
                       </label>
                     ))}
@@ -364,7 +384,7 @@ export function TalentCardDrawer({
               </p>
               <div>
                 <button type="button" className={styles.secondaryButton} onClick={requestClose}>
-                  {isPage ? '返回 Talent Review' : '关闭'}
+                  {isPage ? '返回人员选择' : '关闭'}
                 </button>
                 <button type="submit" className={styles.saveButton} disabled={!canWrite || !isDirty || updateMutation.isPending}>
                   {updateMutation.isPending ? '保存中…' : '保存修改'}

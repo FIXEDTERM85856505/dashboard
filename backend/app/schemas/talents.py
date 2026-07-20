@@ -4,6 +4,16 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.models.enums import ReadinessLevel
+
+
+class TalentAdminNominationRead(BaseModel):
+    position_id: UUID
+    position_code: str
+    position_name: str | None
+    readiness: ReadinessLevel
+    nomination_note: str | None
+
 
 class TalentAdminCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -110,6 +120,7 @@ class TalentAdminRead(BaseModel):
     key_to_retain: bool | None
     is_active: bool
     version: int
+    nominations: list[TalentAdminNominationRead] = Field(default_factory=list)
 
 
 class TalentAdminPage(BaseModel):

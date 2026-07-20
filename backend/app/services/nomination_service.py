@@ -52,17 +52,19 @@ class NominationService:
     ) -> list[TalentSearchItem]:
         self._get_active_position(position_id)
         normalized_query = query.strip()
-        if len(normalized_query) < 2:
+        if normalized_query and len(normalized_query) < 2:
             raise DomainInvalid(
                 "TALENT_SEARCH_QUERY_TOO_SHORT",
                 "人才搜索至少需要两个非空字符。",
             )
-        escaped = (
-            normalized_query.replace("\\", "\\\\")
-            .replace("%", "\\%")
-            .replace("_", "\\_")
-        )
-        pattern = f"%{escaped}%"
+        clauses = [Talent.is_active.is_(True)]
+        if normalized_query:
+            escaped = (
+                normalized_query.replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_")
+            )
+            clauses.append(Talent.display_name.ilike(f"%{escaped}%", escape="\\"))
         associated_count = func.count(func.distinct(Nomination.position_id))
         statement = (
             select(Talent, associated_count.label("associated_position_count"))
@@ -73,10 +75,7 @@ class NominationService:
                     Nomination.is_deleted.is_(False),
                 ),
             )
-            .where(
-                Talent.is_active.is_(True),
-                Talent.display_name.ilike(pattern, escape="\\"),
-            )
+            .where(*clauses)
             .group_by(Talent.id)
             .order_by(func.lower(Talent.display_name), Talent.id)
             .limit(limit)

@@ -4,7 +4,7 @@ from uuid import UUID
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.domain_errors import (
     DomainConflict,
@@ -21,6 +21,7 @@ from app.schemas.talents import (
     TalentAdminPage,
     TalentAdminPatch,
     TalentAdminRead,
+    TalentAdminNominationRead,
 )
 from app.services.audit_service import AuditService
 
@@ -115,6 +116,7 @@ class TalentAdminService:
         talents = self.session.scalars(
             select(Talent)
             .where(*clauses)
+            .options(selectinload(Talent.nominations).joinedload(Nomination.position))
             .order_by(func.lower(Talent.display_name), Talent.id)
             .offset((page - 1) * page_size)
             .limit(page_size)
@@ -262,4 +264,28 @@ class TalentAdminService:
 
     @staticmethod
     def _to_read(talent: Talent) -> TalentAdminRead:
-        return TalentAdminRead.model_validate(talent)
+        nominations = [
+            TalentAdminNominationRead(
+                position_id=nomination.position_id,
+                position_code=nomination.position.position_code,
+                position_name=nomination.position.position_name,
+                readiness=nomination.readiness,
+                nomination_note=nomination.nomination_note,
+            )
+            for nomination in sorted(
+                (item for item in talent.nominations if not item.is_deleted),
+                key=lambda item: (
+                    item.position.position_code,
+                    item.readiness.value,
+                    item.sort_order,
+                ),
+            )
+        ]
+        payload = {
+            field_name: getattr(talent, field_name)
+            for field_name in TalentAdminRead.model_fields
+            if field_name != "nominations"
+        }
+        return TalentAdminRead.model_validate(
+            {**payload, "nominations": nominations}
+        )

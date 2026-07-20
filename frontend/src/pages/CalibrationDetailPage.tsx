@@ -184,16 +184,25 @@ export function CalibrationDetailPage({
     assessment.setValue((current) => ({ ...current, [field]: value }))
   const updateDraftText = (field: keyof CalibrationDraftData, value: string) =>
     draft.setValue((current) => ({ ...current, [field]: value }))
+  const confirmCareerElementChange = (
+    field: keyof AssessmentData,
+    label: string,
+    checked: boolean,
+  ) => {
+    const action = checked ? '勾选' : '取消勾选'
+    if (!window.confirm(`确认${action}“${label}”吗？该人员评估为共享信息；确认后会自动保存，并影响其在其他岗位中的 Talent Review。`)) {
+      return
+    }
+    assessment.setValue((current) => ({ ...current, [field]: checked }))
+  }
 
   return (
     <div className={styles.workspace}>
       <header className={styles.header}>
         <div>
-          <p>{isTalentCard ? `Incumbent talent card · ${year}` : `Position nomination · ${year}`}</p>
-          <h1>{isTalentCard ? 'Talent Calibration Record' : `Ready for ${position.position_code}`}</h1>
+          <h1>Talent Review</h1>
           <span>
-            {isTalentCard && `${talent.display_name} · `}
-            {position.position_name || '未命名岗位'} · {position.division} · {position.function_name || 'Function 未提供'}
+            {talent.display_name} · {isTalentCard ? 'Incumbent for' : 'Ready for'} {position.position_code} · {position.position_name || '未命名岗位'} · {year}
           </span>
         </div>
         {!isTalentCard && (
@@ -270,7 +279,18 @@ export function CalibrationDetailPage({
               ['international_experience', 'International'], ['leadership_experience', 'Leadership'],
               ['project_experience', 'Project'],
             ] as const).map(([field, label]) => (
-              <label key={field}><input type="checkbox" disabled={!canWrite} checked={assessment.value[field] === true} onChange={(event) => assessment.setValue((current) => ({ ...current, [field]: event.target.checked }))} />{label}</label>
+              <label key={field}>
+                <input
+                  aria-label={label}
+                  type="checkbox"
+                  disabled={!canWrite}
+                  checked={assessment.value[field] === true}
+                  onChange={(event) =>
+                    confirmCareerElementChange(field, label, event.target.checked)
+                  }
+                />
+                {label}
+              </label>
             ))}
           </fieldset>
         </form>

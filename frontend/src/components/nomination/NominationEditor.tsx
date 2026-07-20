@@ -42,11 +42,12 @@ function TalentCombobox({
   const debouncedQuery = useDebouncedValue(query, 250)
   const listboxId = `${inputId}-results`
   const normalizedQuery = debouncedQuery.trim()
+  const canSearch = normalizedQuery.length === 0 || normalizedQuery.length >= 2
 
   const searchQuery = useQuery({
     queryKey: ['talent-search', positionId, normalizedQuery],
     queryFn: ({ signal }) => searchTalents(normalizedQuery, positionId, signal),
-    enabled: normalizedQuery.length >= 2,
+    enabled: open && canSearch,
     retry: false,
   })
   const results = useMemo(() => searchQuery.data ?? [], [searchQuery.data])
@@ -98,10 +99,17 @@ function TalentCombobox({
     }
   }
 
-  const showResults = open && query.trim().length >= 2
+  const showResults = open && (query.trim().length === 0 || query.trim().length >= 2)
 
   return (
-    <div className={styles.combobox}>
+    <div
+      className={styles.combobox}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setOpen(false)
+        }
+      }}
+    >
       <input
         id={inputId}
         ref={inputRef}
@@ -115,13 +123,13 @@ function TalentCombobox({
         }
         value={query}
         maxLength={160}
-        placeholder="输入至少 2 个字符"
+        placeholder="输入姓名或展开选择"
         autoComplete="off"
         onChange={(event) => {
           setQuery(event.target.value)
           setOpen(true)
         }}
-        onFocus={() => query.trim().length >= 2 && setOpen(true)}
+        onFocus={() => setOpen(true)}
         onKeyDown={handleKeyDown}
       />
 

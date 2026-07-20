@@ -40,8 +40,8 @@ export async function importPositionWorkbook(file: File) {
   })
 }
 
-export function exportPositionIncumbentWorkbook() {
-  return apiFileRequest('/export/position-incumbent/excel', {
+export function exportLatestDashboardWorkbook() {
+  return apiFileRequest('/export/excel', {
     headers: {
       Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     },

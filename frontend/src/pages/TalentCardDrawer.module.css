@@ -428,15 +428,21 @@
 
 .checkPanel dl > div {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(4rem, 0.52fr);
+  grid-template-columns: minmax(0, 1fr) 5rem;
   min-height: 3.75rem;
   border-bottom: 1px solid #aebbc2;
+}
+
+.checkPanel dt,
+.checkPanel dd {
+  min-width: 0;
 }
 
 .checkPanel dt {
   display: grid;
   align-content: center;
   gap: 0.18rem;
+  overflow-wrap: anywhere;
   padding: 0.45rem 0.55rem;
   background: #073d5b;
   color: #fff;
@@ -455,6 +461,7 @@
 .checkPanel dd {
   display: grid;
   margin: 0;
+  overflow-wrap: anywhere;
   place-items: center;
   padding: 0.35rem;
   color: #1b2d39;
@@ -608,7 +615,7 @@
   }
 
   .checkPanel dl > div {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) 7rem;
     border-right: 1px solid #aebbc2;
   }
 }
@@ -671,6 +678,10 @@
   }
 
   .profilePanel {
+    grid-template-columns: 1fr;
+  }
+
+  .profileFields {
     grid-template-columns: 1fr;
   }
 
@@ -801,8 +812,13 @@
   min-height: 3rem;
 }
 
+
 .pageCard .careerElements label {
   min-height: 3.35rem;
+}
+
+.pageCard .checkPanel dl > div {
+  grid-template-columns: minmax(0, 1fr) 7rem;
 }
 
 .pageCard .drawerFooter {

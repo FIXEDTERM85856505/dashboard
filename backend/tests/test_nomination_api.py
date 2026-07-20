@@ -86,7 +86,7 @@ def test_talent_search_is_fuzzy_limited_and_minimized(
     assert "TEST-SEARCH-SECRET" not in response.text
 
 
-def test_talent_search_rejects_short_or_blank_query(
+def test_talent_search_lists_initial_options_and_rejects_single_character(
     session_factory: sessionmaker[Session],
 ) -> None:
     context = seed_nomination_context(session_factory)
@@ -96,14 +96,17 @@ def test_talent_search_rejects_short_or_blank_query(
             "/api/v1/talents/search",
             params={"q": "A", "position_id": context["position_id"]},
         )
-        blank_response = client.get(
+        initial_response = client.get(
             "/api/v1/talents/search",
-            params={"q": "  ", "position_id": context["position_id"]},
+            params={"q": "", "position_id": context["position_id"]},
         )
 
     assert short_response.status_code == 422
-    assert blank_response.status_code == 422
-    assert blank_response.json()["error"]["code"] == "TALENT_SEARCH_QUERY_TOO_SHORT"
+    assert initial_response.status_code == 200
+    assert {item["display_name"] for item in initial_response.json()} == {
+        "示例搜索人才甲",
+        "示例搜索人才乙",
+    }
 
 
 def test_dropdown_nomination_create_duplicate_and_refresh_recovery(

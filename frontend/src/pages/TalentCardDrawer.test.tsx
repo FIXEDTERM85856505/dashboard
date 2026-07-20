@@ -100,6 +100,39 @@ describe('Talent Card drawer', () => {
     expect(JSON.stringify(payload)).not.toContain('employee_ref')
   })
 
+  it('Career Elements 变更需要确认，取消时保持原值', async () => {
+    const fetchMock = installTalentCardFetch()
+    const confirmMock = vi
+      .spyOn(window, 'confirm')
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true)
+    renderDrawer()
+
+    const careerElement = await screen.findByLabelText('Cross-Division')
+    expect(careerElement).not.toBeChecked()
+
+    fireEvent.click(careerElement)
+    expect(confirmMock).toHaveBeenNthCalledWith(
+      1,
+      expect.stringContaining('确认勾选“Cross-Division”吗？'),
+    )
+    expect(careerElement).not.toBeChecked()
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
+
+    fireEvent.click(careerElement)
+    expect(careerElement).toBeChecked()
+    fireEvent.click(screen.getByRole('button', { name: '保存修改' }))
+
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(true)
+    })
+    const saveCall = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT')
+    expect(JSON.parse(String(saveCall?.[1]?.body))).toMatchObject({
+      assessment: { cross_division: true },
+    })
+    confirmMock.mockRestore()
+  })
+
   it('Viewer 只能查看，不会获得保存或修改控件', async () => {
     installTalentCardFetch()
     renderDrawer(true)
@@ -111,16 +144,16 @@ describe('Talent Card drawer', () => {
     expect(screen.getByText('当前角色仅可查看。')).toBeInTheDocument()
   })
 
-  it('全页呈现没有 dialog，并可返回 Talent Review', async () => {
+  it('全页呈现没有 dialog，并可返回人员选择', async () => {
     installTalentCardFetch()
     renderDrawer(false, 'page')
 
     expect(await screen.findByRole('main')).toBeInTheDocument()
-    expect(screen.getByText('Talent Calibration Record')).toBeInTheDocument()
+    expect(screen.getByText('Talent Review')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByRole('main').querySelector('[data-layout="page"]')).not.toBeNull()
 
-    fireEvent.click(screen.getAllByRole('button', { name: '返回 Talent Review' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: '返回人员选择' })[0])
 
     expect(await screen.findByText('Talent Review restored')).toBeInTheDocument()
   })
@@ -130,7 +163,7 @@ describe('Talent Card drawer', () => {
     renderDrawer()
 
     await screen.findByLabelText('人员姓名')
-    fireEvent.click(screen.getByRole('button', { name: '关闭 Talent Card' }))
+    fireEvent.click(screen.getByRole('button', { name: '关闭 Talent Review' }))
 
     expect(await screen.findByText('Dashboard restored')).toBeInTheDocument()
   })

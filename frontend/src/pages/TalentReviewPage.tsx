@@ -110,7 +110,7 @@ export function TalentReviewPage() {
         <div>
           <p className={styles.context}>Succession planning</p>
           <h1>Talent Review</h1>
-          <p>从当前授权范围内选择一名在岗人员，打开完整的 Talent Calibration Record。</p>
+          <p>从当前授权范围内选择一名在岗人员，打开完整的 Talent Review。</p>
         </div>
         <span className={styles.count}>{reviewQuery.data?.total ?? 0} positions in scope</span>
       </header>
@@ -133,7 +133,7 @@ export function TalentReviewPage() {
             </div>
             <div className={styles.selectorControls}>
               <label>
-                <span>Talent Card</span>
+                <span>Talent Review</span>
                 <div
                   className={styles.combobox}
                   onBlur={(event) => {
@@ -217,7 +217,7 @@ export function TalentReviewPage() {
                 </div>
               </label>
               <button type="button" disabled={!selected} onClick={openSelectedTalentCard}>
-                查看 Talent Calibration Record
+                查看 Talent Review
               </button>
             </div>
             {selected && (

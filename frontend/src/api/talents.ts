@@ -18,6 +18,13 @@ export interface ManagedTalent {
   key_to_retain: boolean | null
   is_active: boolean
   version: number
+  nominations: Array<{
+    position_id: string
+    position_code: string
+    position_name: string | null
+    readiness: 'READY_NOW' | 'READY_2_3_YEARS' | 'READY_3_PLUS_YEARS'
+    nomination_note: string | null
+  }>
 }
 
 export interface ManagedTalentPage {

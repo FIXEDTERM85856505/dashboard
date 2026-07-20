@@ -279,7 +279,7 @@
 
 .checkSection dl div {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) 7rem;
   min-height: 3.4rem;
   border-bottom: 1px solid var(--color-border);
 }
@@ -293,9 +293,15 @@
   text-transform: none;
 }
 
+.checkSection dt,
+.checkSection dd {
+  min-width: 0;
+}
+
 .checkSection dd {
   display: grid;
   min-width: 4.3rem;
+  overflow-wrap: anywhere;
   place-items: center;
   padding: var(--space-2);
   text-align: center;

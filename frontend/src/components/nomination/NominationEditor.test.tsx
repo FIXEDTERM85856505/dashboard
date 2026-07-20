@@ -91,7 +91,7 @@ describe('提名编辑器', () => {
     const onChanged = renderEditor()
 
     const combobox = screen.getByRole('combobox', { name: '搜索并提名人才' })
-    fireEvent.change(combobox, { target: { value: '示例' } })
+    fireEvent.focus(combobox)
     const option = await screen.findByRole('option', { name: /示例人才甲/ })
     expect(option).toHaveAttribute('aria-selected', 'true')
 

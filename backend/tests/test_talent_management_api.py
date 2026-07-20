@@ -11,7 +11,8 @@ from app.core.domain_errors import DomainUnauthorized
 from app.main import app
 from app.models.audit_log import AuditLog
 from app.models.data_transfer import ExportEvent
-from app.models.enums import UserRole
+from app.models.enums import NominationSource, ReadinessLevel, UserRole
+from app.models.nomination import Nomination
 from app.models.position import Position
 from app.models.talent import Talent
 from app.models.talent_assessment import TalentAssessment
@@ -90,6 +91,7 @@ def test_hr_admin_talent_crud_is_versioned_audited_and_delete_safe(
             "key_to_retain": True,
             "is_active": True,
             "version": 1,
+            "nominations": [],
         }
         assert duplicate.status_code == 409
         assert duplicate.json()["error"]["code"] == "TALENT_EMPLOYEE_REF_EXISTS"
@@ -161,6 +163,53 @@ def test_hr_admin_talent_crud_is_versioned_audited_and_delete_safe(
         assert logs[1].changes["display_name"] == {"changed": True}
         assert "ADMIN-TALENT-001" not in str([log.changes for log in logs])
         assert "虚构更新人员" not in str([log.changes for log in logs])
+
+
+def test_talent_admin_list_includes_saved_position_nominations(
+    session_factory: sessionmaker[Session],
+) -> None:
+    with session_factory() as session:
+        talent = Talent(
+            employee_ref="ADMIN-NOMINATION-001",
+            display_name="虚构提名人员",
+        )
+        position = Position(
+            position_code="ADMIN/NOMINATION-001",
+            position_name="虚构提名岗位",
+            division="ADMIN",
+        )
+        session.add_all([talent, position])
+        session.flush()
+        position_id = position.id
+        session.add(
+            Nomination(
+                position_id=position.id,
+                talent_id=talent.id,
+                readiness=ReadinessLevel.READY_2_3_YEARS,
+                source_type=NominationSource.DROPDOWN,
+                nomination_note="虚构提名备注",
+                created_by="test-user",
+                updated_by="test-user",
+            )
+        )
+        session.commit()
+
+    with TestClient(app) as client:
+        response = client.get(
+            "/api/v1/talents",
+            params={"q": "ADMIN-NOMINATION-001", "page": 1, "page_size": 10},
+        )
+
+    assert response.status_code == 200
+    assert response.json()["items"][0]["nominations"] == [
+        {
+            "position_id": str(position_id),
+            "position_code": "ADMIN/NOMINATION-001",
+            "position_name": "虚构提名岗位",
+            "readiness": "READY_2_3_YEARS",
+            "nomination_note": "虚构提名备注",
+        }
+    ]
 
 
 def test_talent_admin_endpoints_reject_non_hr_roles_and_unauthenticated(

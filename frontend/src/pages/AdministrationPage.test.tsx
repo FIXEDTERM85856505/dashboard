@@ -24,6 +24,15 @@ const managedTalent: ManagedTalent = {
   key_to_retain: true,
   is_active: true,
   version: 1,
+  nominations: [
+    {
+      position_id: 'position-1',
+      position_code: 'POS-0001',
+      position_name: '示例岗位',
+      readiness: 'READY_NOW',
+      nomination_note: null,
+    },
+  ],
 }
 
 function responseJson(data: unknown, status = 200) {
@@ -57,12 +66,12 @@ function installAdministrationFetch() {
         row_count: 1,
       }))
     }
-    if (url.includes('/export/position-incumbent/excel')) {
+    if (url.includes('/export/excel')) {
       return Promise.resolve({
         ok: true,
         status: 200,
         headers: new Headers({
-          'Content-Disposition': 'attachment; filename="position-incumbent.xlsx"',
+          'Content-Disposition': 'attachment; filename="spl-dashboard-export.xlsx"',
         }),
         blob: async () => new Blob(['workbook']),
         json: async () => ({}),
@@ -135,11 +144,11 @@ describe('Administration', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('迁移后的上传流程会预览提交，并可下载独立 Excel', async () => {
+  it('迁移后的上传流程会预览提交，并可下载包含最新提名的 Excel', async () => {
     const fetchMock = installAdministrationFetch()
     Object.defineProperty(URL, 'createObjectURL', {
       configurable: true,
-      value: vi.fn(() => 'blob:position-incumbent'),
+      value: vi.fn(() => 'blob:spl-dashboard-export'),
     })
     Object.defineProperty(URL, 'revokeObjectURL', {
       configurable: true,
@@ -149,6 +158,7 @@ describe('Administration', () => {
     renderAdministration()
 
     await screen.findByText('示例人员甲')
+    expect(screen.getByText('POS-0001 · Ready-now')).toBeInTheDocument()
     const file = new File(['xlsx'], 'position&incumbent.xlsx', {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     })
@@ -167,7 +177,7 @@ describe('Administration', () => {
     fireEvent.click(screen.getByRole('button', { name: '导出 Excel' }))
     await waitFor(() => {
       expect(fetchMock.mock.calls.some(([input]) =>
-        String(input).includes('/export/position-incumbent/excel'),
+        String(input).includes('/export/excel'),
       )).toBe(true)
     })
     expect(URL.createObjectURL).toHaveBeenCalled()

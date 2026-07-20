@@ -49,18 +49,45 @@ describe('校准详情', () => {
     installCalibrationFetch()
     renderDetail()
 
-    expect(await screen.findByRole('heading', { name: 'Ready for AAA/POSITION-001' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Talent Review' })).toBeInTheDocument()
     expect(screen.getByText(/共享评估/)).toBeInTheDocument()
     expect(screen.getAllByText('MEET')).toHaveLength(2)
     expect(screen.getByLabelText('Competency & Leadership')).toHaveValue('现有领导力评估')
     expect(screen.getByRole('button', { name: 'Submit' })).toBeDisabled()
   })
 
+  it('Career Elements 变更需要确认，确认后自动保存', async () => {
+    const fetchMock = installCalibrationFetch()
+    const confirmMock = vi
+      .spyOn(window, 'confirm')
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true)
+    renderDetail()
+
+    const careerElement = await screen.findByLabelText('Cross-Division')
+    fireEvent.click(careerElement)
+    expect(careerElement).not.toBeChecked()
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(false)
+
+    fireEvent.click(careerElement)
+    expect(careerElement).toBeChecked()
+    fireEvent.blur(careerElement)
+
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(true)
+    })
+    const saveCall = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH')
+    expect(JSON.parse(String(saveCall?.[1]?.body))).toMatchObject({
+      cross_division: true,
+    })
+    confirmMock.mockRestore()
+  })
+
   it('Viewer 可以读取校准详情但所有写入控件均禁用', async () => {
     installCalibrationFetch()
     renderDetail(undefined, true)
 
-    expect(await screen.findByRole('heading', { name: 'Ready for AAA/POSITION-001' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Talent Review' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save Draft' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Submit' })).toBeDisabled()
     expect(screen.getByLabelText('Competency & Leadership')).toBeDisabled()
@@ -80,7 +107,7 @@ describe('校准详情', () => {
     )
 
     expect(
-      await screen.findByRole('heading', { name: 'Talent Calibration Record' }),
+      await screen.findByRole('heading', { name: 'Talent Review' }),
     ).toBeInTheDocument()
     expect(screen.getByText('INCUMBENT')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save Draft' })).not.toBeInTheDocument()
