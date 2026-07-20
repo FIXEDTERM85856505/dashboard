@@ -9,7 +9,6 @@ import styles from './AppShell.module.css'
 type ShellIconName =
   | 'dashboard'
   | 'talent'
-  | 'reports'
   | 'admin'
   | 'help'
   | 'bell'
@@ -20,7 +19,6 @@ function ShellIcon({ name }: { name: ShellIconName }) {
   const paths: Record<ShellIconName, string> = {
     dashboard: 'M4 4h6v6H4V4Zm10 0h6v6h-6V4ZM4 14h6v6H4v-6Zm10 0h6v6h-6v-6Z',
     talent: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-1a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 21v-2a6 6 0 0 1 12 0v2H2Zm12.5 0v-2a7.4 7.4 0 0 0-1.2-4.1A5 5 0 0 1 22 18v3h-7.5Z',
-    reports: 'M4 21V10h4v11H4Zm6 0V3h4v18h-4Zm6 0v-7h4v7h-4Z',
     admin: 'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm9 4.7v-2.4l-2.3-.8a8 8 0 0 0-.7-1.7l1-2.2-1.7-1.7-2.2 1a8 8 0 0 0-1.7-.7L11.6 2H9.2l-.8 2.3a8 8 0 0 0-1.7.7l-2.2-1-1.7 1.7 1 2.2a8 8 0 0 0-.7 1.7L1 10.4v2.4l2.3.8a8 8 0 0 0 .7 1.7l-1 2.2 1.7 1.7 2.2-1a8 8 0 0 0 1.7.7l.8 2.3h2.4l.8-2.3a8 8 0 0 0 1.7-.7l2.2 1 1.7-1.7-1-2.2a8 8 0 0 0 .7-1.7l2.3-.8Z',
     help: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-5.2v.2m-2.3-9a2.5 2.5 0 0 1 4.8 1c0 2-2.5 2.2-2.5 4',
     bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Zm-8 12h4',
@@ -147,10 +145,6 @@ export function AppShell() {
             <ShellIcon name="talent" />
             <span className={styles.navLabel}>Talent Review</span>
           </NavLink>
-          <span className={styles.navItem} aria-disabled="true">
-            <ShellIcon name="reports" />
-            <span className={styles.navLabel}>Reports</span>
-          </span>
           {isHrAdmin ? (
             <NavLink
               className={({ isActive }) =>

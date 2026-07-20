@@ -25,9 +25,9 @@
 .context {
   margin-bottom: var(--space-2) !important;
   color: var(--color-accent);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
@@ -41,17 +41,18 @@
   max-width: 46rem;
   margin-top: var(--space-3);
   color: var(--color-text-muted);
+  font-size: 1rem;
 }
 
 .count {
   color: var(--color-text-muted);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   white-space: nowrap;
 }
 
 .selectorPanel {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-4);
   padding: clamp(var(--space-5), 2vw, var(--space-8));
   border: 1px solid var(--color-border);
   background: var(--color-surface);
@@ -83,21 +84,84 @@
   display: grid;
   gap: var(--space-2);
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
   text-transform: uppercase;
 }
 
-.selectorControls select {
+.combobox {
+  position: relative;
+  min-width: 0;
+}
+
+.combobox > input {
   width: 100%;
   min-height: 3rem;
-  padding: 0 var(--space-3);
+  padding: 0 2.25rem 0 var(--space-3);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  background-color: var(--color-surface);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%),
+    linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 1rem) 50%,
+    calc(100% - 0.7rem) 50%;
+  background-repeat: no-repeat;
+  background-size: 0.32rem 0.32rem;
   color: var(--color-text);
-  font: inherit;
+  font-size: 1rem;
   text-transform: none;
+}
+
+.options {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  left: 0;
+  max-height: min(22rem, 45dvh);
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.25rem 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+  list-style: none;
+  overscroll-behavior: contain;
+}
+
+.selectorControls .options button {
+  display: grid;
+  width: 100%;
+  min-height: 3.75rem;
+  align-content: center;
+  gap: 0.2rem;
+  padding: 0.6rem var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1.35;
+  text-align: left;
+  text-transform: none;
+}
+
+.selectorControls .options button:hover,
+.options .activeOption {
+  background: #e8f4fa;
+}
+
+.options strong {
+  font-weight: 600;
+}
+
+.options span {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 400;
 }
 
 .selectorControls button,
@@ -120,7 +184,7 @@
   opacity: 0.45;
 }
 
-.selectorControls select:focus-visible,
+.combobox > input:focus-visible,
 .selectorControls button:focus-visible,
 .state button:focus-visible,
 .pagination button:focus-visible {

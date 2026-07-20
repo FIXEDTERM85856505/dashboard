@@ -91,6 +91,17 @@ describe('Dashboard 交互', () => {
     ).toBe(true)
   })
 
+  it('组织、职能和地点筛选提供与结果一致的下拉选项', async () => {
+    installDashboardFetch()
+    renderDashboard()
+    await screen.findByText('AAA/POSITION-001')
+
+    expect(screen.getByRole('combobox', { name: 'Division' })).toHaveValue('')
+    expect(screen.getByRole('option', { name: 'AAA' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Engineering' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'CN' })).toBeInTheDocument()
+  })
+
   it('分页时请求下一页并保留工作台结构', async () => {
     const fetchMock = installDashboardFetch({
       ...positionPage,
@@ -122,17 +133,19 @@ describe('Dashboard 交互', () => {
     expect(screen.getByText('Total positions')).toBeInTheDocument()
   })
 
-  it('岗位关键词支持从在岗人员建议中下拉选择', async () => {
+  it('岗位关键词支持从固定向下的人员列表框中选择', async () => {
     installDashboardFetch()
     renderDashboard()
     await screen.findByText('AAA/POSITION-001')
 
-    const searchInput = screen.getByLabelText('搜索岗位或在岗人员')
+    const searchInput = screen.getByRole('combobox', { name: '搜索岗位或在岗人员' })
+    fireEvent.focus(searchInput)
 
-    expect(searchInput).toHaveAttribute('list', 'incumbent-filter-options')
-    expect(
-      document.querySelector('#incumbent-filter-options option[value="示例现任甲"]'),
-    ).not.toBeNull()
+    expect(screen.getByRole('listbox', { name: '在岗人员建议' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('option', { name: /示例现任甲/ }))
+
+    expect(searchInput).toHaveValue('示例现任甲')
+    expect(searchInput).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('在岗人员有稳定人才标识时链接到 Talent Card', async () => {

@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   getPositions,
@@ -34,6 +34,9 @@ export function TalentReviewPage() {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [selectedKey, setSelectedKey] = useState('')
+  const [searchText, setSearchText] = useState('')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [activeIndex, setActiveIndex] = useState(0)
   const reviewQuery = useQuery({
     queryKey: ['talent-review-cards', page],
     queryFn: ({ signal }) => getPositions(EMPTY_FILTERS, page, PAGE_SIZE, signal),
@@ -46,6 +49,44 @@ export function TalentReviewPage() {
     [reviewQuery.data?.items],
   )
   const selected = options.find((position) => optionKey(position) === selectedKey)
+  const visibleOptions = useMemo(() => {
+    if (selected) {
+      return [selected]
+    }
+    const query = searchText.trim().toLocaleLowerCase()
+    if (!query) {
+      return options
+    }
+    return options.filter((position) =>
+      [
+        position.incumbent_name,
+        position.position_code,
+        position.position_name,
+        position.division,
+        position.function_name,
+        position.location,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLocaleLowerCase()
+        .includes(query),
+    )
+  }, [options, searchText, selected])
+  const listboxId = 'talent-review-options'
+
+  useEffect(() => {
+    setActiveIndex(0)
+  }, [searchText, visibleOptions.length])
+
+  function formatOption(position: TalentCardSummary) {
+    return `${position.incumbent_name} · ${position.position_code} · ${position.position_name || '未命名岗位'}`
+  }
+
+  function selectTalent(position: TalentCardSummary) {
+    setSelectedKey(optionKey(position))
+    setSearchText(formatOption(position))
+    setMenuOpen(false)
+  }
 
   function openSelectedTalentCard() {
     if (!selected) {
@@ -58,6 +99,8 @@ export function TalentReviewPage() {
 
   function changePage(nextPage: number) {
     setSelectedKey('')
+    setSearchText('')
+    setMenuOpen(false)
     setPage(nextPage)
   }
 
@@ -91,18 +134,87 @@ export function TalentReviewPage() {
             <div className={styles.selectorControls}>
               <label>
                 <span>Talent Card</span>
-                <select
-                  aria-label="选择人员"
-                  value={selectedKey}
-                  onChange={(event) => setSelectedKey(event.target.value)}
+                <div
+                  className={styles.combobox}
+                  onBlur={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                      setMenuOpen(false)
+                    }
+                  }}
                 >
-                  <option value="">请选择人员…</option>
-                  {options.map((position) => (
-                    <option key={optionKey(position)} value={optionKey(position)}>
-                      {position.incumbent_name} · {position.position_code} · {position.position_name || '未命名岗位'}
-                    </option>
-                  ))}
-                </select>
+                  <input
+                    type="search"
+                    role="combobox"
+                    aria-label="选择人员"
+                    aria-autocomplete="list"
+                    aria-expanded={menuOpen && visibleOptions.length > 0}
+                    aria-controls={listboxId}
+                    aria-activedescendant={
+                      menuOpen && visibleOptions.length > 0
+                        ? `${listboxId}-${activeIndex}`
+                        : undefined
+                    }
+                    value={searchText}
+                    autoComplete="off"
+                    placeholder="请选择人员…"
+                    onChange={(event) => {
+                      setSelectedKey('')
+                      setSearchText(event.target.value)
+                      setMenuOpen(true)
+                    }}
+                    onFocus={() => setMenuOpen(visibleOptions.length > 0)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape') {
+                        setMenuOpen(false)
+                      } else if (event.key === 'ArrowDown' && visibleOptions.length > 0) {
+                        event.preventDefault()
+                        setMenuOpen(true)
+                        setActiveIndex((current) =>
+                          Math.min(visibleOptions.length - 1, current + 1),
+                        )
+                      } else if (event.key === 'ArrowUp' && visibleOptions.length > 0) {
+                        event.preventDefault()
+                        setMenuOpen(true)
+                        setActiveIndex((current) => Math.max(0, current - 1))
+                      } else if (
+                        event.key === 'Enter' &&
+                        menuOpen &&
+                        visibleOptions[activeIndex]
+                      ) {
+                        event.preventDefault()
+                        selectTalent(visibleOptions[activeIndex])
+                      }
+                    }}
+                  />
+                  {menuOpen && visibleOptions.length > 0 && (
+                    <ul
+                      id={listboxId}
+                      className={styles.options}
+                      role="listbox"
+                      aria-label="人员选项"
+                    >
+                      {visibleOptions.map((position, index) => (
+                        <li key={optionKey(position)}>
+                          <button
+                            id={`${listboxId}-${index}`}
+                            type="button"
+                            role="option"
+                            aria-selected={index === activeIndex}
+                            className={index === activeIndex ? styles.activeOption : undefined}
+                            onMouseDown={(event) => event.preventDefault()}
+                            onMouseEnter={() => setActiveIndex(index)}
+                            onClick={() => selectTalent(position)}
+                          >
+                            <strong>{position.incumbent_name}</strong>
+                            <span>
+                              {position.position_code} · {position.division} · {position.location || '未提供地点'}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               </label>
               <button type="button" disabled={!selected} onClick={openSelectedTalentCard}>
                 查看 Talent Calibration Record

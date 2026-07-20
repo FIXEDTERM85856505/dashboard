@@ -66,6 +66,7 @@ describe('应用路由', () => {
     expect(screen.getByRole('heading', { name: 'Position Dashboard' })).toBeInTheDocument()
     expect(await screen.findByText('AAA/POSITION-001')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: '返回 Position Dashboard' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Reports')).not.toBeInTheDocument()
   })
 
   it('渲染岗位人才校准详情上下文', async () => {
@@ -123,9 +124,9 @@ describe('应用路由', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Talent Review' }))
     expect(await screen.findByRole('heading', { name: 'Talent Review' })).toBeInTheDocument()
 
-    fireEvent.change(await screen.findByRole('combobox', { name: '选择人员' }), {
-      target: { value: 'position-1:talent-incumbent-1' },
-    })
+    const talentSelector = await screen.findByRole('combobox', { name: '选择人员' })
+    fireEvent.focus(talentSelector)
+    fireEvent.click(await screen.findByRole('option', { name: /示例现任甲/ }))
     fireEvent.click(screen.getByRole('button', { name: '查看 Talent Calibration Record' }))
 
     expect(

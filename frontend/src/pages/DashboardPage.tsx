@@ -21,11 +21,19 @@ const EMPTY_FILTERS: DashboardFilters = {
   vacancyRisk: '',
 }
 
+function uniqueFilterOptions(values: Array<string | null | undefined>) {
+  return Array.from(
+    new Set(values.filter((value): value is string => Boolean(value?.trim()))),
+  ).sort((left, right) => left.localeCompare(right))
+}
+
 export function DashboardPage() {
   const { canEdit } = useAuth()
   const queryClient = useQueryClient()
   const [filters, setFilters] = useState<DashboardFilters>(EMPTY_FILTERS)
   const [page, setPage] = useState(1)
+  const [incumbentMenuOpen, setIncumbentMenuOpen] = useState(false)
+  const [incumbentActiveIndex, setIncumbentActiveIndex] = useState(0)
   const debouncedFilters = useDebouncedValue(filters, 350)
   useEffect(() => {
     setPage(1)
@@ -46,6 +54,18 @@ export function DashboardPage() {
   const isRefreshing = summaryQuery.isFetching || positionsQuery.isFetching
   const summary = summaryQuery.data
   const positions = positionsQuery.data
+  const divisionOptions = useMemo(
+    () => uniqueFilterOptions(positions?.items.map((position) => position.division) ?? []),
+    [positions],
+  )
+  const functionOptions = useMemo(
+    () => uniqueFilterOptions(positions?.items.map((position) => position.function_name) ?? []),
+    [positions],
+  )
+  const locationOptions = useMemo(
+    () => uniqueFilterOptions(positions?.items.map((position) => position.location) ?? []),
+    [positions],
+  )
   const incumbentOptions = useMemo(() => {
     const options = new Map<string, string>()
     positions?.items.forEach((position) => {
@@ -62,6 +82,25 @@ export function DashboardPage() {
       a.name.localeCompare(b.name),
     )
   }, [positions])
+  const visibleIncumbentOptions = useMemo(() => {
+    const query = filters.q.trim().toLocaleLowerCase()
+    if (!query) {
+      return incumbentOptions
+    }
+    return incumbentOptions.filter((option) =>
+      [option.name, option.context].join(' ').toLocaleLowerCase().includes(query),
+    )
+  }, [filters.q, incumbentOptions])
+  const incumbentListboxId = 'incumbent-filter-options'
+
+  useEffect(() => {
+    setIncumbentActiveIndex(0)
+  }, [filters.q, visibleIncumbentOptions.length])
+
+  function chooseIncumbent(name: string) {
+    updateFilter('q', name)
+    setIncumbentMenuOpen(false)
+  }
 
   function updateFilter<Key extends keyof DashboardFilters>(
     key: Key,
@@ -148,48 +187,121 @@ export function DashboardPage() {
           <legend>筛选岗位</legend>
           <label className={styles.searchField}>
             <span>岗位 / 在岗人员</span>
-            <input
-              type="search"
-              list="incumbent-filter-options"
-              aria-label="搜索岗位或在岗人员"
-              value={filters.q}
-              maxLength={160}
-              autoComplete="off"
-              placeholder="输入姓名、岗位编码或岗位名称"
-              onChange={(event) => updateFilter('q', event.target.value)}
-            />
-            <datalist id="incumbent-filter-options">
-              {incumbentOptions.map((option) => (
-                <option key={option.name} value={option.name} label={option.context} />
-              ))}
-            </datalist>
+            <div
+              className={styles.searchCombobox}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                  setIncumbentMenuOpen(false)
+                }
+              }}
+            >
+              <input
+                type="search"
+                role="combobox"
+                aria-label="搜索岗位或在岗人员"
+                aria-autocomplete="list"
+                aria-expanded={incumbentMenuOpen && visibleIncumbentOptions.length > 0}
+                aria-controls={incumbentListboxId}
+                aria-activedescendant={
+                  incumbentMenuOpen && visibleIncumbentOptions.length > 0
+                    ? `${incumbentListboxId}-${incumbentActiveIndex}`
+                    : undefined
+                }
+                value={filters.q}
+                maxLength={160}
+                autoComplete="off"
+                placeholder="输入姓名、岗位编码或岗位名称"
+                onChange={(event) => {
+                  updateFilter('q', event.target.value)
+                  setIncumbentMenuOpen(true)
+                }}
+                onFocus={() => setIncumbentMenuOpen(visibleIncumbentOptions.length > 0)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    setIncumbentMenuOpen(false)
+                  } else if (event.key === 'ArrowDown') {
+                    event.preventDefault()
+                    setIncumbentMenuOpen(true)
+                    setIncumbentActiveIndex((current) =>
+                      Math.min(visibleIncumbentOptions.length - 1, current + 1),
+                    )
+                  } else if (event.key === 'ArrowUp') {
+                    event.preventDefault()
+                    setIncumbentMenuOpen(true)
+                    setIncumbentActiveIndex((current) => Math.max(0, current - 1))
+                  } else if (
+                    event.key === 'Enter' &&
+                    incumbentMenuOpen &&
+                    visibleIncumbentOptions[incumbentActiveIndex]
+                  ) {
+                    event.preventDefault()
+                    chooseIncumbent(visibleIncumbentOptions[incumbentActiveIndex].name)
+                  }
+                }}
+              />
+              {incumbentMenuOpen && visibleIncumbentOptions.length > 0 && (
+                <ul
+                  id={incumbentListboxId}
+                  className={styles.searchOptions}
+                  role="listbox"
+                  aria-label="在岗人员建议"
+                >
+                  {visibleIncumbentOptions.map((option, index) => (
+                    <li key={option.name}>
+                      <button
+                        id={`${incumbentListboxId}-${index}`}
+                        type="button"
+                        role="option"
+                        aria-selected={index === incumbentActiveIndex}
+                        className={index === incumbentActiveIndex ? styles.activeOption : undefined}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onMouseEnter={() => setIncumbentActiveIndex(index)}
+                        onClick={() => chooseIncumbent(option.name)}
+                      >
+                        <strong>{option.name}</strong>
+                        <span>{option.context}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </label>
           <label>
             <span>Division</span>
-            <input
+            <select
               value={filters.division}
-              maxLength={50}
-              placeholder="例如 DEV"
               onChange={(event) => updateFilter('division', event.target.value)}
-            />
+            >
+              <option value="">全部 Division</option>
+              {divisionOptions.map((option) => (
+                <option key={option} value={option}>{option}</option>
+              ))}
+            </select>
           </label>
           <label>
             <span>Function</span>
-            <input
+            <select
               value={filters.functionName}
-              maxLength={80}
-              placeholder="例如 Engineering"
               onChange={(event) => updateFilter('functionName', event.target.value)}
-            />
+            >
+              <option value="">全部 Function</option>
+              {functionOptions.map((option) => (
+                <option key={option} value={option}>{option}</option>
+              ))}
+            </select>
           </label>
           <label>
             <span>Location</span>
-            <input
+            <select
               value={filters.location}
-              maxLength={80}
-              placeholder="输入地点"
               onChange={(event) => updateFilter('location', event.target.value)}
-            />
+            >
+              <option value="">全部 Location</option>
+              {locationOptions.map((option) => (
+                <option key={option} value={option}>{option}</option>
+              ))}
+            </select>
           </label>
           <label>
             <span>Vacancy risk</span>
