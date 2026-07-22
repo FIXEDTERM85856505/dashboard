@@ -79,7 +79,7 @@ export function TalentReviewPage() {
   }, [searchText, visibleOptions.length])
 
   function formatOption(position: TalentCardSummary) {
-    return `${position.incumbent_name} · ${position.position_code} · ${position.position_name || '未命名岗位'}`
+    return `${position.incumbent_name} · ${position.position_code} · ${position.position_name || 'Unnamed position'}`
   }
 
   function selectTalent(position: TalentCardSummary) {
@@ -110,26 +110,26 @@ export function TalentReviewPage() {
         <div>
           <p className={styles.context}>Succession planning</p>
           <h1>Talent Review</h1>
-          <p>从当前授权范围内选择一名在岗人员，打开完整的 Talent Review。</p>
+          <p>Select an incumbent within your authorized scope to open the full Talent Review.</p>
         </div>
         <span className={styles.count}>{reviewQuery.data?.total ?? 0} positions in scope</span>
       </header>
 
       {reviewQuery.isPending ? (
-        <div className={styles.state} role="status">正在加载人员列表…</div>
+        <div className={styles.state} role="status">Loading incumbents…</div>
       ) : reviewQuery.isError ? (
         <div className={styles.state} role="alert">
-          <p>无法加载人员列表。</p>
-          <button type="button" onClick={() => void reviewQuery.refetch()}>重新加载</button>
+          <p>Unable to load incumbents.</p>
+          <button type="button" onClick={() => void reviewQuery.refetch()}>Retry</button>
         </div>
       ) : options.length === 0 ? (
-        <div className={styles.state}>当前授权范围内没有可查看的在岗人员。</div>
+        <div className={styles.state}>No incumbents are available within your authorized scope.</div>
       ) : (
         <>
           <section className={styles.selectorPanel} aria-labelledby="talent-selector-heading">
             <div className={styles.selectorIntro}>
-              <h2 id="talent-selector-heading">选择人员</h2>
-              <p>下拉选项保留岗位上下文，同一人员对应多个岗位时会分别显示。</p>
+              <h2 id="talent-selector-heading">Select an incumbent</h2>
+              <p>Each option retains its position context; the same person is listed separately for multiple positions.</p>
             </div>
             <div className={styles.selectorControls}>
               <label>
@@ -145,7 +145,7 @@ export function TalentReviewPage() {
                   <input
                     type="search"
                     role="combobox"
-                    aria-label="选择人员"
+                    aria-label="Select an incumbent"
                     aria-autocomplete="list"
                     aria-expanded={menuOpen && visibleOptions.length > 0}
                     aria-controls={listboxId}
@@ -156,7 +156,7 @@ export function TalentReviewPage() {
                     }
                     value={searchText}
                     autoComplete="off"
-                    placeholder="请选择人员…"
+                    placeholder="Select an incumbent…"
                     onChange={(event) => {
                       setSelectedKey('')
                       setSearchText(event.target.value)
@@ -191,7 +191,7 @@ export function TalentReviewPage() {
                       id={listboxId}
                       className={styles.options}
                       role="listbox"
-                      aria-label="人员选项"
+                      aria-label="Incumbent options"
                     >
                       {visibleOptions.map((position, index) => (
                         <li key={optionKey(position)}>
@@ -207,7 +207,7 @@ export function TalentReviewPage() {
                           >
                             <strong>{position.incumbent_name}</strong>
                             <span>
-                              {position.position_code} · {position.division} · {position.location || '未提供地点'}
+                              {position.position_code} · {position.division} · {position.location || 'Location not provided'}
                             </span>
                           </button>
                         </li>
@@ -217,7 +217,7 @@ export function TalentReviewPage() {
                 </div>
               </label>
               <button type="button" disabled={!selected} onClick={openSelectedTalentCard}>
-                查看 Talent Review
+                View Talent Review
               </button>
             </div>
             {selected && (
@@ -231,16 +231,16 @@ export function TalentReviewPage() {
           </section>
 
           {reviewQuery.data && reviewQuery.data.total_pages > 1 && (
-            <nav className={styles.pagination} aria-label="人员列表分页">
+            <nav className={styles.pagination} aria-label="Incumbent pagination">
               <span>Page {reviewQuery.data.page} of {reviewQuery.data.total_pages}</span>
               <div>
-                <button type="button" disabled={page <= 1} onClick={() => changePage(page - 1)}>上一页</button>
+                <button type="button" disabled={page <= 1} onClick={() => changePage(page - 1)}>Previous</button>
                 <button
                   type="button"
                   disabled={page >= reviewQuery.data.total_pages}
                   onClick={() => changePage(page + 1)}
                 >
-                  下一页
+                  Next
                 </button>
               </div>
             </nav>

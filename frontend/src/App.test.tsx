@@ -65,7 +65,7 @@ describe('应用路由', () => {
 
     expect(screen.getByRole('heading', { name: 'Position Dashboard' })).toBeInTheDocument()
     expect(await screen.findByText('AAA/POSITION-001')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: '返回 Position Dashboard' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Back to Position Dashboard' })).not.toBeInTheDocument()
     expect(screen.queryByText('Reports')).not.toBeInTheDocument()
   })
 
@@ -76,7 +76,7 @@ describe('应用路由', () => {
     expect(await screen.findByRole('heading', { name: 'Talent Review' })).toBeInTheDocument()
     expect(screen.getByText('示例校准人才')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Calibration Meeting Result' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '返回 Position Dashboard' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Back to Position Dashboard' })).toHaveAttribute(
       'href',
       '/',
     )
@@ -91,18 +91,18 @@ describe('应用路由', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: 'Talent Review' })).toBeInTheDocument()
     expect(await screen.findByLabelText('Competency & Leadership')).toBeEnabled()
-    expect(screen.getByRole('button', { name: '保存修改' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
     expect(screen.getByRole('heading', { name: 'Position Dashboard' })).toBeInTheDocument()
 
-    fireEvent.change(screen.getByLabelText('人员姓名'), { target: { value: '更新后的在岗人' } })
-    fireEvent.click(screen.getByRole('button', { name: '保存修改' }))
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: '更新后的在岗人' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
     await waitFor(() => {
       expect(fetchMock.mock.calls.some(([input, init]) =>
         String(input).includes('/talent-card/2027') && init?.method === 'PUT',
       )).toBe(true)
     })
-    expect(await screen.findByText('已保存，并已刷新 Dashboard。')).toBeInTheDocument()
+    expect(await screen.findByText('Saved; Dashboard and Administration data refreshed.')).toBeInTheDocument()
   })
 
   it('点击 Dashboard 在岗人员会打开 Talent Card', async () => {
@@ -114,7 +114,7 @@ describe('应用路由', () => {
     expect(
       await screen.findByRole('dialog', { name: 'Talent Review' }),
     ).toBeInTheDocument()
-    expect(await screen.findByLabelText('人员姓名')).toBeEnabled()
+    expect(await screen.findByLabelText('Name')).toBeEnabled()
   })
 
   it('Talent Review 通过下拉选择并打开无应用外壳的全页 Talent Card', async () => {
@@ -124,18 +124,18 @@ describe('应用路由', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Talent Review' }))
     expect(await screen.findByRole('heading', { name: 'Talent Review' })).toBeInTheDocument()
 
-    const talentSelector = await screen.findByRole('combobox', { name: '选择人员' })
+    const talentSelector = await screen.findByRole('combobox', { name: 'Select an incumbent' })
     fireEvent.focus(talentSelector)
     fireEvent.click(await screen.findByRole('option', { name: /示例现任甲/ }))
-    fireEvent.click(screen.getByRole('button', { name: '查看 Talent Review' }))
+    fireEvent.click(screen.getByRole('button', { name: 'View Talent Review' }))
 
     expect(
       await screen.findByRole('heading', { name: 'Talent Review' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('main').className).toContain('pageOverlay')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.queryByRole('navigation', { name: '主导航' })).not.toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: '返回人员选择' }).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('navigation', { name: 'Main navigation' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Back to people' }).length).toBeGreaterThan(0)
   })
 
   it('为未知地址显示 404 页面', () => {

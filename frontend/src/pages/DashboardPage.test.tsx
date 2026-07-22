@@ -12,13 +12,14 @@ function renderDashboard() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
-  return render(
+  const result = render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <DashboardPage />
       </MemoryRouter>
     </QueryClientProvider>,
   )
+  return { client, ...result }
 }
 
 afterEach(() => {
@@ -52,7 +53,7 @@ describe('Dashboard 交互', () => {
 
     renderDashboard()
 
-    expect(await screen.findByText('没有匹配的岗位')).toBeInTheDocument()
+    expect(await screen.findByText('No matching positions')).toBeInTheDocument()
     expect(screen.getByText('0 matching results')).toBeInTheDocument()
   })
 
@@ -62,7 +63,7 @@ describe('Dashboard 交互', () => {
 
     renderDashboard()
 
-    const retryButton = await screen.findByRole('button', { name: '重新加载' })
+    const retryButton = await screen.findByRole('button', { name: 'Retry' })
     expect(screen.getByRole('alert')).toBeInTheDocument()
     fireEvent.click(retryButton)
 
@@ -111,7 +112,7 @@ describe('Dashboard 交互', () => {
     renderDashboard()
     await screen.findByText('AAA/POSITION-001')
 
-    fireEvent.click(screen.getByRole('button', { name: '下一页' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
 
     await waitFor(() => {
       expect(
@@ -126,7 +127,7 @@ describe('Dashboard 交互', () => {
     renderDashboard()
     await screen.findByText('AAA/POSITION-001')
 
-    const tableViewport = screen.getByLabelText('岗位概览表格')
+    const tableViewport = screen.getByLabelText('Position overview table')
     tableViewport.focus()
 
     expect(tableViewport).toHaveFocus()
@@ -138,14 +139,34 @@ describe('Dashboard 交互', () => {
     renderDashboard()
     await screen.findByText('AAA/POSITION-001')
 
-    const searchInput = screen.getByRole('combobox', { name: '搜索岗位或在岗人员' })
+    const searchInput = screen.getByRole('combobox', { name: 'Search positions or incumbents' })
     fireEvent.focus(searchInput)
 
-    expect(screen.getByRole('listbox', { name: '在岗人员建议' })).toBeInTheDocument()
+    expect(screen.getByRole('listbox', { name: 'Incumbent suggestions' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('option', { name: /示例现任甲/ }))
 
     expect(searchInput).toHaveValue('示例现任甲')
     expect(searchInput).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('提名成熟度修改后刷新 Administration 和 Talent Review 数据', async () => {
+    const fetchMock = installDashboardFetch()
+    const { client } = renderDashboard()
+    const invalidateSpy = vi.spyOn(client, 'invalidateQueries')
+    await screen.findByText('AAA/POSITION-001')
+
+    fireEvent.change(
+      screen.getByRole('combobox', { name: 'Change readiness for 示例人才乙' }),
+      { target: { value: 'READY_2_3_YEARS' } },
+    )
+
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some(([input, init]) =>
+        String(input).endsWith('/nominations/nomination-1') && init?.method === 'PATCH',
+      )).toBe(true)
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['managed-talents'] })
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['talent-review-cards'] })
+    })
   })
 
   it('在岗人员有稳定人才标识时链接到 Talent Card', async () => {

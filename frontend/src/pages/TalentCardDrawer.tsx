@@ -73,6 +73,19 @@ function readinessLabel(readiness: string | undefined): string {
   }
 }
 
+function checkStatusMessage(status: string): string {
+  switch (status) {
+    case 'MEET':
+      return 'Requirement met.'
+    case 'NOT_MEET':
+      return 'Requirement not met.'
+    case 'WARNING':
+      return 'Manual confirmation required.'
+    default:
+      return 'Data not available.'
+  }
+}
+
 interface TalentCardDrawerProps {
   presentation?: 'drawer' | 'page'
   closeTo?: string
@@ -132,6 +145,8 @@ export function TalentCardDrawer({
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['positions'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] }),
+        queryClient.invalidateQueries({ queryKey: ['managed-talents'] }),
+        queryClient.invalidateQueries({ queryKey: ['talent-review-cards'] }),
       ])
     },
   })
@@ -147,7 +162,7 @@ export function TalentCardDrawer({
   }, [isDirty, updateMutation.isPending])
 
   function requestClose() {
-    if ((isDirty || updateMutation.isPending) && !window.confirm('存在未保存的修改，仍要关闭 Talent Review 吗？')) {
+    if ((isDirty || updateMutation.isPending) && !window.confirm('There are unsaved changes. Close Talent Review anyway?')) {
       return
     }
     navigate(closeTo, { replace: true })
@@ -182,8 +197,8 @@ export function TalentCardDrawer({
     label: string,
     checked: boolean,
   ) {
-    const action = checked ? '勾选' : '取消勾选'
-    if (!window.confirm(`确认${action}“${label}”吗？该人员评估为共享信息；确认后仍需点击“保存修改”，并会影响其在其他岗位中的 Talent Review。`)) {
+    const action = checked ? 'enable' : 'disable'
+    if (!window.confirm(`Confirm that you want to ${action} “${label}”? This shared assessment affects the person in other Talent Reviews and still requires Save changes.`)) {
       return
     }
     updateAssessment(field, checked)
@@ -214,7 +229,7 @@ export function TalentCardDrawer({
   const saveError = updateMutation.error instanceof ApiError
     ? updateMutation.error.message
     : updateMutation.isError
-      ? '保存失败，请检查网络或刷新后重试。'
+      ? 'Save failed. Check the network or refresh and try again.'
       : null
 
   return (
@@ -241,7 +256,7 @@ export function TalentCardDrawer({
             <h1 id="talent-card-title">Talent Review</h1>
             {detailQuery.data && (
               <p className={styles.contextLine}>
-                {detailQuery.data.talent.display_name} · {detailQuery.data.position.position_code} · {detailQuery.data.position.position_name || '未命名岗位'} · {year}
+                {detailQuery.data.talent.display_name} · {detailQuery.data.position.position_code} · {detailQuery.data.position.position_name || 'Unnamed position'} · {year}
               </p>
             )}
           </div>
@@ -251,25 +266,25 @@ export function TalentCardDrawer({
               ref={closeButtonRef}
               className={[styles.closeButton, isPage ? styles.pageBackButton : ''].filter(Boolean).join(' ')}
               type="button"
-              aria-label={isPage ? '返回人员选择' : '关闭 Talent Review'}
+              aria-label={isPage ? 'Back to people' : 'Close Talent Review'}
               onClick={requestClose}
             >
-              {isPage ? <span>返回人员选择</span> : <span aria-hidden="true">×</span>}
+              {isPage ? <span>Back to people</span> : <span aria-hidden="true">×</span>}
             </button>
           </div>
         </header>
 
         {!validYear ? (
           <div className={styles.notice} role="alert">
-            年度无效。请选择 2000 至 2100 之间的年度后重试。
+            Invalid year. Select a year from 2000 through 2100 and try again.
           </div>
         ) : detailQuery.isPending || !draft ? (
-          <div className={styles.loading} role="status">正在加载 Talent Review…</div>
+          <div className={styles.loading} role="status">Loading Talent Review…</div>
         ) : detailQuery.isError || !detailQuery.data ? (
           <div className={styles.notice} role="alert">
-            <strong>无法加载 Talent Review</strong>
-            <p>岗位与在岗人员关联不存在，或服务暂时不可用。</p>
-            <button type="button" onClick={() => void detailQuery.refetch()}>重新加载</button>
+            <strong>Unable to load Talent Review</strong>
+            <p>The position and incumbent relationship does not exist, or the service is temporarily unavailable.</p>
+            <button type="button" onClick={() => void detailQuery.refetch()}>Retry</button>
           </div>
         ) : (
           <form className={styles.cardForm} onSubmit={submit}>
@@ -281,36 +296,36 @@ export function TalentCardDrawer({
                   <label className={styles.nameField}>
                     <span>Name</span>
                     <input
-                      aria-label="人员姓名"
+                      aria-label="Name"
                       disabled={!canWrite}
                       maxLength={160}
                       value={draft.talent.display_name}
                       onChange={(event) => updateTalent('display_name', event.target.value)}
                     />
                   </label>
-                  <div className={styles.protectedMeta} aria-label="受保护的人员标识">
+                  <div className={styles.protectedMeta} aria-label="Protected person identifiers">
                     <span>Local ID <strong>Protected</strong></span>
                     <span>Age <strong>Not collected</strong></span>
                   </div>
                   <div className={styles.profileDivider} aria-hidden="true" />
                   <h3>Organizational Information</h3>
                   <div className={styles.profileFields}>
-                    <label><span>Talent division</span><input aria-label="人员部门" disabled={!canWrite} maxLength={50} value={draft.talent.division || ''} onChange={(event) => updateTalent('division', nullableText(event.target.value))} /></label>
-                    <label><span>Salary grade</span><input aria-label="职级" disabled={!canWrite} maxLength={40} value={draft.talent.grade || ''} onChange={(event) => updateTalent('grade', nullableText(event.target.value))} /></label>
-                    <label><span>Talent function</span><input aria-label="人员职能" disabled={!canWrite} maxLength={80} value={draft.talent.function_name || ''} onChange={(event) => updateTalent('function_name', nullableText(event.target.value))} /></label>
-                    <label><span>Talent location</span><input aria-label="人员地点" disabled={!canWrite} maxLength={80} value={draft.talent.location || ''} onChange={(event) => updateTalent('location', nullableText(event.target.value))} /></label>
-                    <label className={styles.retainField}><span>Key to retain</span><input aria-label="保留关键性" type="checkbox" disabled={!canWrite} checked={draft.talent.key_to_retain === true} onChange={(event) => updateTalent('key_to_retain', event.target.checked)} /><em>{draft.talent.key_to_retain ? 'Yes' : 'No'}</em></label>
+                    <label><span>Talent division</span><input aria-label="Talent division" disabled={!canWrite} maxLength={50} value={draft.talent.division || ''} onChange={(event) => updateTalent('division', nullableText(event.target.value))} /></label>
+                    <label><span>Salary grade</span><input aria-label="Salary grade" disabled={!canWrite} maxLength={40} value={draft.talent.grade || ''} onChange={(event) => updateTalent('grade', nullableText(event.target.value))} /></label>
+                    <label><span>Talent function</span><input aria-label="Talent function" disabled={!canWrite} maxLength={80} value={draft.talent.function_name || ''} onChange={(event) => updateTalent('function_name', nullableText(event.target.value))} /></label>
+                    <label><span>Talent location</span><input aria-label="Talent location" disabled={!canWrite} maxLength={80} value={draft.talent.location || ''} onChange={(event) => updateTalent('location', nullableText(event.target.value))} /></label>
+                    <label className={styles.retainField}><span>Key to retain</span><input aria-label="Key to retain" type="checkbox" disabled={!canWrite} checked={draft.talent.key_to_retain === true} onChange={(event) => updateTalent('key_to_retain', event.target.checked)} /><em>{draft.talent.key_to_retain ? 'Yes' : 'No'}</em></label>
                   </div>
                   <div className={styles.profileDivider} aria-hidden="true" />
                   <h3>Position Information</h3>
                   <div className={styles.profileFields}>
-                    <label className={styles.positionNameField}><span>Position name</span><input aria-label="岗位名称" disabled={!canWrite} maxLength={200} value={draft.position.position_name || ''} onChange={(event) => updatePosition('position_name', nullableText(event.target.value))} /></label>
-                    <label><span>Position division</span><input aria-label="岗位部门" disabled={!canWrite} maxLength={50} value={draft.position.division} onChange={(event) => updatePosition('division', event.target.value)} /></label>
-                    <label><span>Position function</span><input aria-label="岗位职能" disabled={!canWrite} maxLength={80} value={draft.position.function_name || ''} onChange={(event) => updatePosition('function_name', nullableText(event.target.value))} /></label>
-                    <label><span>Position location</span><input aria-label="岗位地点" disabled={!canWrite} maxLength={80} value={draft.position.location || ''} onChange={(event) => updatePosition('location', nullableText(event.target.value))} /></label>
-                    <label><span>Position since</span><input aria-label="任职日期" disabled={!canWrite} type="date" value={draft.talent.current_position_since || ''} onChange={(event) => updateTalent('current_position_since', event.target.value || null)} /></label>
-                    <label><span>Span of control</span><input aria-label="管理幅度" disabled={!canWrite} inputMode="numeric" min="0" max="100000" type="number" value={draft.position.span_of_control ?? ''} onChange={(event) => updatePosition('span_of_control', event.target.value === '' ? null : Number(event.target.value))} /></label>
-                    <label><span>Seniority</span><input aria-label="任职年限" disabled={!canWrite} maxLength={30} value={draft.talent.tenure_count || ''} onChange={(event) => updateTalent('tenure_count', nullableText(event.target.value))} /></label>
+                    <label className={styles.positionNameField}><span>Position name</span><input aria-label="Position name" disabled={!canWrite} maxLength={200} value={draft.position.position_name || ''} onChange={(event) => updatePosition('position_name', nullableText(event.target.value))} /></label>
+                    <label><span>Position division</span><input aria-label="Position division" disabled={!canWrite} maxLength={50} value={draft.position.division} onChange={(event) => updatePosition('division', event.target.value)} /></label>
+                    <label><span>Position function</span><input aria-label="Position function" disabled={!canWrite} maxLength={80} value={draft.position.function_name || ''} onChange={(event) => updatePosition('function_name', nullableText(event.target.value))} /></label>
+                    <label><span>Position location</span><input aria-label="Position location" disabled={!canWrite} maxLength={80} value={draft.position.location || ''} onChange={(event) => updatePosition('location', nullableText(event.target.value))} /></label>
+                    <label><span>Position since</span><input aria-label="Position since" disabled={!canWrite} type="date" value={draft.talent.current_position_since || ''} onChange={(event) => updateTalent('current_position_since', event.target.value || null)} /></label>
+                    <label><span>Span of control</span><input aria-label="Span of control" disabled={!canWrite} inputMode="numeric" min="0" max="100000" type="number" value={draft.position.span_of_control ?? ''} onChange={(event) => updatePosition('span_of_control', event.target.value === '' ? null : Number(event.target.value))} /></label>
+                    <label><span>Seniority</span><input aria-label="Seniority" disabled={!canWrite} maxLength={30} value={draft.talent.tenure_count || ''} onChange={(event) => updateTalent('tenure_count', nullableText(event.target.value))} /></label>
                   </div>
                 </section>
 
@@ -353,7 +368,7 @@ export function TalentCardDrawer({
                   <dl>
                     {detailQuery.data.checks.map((check) => (
                       <div key={check.code}>
-                        <dt>{check.label}<small>{check.message}</small></dt>
+                        <dt>{check.label}<small>{checkStatusMessage(check.status)}</small></dt>
                         <dd data-status={check.status}>{check.status.replace('_', ' ')}</dd>
                       </div>
                     ))}
@@ -380,14 +395,14 @@ export function TalentCardDrawer({
 
             <footer className={styles.drawerFooter}>
               <p aria-live="polite">
-                {updateMutation.isPending ? '正在保存修改…' : updateMutation.isSuccess ? '已保存，并已刷新 Dashboard。' : isDirty ? '存在未保存的修改。' : canWrite ? '所有修改已保存。' : '当前角色仅可查看。'}
+                {updateMutation.isPending ? 'Saving changes…' : updateMutation.isSuccess ? 'Saved; Dashboard and Administration data refreshed.' : isDirty ? 'Unsaved changes.' : canWrite ? 'All changes saved.' : 'Your current role has read-only access.'}
               </p>
               <div>
                 <button type="button" className={styles.secondaryButton} onClick={requestClose}>
-                  {isPage ? '返回人员选择' : '关闭'}
+                  {isPage ? 'Back to people' : 'Close'}
                 </button>
                 <button type="submit" className={styles.saveButton} disabled={!canWrite || !isDirty || updateMutation.isPending}>
-                  {updateMutation.isPending ? '保存中…' : '保存修改'}
+                  {updateMutation.isPending ? 'Saving…' : 'Save changes'}
                 </button>
               </div>
               {saveError && <p className={styles.saveError} role="alert">{saveError}</p>}

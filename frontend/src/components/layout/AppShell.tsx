@@ -72,7 +72,7 @@ export function AppShell() {
         .join(' ')}
     >
       <a className={styles.skipLink} href="#main-content">
-        跳到主要内容
+        Skip to main content
       </a>
       <div className={styles.brandStripe} aria-hidden="true" />
       <header className={styles.header}>
@@ -81,23 +81,23 @@ export function AppShell() {
             <NavLink
               className={styles.backButton}
               to="/"
-              aria-label="返回 Position Dashboard"
+              aria-label="Back to Position Dashboard"
             >
               <ShellIcon name="back" />
-              <span>返回</span>
+              <span>Back</span>
             </NavLink>
           )}
-          <NavLink className={styles.brand} to="/" aria-label="SPL Dashboard 首页">
+          <NavLink className={styles.brand} to="/" aria-label="SPL Dashboard home">
             <img src={boschLogo} width="148" height="33" alt="Bosch" />
             <span className={styles.brandDivider} aria-hidden="true" />
             <span>SPL Succession Dashboard</span>
           </NavLink>
         </div>
         <div className={styles.userActions}>
-          <span className={styles.headerIcon} title="帮助">
+          <span className={styles.headerIcon} title="Help">
             <ShellIcon name="help" />
           </span>
-          <span className={styles.headerIcon} title="通知">
+          <span className={styles.headerIcon} title="Notifications">
             <ShellIcon name="bell" />
           </span>
           <span className={styles.userAvatar} aria-hidden="true">
@@ -106,7 +106,7 @@ export function AppShell() {
           <span className={styles.userName}>{user.display_name}</span>
           {oidcEnabled && (
             <button className={styles.signOut} type="button" onClick={() => void signOut()}>
-              退出
+              Sign out
             </button>
           )}
           <button
@@ -115,11 +115,11 @@ export function AppShell() {
             aria-expanded={navigationExpanded}
             onClick={toggleNavigation}
           >
-            {navigationExpanded ? '收起导航' : '展开导航'}
+            {navigationExpanded ? 'Collapse navigation' : 'Expand navigation'}
           </button>
         </div>
       </header>
-      <aside className={styles.sidebar} aria-label="主导航">
+      <aside className={styles.sidebar} aria-label="Main navigation">
         <nav className={styles.navigation}>
           <NavLink
             className={({ isActive }) =>

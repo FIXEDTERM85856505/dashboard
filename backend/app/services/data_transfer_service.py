@@ -241,15 +241,15 @@ class DataTransferService:
         detail = workbook.create_sheet("position detail")
         overview.append(
             [
-                "position_code",
-                "position_name",
-                "division",
-                "function_name",
-                "location",
-                "vacancy_risk",
-                "vacancy_triggers",
-                "incumbent_employee_ref",
-                "incumbent_name",
+                "Division",
+                "Function",
+                "Position",
+                "Location",
+                "Incumbent",
+                "Risk position",
+                "Ready-now",
+                "2–3 years",
+                "3 years+",
             ]
         )
         detail.append(
@@ -270,31 +270,51 @@ class DataTransferService:
         )
         detail_count = 0
         for position in positions:
+            active_nominations = sorted(
+                (item for item in position.nominations if not item.is_deleted),
+                key=lambda item: (item.sort_order, str(item.id)),
+            )
+            names_by_readiness: dict[ReadinessLevel, list[str]] = {
+                ReadinessLevel.READY_NOW: [],
+                ReadinessLevel.READY_2_3_YEARS: [],
+                ReadinessLevel.READY_3_PLUS_YEARS: [],
+            }
+            for nomination in active_nominations:
+                candidate_name = (
+                    nomination.talent.display_name
+                    if nomination.talent is not None
+                    else nomination.manual_input
+                )
+                if candidate_name:
+                    names_by_readiness[nomination.readiness].append(
+                        str(self._excel_safe(candidate_name))
+                    )
+
+            safe_position_code = str(self._excel_safe(position.position_code))
+            safe_position_name = self._excel_safe(position.position_name)
+            position_label = (
+                f"{safe_position_code} · {safe_position_name}"
+                if safe_position_name
+                else safe_position_code
+            )
             overview.append(
                 [
-                    self._excel_safe(position.position_code),
-                    self._excel_safe(position.position_name),
                     self._excel_safe(position.division),
                     self._excel_safe(position.function_name),
+                    position_label,
                     self._excel_safe(position.location),
-                    "Y" if position.vacancy_risk else "N",
-                    self._excel_safe(position.vacancy_triggers),
-                    self._excel_safe(
-                        position.incumbent.employee_ref
-                        if position.incumbent is not None
-                        else None
-                    ),
                     self._excel_safe(
                         position.incumbent.display_name
                         if position.incumbent is not None
                         else position.incumbent_name_snapshot
                     ),
+                    "Risk" if position.vacancy_risk else "No risk",
+                    "; ".join(names_by_readiness[ReadinessLevel.READY_NOW]) or None,
+                    "; ".join(names_by_readiness[ReadinessLevel.READY_2_3_YEARS]) or None,
+                    "; ".join(names_by_readiness[ReadinessLevel.READY_3_PLUS_YEARS]) or None,
                 ]
             )
-            for nomination in sorted(
-                (item for item in position.nominations if not item.is_deleted),
-                key=lambda item: (item.sort_order, str(item.id)),
-            ):
+            for nomination in active_nominations:
                 talent = nomination.talent
                 detail.append(
                     [

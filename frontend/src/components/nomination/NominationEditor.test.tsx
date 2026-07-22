@@ -63,11 +63,12 @@ function renderEditor(
 
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
 
 describe('提名编辑器', () => {
-  it('支持组合框键盘搜索、选择和焦点返回', async () => {
+  it('首次点击展开候选人，选择后经 Save 二次确认才创建提名', async () => {
     const fetchMock = vi.fn((input: RequestInfo | URL) => {
       const url = String(input)
       if (url.includes('/talents/search')) {
@@ -88,14 +89,30 @@ describe('提名编辑器', () => {
       }, 201)
     })
     vi.stubGlobal('fetch', fetchMock)
+    const confirmMock = vi
+      .spyOn(window, 'confirm')
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true)
     const onChanged = renderEditor()
 
-    const combobox = screen.getByRole('combobox', { name: '搜索并提名人才' })
-    fireEvent.focus(combobox)
+    const combobox = screen.getByRole('combobox', { name: 'Search and nominate talent' })
+    fireEvent.click(screen.getByRole('button', { name: 'Select talent' }))
+    expect(combobox).toHaveFocus()
+    expect(combobox).toHaveAttribute('aria-expanded', 'true')
     const option = await screen.findByRole('option', { name: /示例人才甲/ })
     expect(option).toHaveAttribute('aria-selected', 'true')
 
     fireEvent.keyDown(combobox, { key: 'Enter' })
+    expect(screen.getByText(/Selected:/)).toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/nominations'))).toBe(false)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(confirmMock).toHaveBeenCalledWith(
+      'Save “示例人才甲” as Ready-now talent?',
+    )
+    expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/nominations'))).toBe(false)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => {
       expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/nominations'))).toBe(true)
       expect(onChanged).toHaveBeenCalled()
@@ -112,11 +129,11 @@ describe('提名编辑器', () => {
     renderEditor()
 
     fireEvent.change(screen.getByRole('combobox'), { target: { value: '示例' } })
-    expect(await screen.findByText('人才搜索失败')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: '重试' }))
+    expect(await screen.findByText('Talent search failed')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
-    expect(await screen.findByText('没有匹配人才')).toBeInTheDocument()
+    expect(await screen.findByText('No matching talent found')).toBeInTheDocument()
   })
 
   it('手工输入停顿后自动创建并显示保存状态', async () => {
@@ -135,8 +152,8 @@ describe('提名编辑器', () => {
     vi.stubGlobal('fetch', fetchMock)
     const onChanged = renderEditor()
 
-    fireEvent.click(screen.getByRole('button', { name: '手工输入' }))
-    fireEvent.change(screen.getByRole('textbox', { name: '手工提名姓名或备注' }), {
+    fireEvent.click(screen.getByRole('button', { name: 'Manual entry' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Manual nomination name or note' }), {
       target: { value: '  示例手工新人才  ' },
     })
 
@@ -163,13 +180,13 @@ describe('提名编辑器', () => {
     vi.stubGlobal('fetch', fetchMock)
     renderEditor([manualNomination])
 
-    const input = screen.getByRole('textbox', { name: /编辑.*手工内容/ })
+    const input = screen.getByRole('textbox', { name: /Edit manual content for/ })
     fireEvent.change(input, { target: { value: '未保存的手工内容' } })
     fireEvent.blur(input)
 
     expect(await screen.findByText('Save failed')).toBeInTheDocument()
     expect(input).toHaveValue('未保存的手工内容')
-    fireEvent.click(screen.getByRole('button', { name: '重试' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
     expect((await screen.findAllByText('Saved')).length).toBeGreaterThan(0)
   })
@@ -193,14 +210,14 @@ describe('提名编辑器', () => {
       'href',
       '/positions/position-1/talents/talent-1/calibration?year=2027',
     )
-    fireEvent.change(screen.getByRole('combobox', { name: '调整 示例人才甲 成熟度' }), {
+    fireEvent.change(screen.getByRole('combobox', { name: 'Change readiness for 示例人才甲' }), {
       target: { value: 'READY_2_3_YEARS' },
     })
     await waitFor(() => expect(onChanged).toHaveBeenCalled())
 
-    fireEvent.click(screen.getByRole('button', { name: '删除' }))
-    expect(screen.getByRole('group', { name: '确认删除 示例人才甲' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: '确认' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(screen.getByRole('group', { name: 'Confirm deletion of 示例人才甲' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
     await waitFor(() => {
       expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(true)
     })
@@ -212,7 +229,7 @@ describe('提名编辑器', () => {
     expect(screen.getByRole('link', { name: '示例人才甲' })).toBeInTheDocument()
     expect(screen.getByText('示例手工人才')).toBeInTheDocument()
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '删除' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '选择人才' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Select talent' })).not.toBeInTheDocument()
   })
 })

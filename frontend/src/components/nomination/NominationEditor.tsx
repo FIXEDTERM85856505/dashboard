@@ -27,6 +27,7 @@ interface SharedProps {
 
 interface TalentComboboxProps extends SharedProps {
   inputId: string
+  activationKey: number
 }
 
 function TalentCombobox({
@@ -34,10 +35,12 @@ function TalentCombobox({
   readiness,
   onChanged,
   inputId,
+  activationKey,
 }: TalentComboboxProps) {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
+  const [selectedTalent, setSelectedTalent] = useState<TalentSearchItem | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const debouncedQuery = useDebouncedValue(query, 250)
   const listboxId = `${inputId}-results`
@@ -56,6 +59,13 @@ function TalentCombobox({
     setActiveIndex(results.length > 0 ? 0 : -1)
   }, [results])
 
+  useEffect(() => {
+    if (activationKey > 0) {
+      setOpen(true)
+      inputRef.current?.focus()
+    }
+  }, [activationKey])
+
   const createMutation = useMutation({
     mutationFn: (talent: TalentSearchItem) =>
       createNomination(positionId, {
@@ -66,14 +76,31 @@ function TalentCombobox({
     onSuccess: async () => {
       setQuery('')
       setOpen(false)
+      setSelectedTalent(null)
       await onChanged()
       inputRef.current?.focus()
     },
   })
 
   function selectTalent(talent: TalentSearchItem) {
-    if (!createMutation.isPending) {
-      createMutation.mutate(talent)
+    if (createMutation.isPending) {
+      return
+    }
+    setSelectedTalent(talent)
+    setQuery(talent.display_name)
+    setOpen(false)
+    createMutation.reset()
+  }
+
+  function saveSelectedTalent() {
+    if (
+      selectedTalent
+      && !createMutation.isPending
+      && window.confirm(
+        `Save “${selectedTalent.display_name}” as ${READINESS_OPTIONS.find((option) => option.value === readiness)?.label || readiness} talent?`,
+      )
+    ) {
+      createMutation.mutate(selectedTalent)
     }
   }
 
@@ -114,7 +141,7 @@ function TalentCombobox({
         id={inputId}
         ref={inputRef}
         role="combobox"
-        aria-label="搜索并提名人才"
+        aria-label="Search and nominate talent"
         aria-autocomplete="list"
         aria-expanded={showResults}
         aria-controls={listboxId}
@@ -123,10 +150,12 @@ function TalentCombobox({
         }
         value={query}
         maxLength={160}
-        placeholder="输入姓名或展开选择"
+        placeholder="Search by name or open the list"
         autoComplete="off"
         onChange={(event) => {
           setQuery(event.target.value)
+          setSelectedTalent(null)
+          createMutation.reset()
           setOpen(true)
         }}
         onFocus={() => setOpen(true)}
@@ -135,20 +164,20 @@ function TalentCombobox({
 
       {showResults && (
         <div className={styles.resultPanel}>
-          {searchQuery.isFetching && <span className={styles.resultState}>正在搜索…</span>}
+          {searchQuery.isFetching && <span className={styles.resultState}>Searching…</span>}
           {searchQuery.isError && (
             <div className={styles.resultState} role="alert">
-              <span>人才搜索失败</span>
+              <span>Talent search failed</span>
               <button type="button" onClick={() => void searchQuery.refetch()}>
-                重试
+                Retry
               </button>
             </div>
           )}
           {!searchQuery.isFetching && !searchQuery.isError && results.length === 0 && (
-            <span className={styles.resultState}>没有匹配人才</span>
+            <span className={styles.resultState}>No matching talent found</span>
           )}
           {results.length > 0 && (
-            <ul id={listboxId} role="listbox" aria-label="人才搜索结果">
+            <ul id={listboxId} role="listbox" aria-label="Talent search results">
               {results.map((talent, index) => (
                 <li key={talent.id}>
                   <button
@@ -164,9 +193,9 @@ function TalentCombobox({
                     <span>
                       {[talent.division, talent.function_name, talent.location]
                         .filter(Boolean)
-                        .join(' · ') || '组织信息未提供'}
+                        .join(' · ') || 'Organization information not provided'}
                     </span>
-                    <small>{talent.associated_position_count} 个关联岗位</small>
+                    <small>{talent.associated_position_count} associated positions</small>
                   </button>
                 </li>
               ))}
@@ -175,9 +204,38 @@ function TalentCombobox({
         </div>
       )}
 
+      {selectedTalent && (
+        <div className={styles.selectionFooter}>
+          <span aria-live="polite">
+            Selected: <strong>{selectedTalent.display_name}</strong>
+          </span>
+          <div className={styles.selectionActions}>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedTalent(null)
+                setQuery('')
+                setOpen(true)
+                inputRef.current?.focus()
+              }}
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              className={styles.saveSelection}
+              disabled={createMutation.isPending}
+              onClick={saveSelectedTalent}
+            >
+              {createMutation.isPending ? 'Saving…' : 'Save'}
+            </button>
+          </div>
+        </div>
+      )}
+
       {createMutation.isError && (
         <span className={styles.inlineError} role="alert">
-          提名保存失败，请检查是否重复后重试。
+          Nomination could not be saved. Check for duplicates and try again.
         </span>
       )}
     </div>
@@ -265,8 +323,8 @@ function ManualDraft({ positionId, readiness, onChanged }: SharedProps) {
         rows={3}
         value={value}
         maxLength={500}
-        aria-label="手工提名姓名或备注"
-        placeholder="输入手工姓名或备注，停顿后自动保存"
+        aria-label="Manual nomination name or note"
+        placeholder="Enter a manual name or note; changes save automatically"
         onChange={(event) => {
           valueRef.current = event.target.value
           setValue(event.target.value)
@@ -288,7 +346,7 @@ function ManualDraft({ positionId, readiness, onChanged }: SharedProps) {
         </span>
         {status === 'error' && (
           <button type="button" className={styles.retryButton} onClick={() => void flushRef.current()}>
-            重试
+            Retry
           </button>
         )}
       </div>
@@ -312,7 +370,7 @@ function NominationTag({
   readOnly,
 }: NominationTagProps) {
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const name = nomination.display_name || nomination.manual_input || '未命名提名'
+  const name = nomination.display_name || nomination.manual_input || 'Unnamed nomination'
   const moveMutation = useMutation({
     mutationFn: (readiness: ReadinessLevel) =>
       updateNomination(nomination.id, { readiness, version: nomination.version }),
@@ -347,7 +405,7 @@ function NominationTag({
           initialVersion={nomination.version}
           field="manual_input"
           initialValue={nomination.manual_input || ''}
-          label={`编辑 ${name} 的手工内容`}
+          label={`Edit manual content for ${name}`}
           maxLength={500}
           onChanged={onChanged}
         />
@@ -361,7 +419,7 @@ function NominationTag({
           initialVersion={nomination.version}
           field="nomination_note"
           initialValue={nomination.nomination_note || ''}
-          label={`${name} 的提名备注`}
+          label={`Nomination note for ${name}`}
           maxLength={2000}
           multiline
           onChanged={onChanged}
@@ -370,9 +428,9 @@ function NominationTag({
 
       {!readOnly && <div className={styles.tagActions}>
         <label>
-          <span className={styles.visuallyHidden}>调整 {name} 成熟度</span>
+          <span className={styles.visuallyHidden}>Change readiness for {name}</span>
           <select
-            aria-label={`调整 ${name} 成熟度`}
+            aria-label={`Change readiness for ${name}`}
             value={nomination.readiness}
             disabled={moveMutation.isPending}
             onChange={(event) => moveMutation.mutate(event.target.value as ReadinessLevel)}
@@ -386,22 +444,22 @@ function NominationTag({
         </label>
         {!confirmDelete ? (
           <button type="button" onClick={() => setConfirmDelete(true)}>
-            删除
+            Delete
           </button>
         ) : (
-          <span className={styles.deleteConfirm} role="group" aria-label={`确认删除 ${name}`}>
+          <span className={styles.deleteConfirm} role="group" aria-label={`Confirm deletion of ${name}`}>
             <button type="button" onClick={() => deleteMutation.mutate()}>
-              确认
+              Confirm
             </button>
             <button type="button" onClick={() => setConfirmDelete(false)}>
-              取消
+              Cancel
             </button>
           </span>
         )}
       </div>}
       {(moveMutation.isError || deleteMutation.isError) && (
         <span className={styles.inlineError} role="alert">
-          操作失败，内容已保留，请重试。
+          The operation failed. Your content is retained; try again.
         </span>
       )}
     </li>
@@ -423,12 +481,13 @@ export function NominationEditor({
   readOnly = false,
 }: NominationEditorProps) {
   const [mode, setMode] = useState<'search' | 'manual'>('search')
+  const [searchActivation, setSearchActivation] = useState(0)
   const stableId = useId().replaceAll(':', '')
   const modeButtonId = `nomination-mode-${stableId}`
   const inputId = `talent-search-${stableId}`
 
   return (
-    <div className={styles.editor} aria-label={`${label} 提名编辑器`}>
+    <div className={styles.editor} aria-label={`${label} nomination editor`}>
       {nominations.length > 0 && (
         <ul className={styles.tagList}>
           {nominations.map((nomination) => (
@@ -444,21 +503,24 @@ export function NominationEditor({
         </ul>
       )}
 
-      {!readOnly && <div className={styles.modeSwitch} role="group" aria-label={`${label} 添加方式`}>
+      {!readOnly && <div className={styles.modeSwitch} role="group" aria-label={`${label} add mode`}>
         <button
           id={modeButtonId}
           type="button"
           aria-pressed={mode === 'search'}
-          onClick={() => setMode('search')}
+          onClick={() => {
+            setMode('search')
+            setSearchActivation((current) => current + 1)
+          }}
         >
-          选择人才
+          Select talent
         </button>
         <button
           type="button"
           aria-pressed={mode === 'manual'}
           onClick={() => setMode('manual')}
         >
-          手工输入
+          Manual entry
         </button>
       </div>}
 
@@ -468,6 +530,7 @@ export function NominationEditor({
           readiness={readiness}
           onChanged={onChanged}
           inputId={inputId}
+          activationKey={searchActivation}
         />
       ) : (
         <ManualDraft positionId={positionId} readiness={readiness} onChanged={onChanged} />

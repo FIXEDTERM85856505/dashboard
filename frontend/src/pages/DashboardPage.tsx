@@ -21,6 +21,12 @@ const EMPTY_FILTERS: DashboardFilters = {
   vacancyRisk: '',
 }
 
+const REMINDER_MESSAGES: Record<string, string> = {
+  'RULE-01': 'At least 2 valid successors are required.',
+  'RULE-02': 'At least 1 Ready-now successor is required.',
+  'RULE-03': 'At least 1 Cross-GB or Cross-Division successor is required.',
+}
+
 function uniqueFilterOptions(values: Array<string | null | undefined>) {
   return Array.from(
     new Set(values.filter((value): value is string => Boolean(value?.trim()))),
@@ -118,6 +124,8 @@ export function DashboardPage() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['positions'] }),
       queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] }),
+      queryClient.invalidateQueries({ queryKey: ['managed-talents'] }),
+      queryClient.invalidateQueries({ queryKey: ['talent-review-cards'] }),
     ])
   }, [queryClient])
 
@@ -126,11 +134,11 @@ export function DashboardPage() {
       <header className={styles.pageHeader}>
         <div>
           <h1>Position Dashboard</h1>
-          <p className={styles.scope}>当前视图展示有效岗位，并支持维护三个成熟度阶段的提名。</p>
+          <p className={styles.scope}>View active positions and manage nominations across three readiness horizons.</p>
         </div>
         <div className={styles.refreshState} aria-live="polite">
           <span className={isRefreshing ? styles.pulse : styles.steady} aria-hidden="true" />
-          {isRefreshing ? '正在更新' : '数据已同步'}
+          {isRefreshing ? 'Updating' : 'Data synchronized'}
         </div>
       </header>
 
@@ -179,14 +187,14 @@ export function DashboardPage() {
             onClick={() => setFilters(EMPTY_FILTERS)}
             disabled={Object.values(filters).every((value) => value === '')}
           >
-            清除筛选
+            Clear filters
           </button>
         </div>
 
         <fieldset className={styles.filters}>
-          <legend>筛选岗位</legend>
+          <legend>Position filters</legend>
           <label className={styles.searchField}>
-            <span>岗位 / 在岗人员</span>
+            <span>Position / Incumbent</span>
             <div
               className={styles.searchCombobox}
               onBlur={(event) => {
@@ -198,7 +206,7 @@ export function DashboardPage() {
               <input
                 type="search"
                 role="combobox"
-                aria-label="搜索岗位或在岗人员"
+                aria-label="Search positions or incumbents"
                 aria-autocomplete="list"
                 aria-expanded={incumbentMenuOpen && visibleIncumbentOptions.length > 0}
                 aria-controls={incumbentListboxId}
@@ -210,7 +218,7 @@ export function DashboardPage() {
                 value={filters.q}
                 maxLength={160}
                 autoComplete="off"
-                placeholder="输入姓名、岗位编码或岗位名称"
+                placeholder="Enter a name, position code, or position name"
                 onChange={(event) => {
                   updateFilter('q', event.target.value)
                   setIncumbentMenuOpen(true)
@@ -244,7 +252,7 @@ export function DashboardPage() {
                   id={incumbentListboxId}
                   className={styles.searchOptions}
                   role="listbox"
-                  aria-label="在岗人员建议"
+                  aria-label="Incumbent suggestions"
                 >
                   {visibleIncumbentOptions.map((option, index) => (
                     <li key={option.name}>
@@ -273,7 +281,7 @@ export function DashboardPage() {
               value={filters.division}
               onChange={(event) => updateFilter('division', event.target.value)}
             >
-              <option value="">全部 Division</option>
+              <option value="">All divisions</option>
               {divisionOptions.map((option) => (
                 <option key={option} value={option}>{option}</option>
               ))}
@@ -285,7 +293,7 @@ export function DashboardPage() {
               value={filters.functionName}
               onChange={(event) => updateFilter('functionName', event.target.value)}
             >
-              <option value="">全部 Function</option>
+              <option value="">All functions</option>
               {functionOptions.map((option) => (
                 <option key={option} value={option}>{option}</option>
               ))}
@@ -297,7 +305,7 @@ export function DashboardPage() {
               value={filters.location}
               onChange={(event) => updateFilter('location', event.target.value)}
             >
-              <option value="">全部 Location</option>
+              <option value="">All locations</option>
               {locationOptions.map((option) => (
                 <option key={option} value={option}>{option}</option>
               ))}
@@ -314,7 +322,7 @@ export function DashboardPage() {
                 )
               }
             >
-              <option value="">全部</option>
+              <option value="">All</option>
               <option value="true">Risk only</option>
               <option value="false">No risk</option>
             </select>
@@ -324,32 +332,32 @@ export function DashboardPage() {
         {hasError && (
           <div className={styles.errorBanner} role="alert">
             <div>
-              <strong>岗位数据暂时无法更新</strong>
-              <p>已保留最近一次有效结果。请检查服务状态后重试。</p>
+              <strong>Position data is temporarily unavailable</strong>
+              <p>The most recent valid result is retained. Check the service and try again.</p>
             </div>
             <button type="button" onClick={retry}>
-              重新加载
+              Retry
             </button>
           </div>
         )}
 
         {!positions && !hasError && (
           <div className={styles.loadingState} role="status">
-            正在加载岗位数据…
+            Loading position data…
           </div>
         )}
 
         {positions && positions.items.length === 0 && (
           <div className={styles.emptyState}>
-            <strong>没有匹配的岗位</strong>
-            <p>调整关键词或组织筛选条件后再试。</p>
+            <strong>No matching positions</strong>
+            <p>Adjust the keyword or organization filters and try again.</p>
           </div>
         )}
 
         {positions && positions.items.length > 0 && (
-          <div className={styles.tableViewport} tabIndex={0} aria-label="岗位概览表格">
+          <div className={styles.tableViewport} tabIndex={0} aria-label="Position overview table">
             <table>
-              <caption>岗位及三个成熟度阶段的提名概况</caption>
+              <caption>Positions and nominations across three readiness horizons</caption>
               <thead>
                 <tr>
                   <th scope="col">Division</th>
@@ -433,7 +441,7 @@ export function DashboardPage() {
                           {position.reminders.map((reminder) => (
                             <li key={reminder.code} className={styles[`${reminder.severity}Reminder`]}>
                               <strong>{reminder.code}</strong>
-                              <span>{reminder.message}</span>
+                              <span>{REMINDER_MESSAGES[reminder.code] || 'This position requires attention.'}</span>
                             </li>
                           ))}
                         </ul>
@@ -447,7 +455,7 @@ export function DashboardPage() {
         )}
 
         {positions && positions.total_pages > 0 && (
-          <nav className={styles.pagination} aria-label="岗位分页">
+          <nav className={styles.pagination} aria-label="Position pagination">
             <span>
               Page {positions.page} of {positions.total_pages}
             </span>
@@ -457,14 +465,14 @@ export function DashboardPage() {
                 disabled={page <= 1}
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
               >
-                上一页
+                Previous
               </button>
               <button
                 type="button"
                 disabled={page >= positions.total_pages}
                 onClick={() => setPage((current) => current + 1)}
               >
-                下一页
+                Next
               </button>
             </div>
           </nav>

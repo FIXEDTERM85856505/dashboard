@@ -127,7 +127,7 @@ export function AutosaveField({
       </span>
       {status === 'error' && (
         <button type="button" className={styles.retryButton} onClick={() => void flushRef.current()}>
-          重试
+          Retry
         </button>
       )}
     </div>

@@ -140,7 +140,7 @@ describe('Administration', () => {
     const fetchMock = installAdministrationFetch()
     renderAdministration(false)
 
-    expect(screen.getByLabelText('Administration 无访问权限')).toBeInTheDocument()
+    expect(screen.getByLabelText('Administration access denied')).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -162,19 +162,19 @@ describe('Administration', () => {
     const file = new File(['xlsx'], 'position&incumbent.xlsx', {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     })
-    fireEvent.change(screen.getByLabelText('选择岗位与在岗人员 Excel 文件'), {
+    fireEvent.change(screen.getByLabelText('Select position and incumbent Excel file'), {
       target: { files: [file] },
     })
-    fireEvent.click(screen.getByRole('button', { name: '上传并刷新' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Upload and refresh' }))
 
     await waitFor(() => {
       expect(fetchMock.mock.calls.some(([input]) =>
         String(input).includes('/import/excel/commit'),
       )).toBe(true)
     })
-    expect(await screen.findByText(/导入完成：新增 1 项/)).toBeInTheDocument()
+    expect(await screen.findByText(/Import complete: 1 added/)).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: '导出 Excel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Export Excel' }))
     await waitFor(() => {
       expect(fetchMock.mock.calls.some(([input]) =>
         String(input).includes('/export/excel'),
@@ -189,11 +189,11 @@ describe('Administration', () => {
     renderAdministration()
 
     await screen.findByText('示例人员甲')
-    fireEvent.click(screen.getByRole('button', { name: '编辑' }))
-    fireEvent.change(screen.getByLabelText('人员姓名'), {
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    fireEvent.change(screen.getByLabelText('Name'), {
       target: { value: '示例人员甲更新' },
     })
-    fireEvent.click(screen.getByRole('button', { name: '保存修改' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
     await waitFor(() => {
       expect(fetchMock.mock.calls.some(([input, init]) =>
@@ -201,14 +201,14 @@ describe('Administration', () => {
       )).toBe(true)
     })
 
-    fireEvent.click(screen.getByRole('button', { name: '新增人员' }))
-    fireEvent.change(screen.getByLabelText('内部唯一标识'), {
+    fireEvent.click(screen.getByRole('button', { name: 'Add person' }))
+    fireEvent.change(screen.getByLabelText('Internal reference'), {
       target: { value: 'emp-002' },
     })
-    fireEvent.change(screen.getByLabelText('人员姓名'), {
+    fireEvent.change(screen.getByLabelText('Name'), {
       target: { value: '示例人员乙' },
     })
-    fireEvent.click(screen.getByRole('button', { name: '创建人员' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create person' }))
 
     await waitFor(() => {
       expect(fetchMock.mock.calls.some(([input, init]) =>
@@ -218,7 +218,7 @@ describe('Administration', () => {
     const createCall = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST' && String(init.body).includes('EMP-002'))
     expect(createCall).toBeDefined()
 
-    fireEvent.click(screen.getByRole('button', { name: '删除' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     await waitFor(() => {
       expect(fetchMock.mock.calls.some(([input, init]) =>
         String(input).endsWith('/talents/talent-created') && init?.method === 'DELETE',

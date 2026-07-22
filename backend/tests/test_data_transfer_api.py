@@ -11,6 +11,7 @@ from app.core.config import Settings, get_settings
 from app.main import app
 from app.models.data_transfer import ExportEvent, ImportBatch, ImportRowSource
 from app.models.audit_log import AuditLog
+from app.models.enums import NominationSource, ReadinessLevel
 from app.models.nomination import Nomination
 from app.models.position import Position
 from app.models.talent import Talent
@@ -172,7 +173,22 @@ def test_preview_commit_idempotency_and_filtered_export(
 
     exported_book = load_workbook(BytesIO(exported.content), data_only=False)
     assert exported_book.sheetnames == ["position overview", "position detail"]
-    assert exported_book["position overview"]["A2"].value == "IMPORT/POSITION-001"
+    overview = exported_book["position overview"]
+    assert [cell.value for cell in overview[1]] == [
+        "Division",
+        "Function",
+        "Position",
+        "Location",
+        "Incumbent",
+        "Risk position",
+        "Ready-now",
+        "2–3 years",
+        "3 years+",
+    ]
+    assert overview["A2"].value == "IMPORT"
+    assert overview["C2"].value == 'IMPORT/POSITION-001 · "示例导入岗位"'
+    assert overview["F2"].value == "Risk"
+    assert overview["H2"].value == "示例导入人才"
     assert exported_book["position detail"]["B2"].value == "IMPORT-TALENT-001"
     exported_book.close()
 
@@ -185,6 +201,94 @@ def test_preview_commit_idempotency_and_filtered_export(
         batch = session.get(ImportBatch, committed.json()["batch_id"])
         assert batch is not None
         assert batch.preview_payload["rows"] == []
+
+
+def test_dashboard_export_uses_requested_business_columns(
+    session_factory: sessionmaker[Session],
+) -> None:
+    with session_factory() as session:
+        incumbent = Talent(
+            employee_ref="EXPORT-INCUMBENT-001",
+            display_name="Fictional Incumbent",
+        )
+        ready_now = Talent(
+            employee_ref="EXPORT-READY-001",
+            display_name="Fictional Ready Candidate",
+        )
+        ready_later = Talent(
+            employee_ref="EXPORT-LATER-001",
+            display_name="Fictional Later Candidate",
+        )
+        position = Position(
+            position_code="EXPORT/REPORT-001",
+            position_name="Fictional Role",
+            division="EXPORT",
+            function_name="Engineering",
+            location="Test Location",
+            vacancy_risk=True,
+        )
+        session.add_all([incumbent, ready_now, ready_later, position])
+        session.flush()
+        position.incumbent_talent_id = incumbent.id
+        session.add_all(
+            [
+                Nomination(
+                    position_id=position.id,
+                    talent_id=ready_now.id,
+                    readiness=ReadinessLevel.READY_NOW,
+                    source_type=NominationSource.DROPDOWN,
+                    created_by="test-user",
+                    updated_by="test-user",
+                ),
+                Nomination(
+                    position_id=position.id,
+                    talent_id=ready_later.id,
+                    readiness=ReadinessLevel.READY_2_3_YEARS,
+                    source_type=NominationSource.DROPDOWN,
+                    created_by="test-user",
+                    updated_by="test-user",
+                ),
+                Nomination(
+                    position_id=position.id,
+                    readiness=ReadinessLevel.READY_3_PLUS_YEARS,
+                    source_type=NominationSource.MANUAL,
+                    manual_input="Fictional Future Candidate",
+                    created_by="test-user",
+                    updated_by="test-user",
+                ),
+            ]
+        )
+        session.commit()
+
+    with TestClient(app) as client:
+        exported = client.get("/api/v1/export/excel", params={"division": "EXPORT"})
+
+    assert exported.status_code == 200
+    workbook = load_workbook(BytesIO(exported.content), data_only=False)
+    overview = workbook["position overview"]
+    assert [cell.value for cell in overview[1]] == [
+        "Division",
+        "Function",
+        "Position",
+        "Location",
+        "Incumbent",
+        "Risk position",
+        "Ready-now",
+        "2–3 years",
+        "3 years+",
+    ]
+    assert [overview.cell(2, column).value for column in range(1, 10)] == [
+        "EXPORT",
+        "Engineering",
+        "EXPORT/REPORT-001 · Fictional Role",
+        "Test Location",
+        "Fictional Incumbent",
+        "Risk",
+        "Fictional Ready Candidate",
+        "Fictional Later Candidate",
+        "Fictional Future Candidate",
+    ]
+    workbook.close()
 
 
 def test_preview_reports_missing_sheet_formula_and_name_only_conflict(
@@ -369,9 +473,9 @@ def test_boolean_date_row_cell_limits_and_export_formula_safety(
             "/api/v1/export/excel", params={"division": "FORMULA-SAFE"}
         )
     workbook = load_workbook(BytesIO(exported.content), data_only=False)
-    exported_name = workbook["position overview"]["B2"]
-    assert exported_name.value.startswith("'=")
-    assert exported_name.data_type == "s"
+    exported_position = workbook["position overview"]["C2"]
+    assert "'=HYPERLINK" in exported_position.value
+    assert exported_position.data_type == "s"
     workbook.close()
 
 
