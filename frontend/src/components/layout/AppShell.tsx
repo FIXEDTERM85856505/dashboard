@@ -44,11 +44,15 @@ function ShellIcon({ name }: { name: ShellIconName }) {
 
 export function AppShell() {
   const location = useLocation()
-  const isTalentCard = /^\/positions\/[^/]+\/talents\/[^/]+\/talent-card$/.test(
+  const isDashboardTalentCard = /^\/positions\/[^/]+\/talents\/[^/]+\/talent-card$/.test(
     location.pathname,
   )
-  const isTalentReview = location.pathname === '/talent-review'
-  const isDashboard = location.pathname === '/' || isTalentCard
+  const isTalentReviewCard =
+    /^\/talent-review\/positions\/[^/]+\/talents\/[^/]+\/talent-card$/.test(
+      location.pathname,
+    )
+  const isTalentReview = location.pathname === '/talent-review' || isTalentReviewCard
+  const isDashboard = location.pathname === '/' || isDashboardTalentCard
   const navigationExpanded = useAppStore((state) => state.navigationExpanded)
   const toggleNavigation = useAppStore((state) => state.toggleNavigation)
   const { user, isHrAdmin } = useAuth()
@@ -65,7 +69,7 @@ export function AppShell() {
     <div
       className={[
         styles.app,
-        isTalentCard ? styles.talentCardApp : '',
+        isDashboardTalentCard ? styles.talentCardApp : '',
         navigationExpanded ? '' : styles.navigationCollapsed,
       ]
         .filter(Boolean)
@@ -87,10 +91,14 @@ export function AppShell() {
               <span>Back</span>
             </NavLink>
           )}
-          <NavLink className={styles.brand} to="/" aria-label="SPL Dashboard home">
+          <NavLink className={styles.brand} to="/" aria-label="BSCC Successor Planing Dashboard home">
             <img src={boschLogo} width="148" height="33" alt="Bosch" />
             <span className={styles.brandDivider} aria-hidden="true" />
-            <span>SPL Succession Dashboard</span>
+            {isDashboard && !isDashboardTalentCard ? (
+              <h1 className={styles.brandTitle}>BSCC Successor Planing Dashboard</h1>
+            ) : (
+              <span>BSCC Successor Planing Dashboard</span>
+            )}
           </NavLink>
         </div>
         <div className={styles.userActions}>
@@ -143,7 +151,7 @@ export function AppShell() {
             end
           >
             <ShellIcon name="talent" />
-            <span className={styles.navLabel}>Talent Review</span>
+            <span className={styles.navLabel}>Talent Card</span>
           </NavLink>
           {isHrAdmin ? (
             <NavLink
@@ -179,13 +187,13 @@ export function AppShell() {
         className={[
           styles.main,
           isDashboard ? styles.dashboardMain : '',
-          isTalentCard ? styles.talentCardMain : '',
+          isDashboardTalentCard ? styles.talentCardMain : '',
         ]
           .filter(Boolean)
           .join(' ')}
         tabIndex={-1}
       >
-        {isTalentCard ? (
+        {isDashboardTalentCard ? (
           <>
             <div className={styles.talentCardBackground} inert>
               <Outlet />

@@ -37,6 +37,7 @@ from app.services.audit_service import AuditService
 POSITION_AUDIT_FIELDS = (
     "position_code",
     "position_name",
+    "position_level",
     "division",
     "function_name",
     "location",
@@ -244,6 +245,7 @@ class DataTransferService:
                 "Division",
                 "Function",
                 "Position",
+                "Position level",
                 "Location",
                 "Incumbent",
                 "Risk position",
@@ -302,6 +304,7 @@ class DataTransferService:
                     self._excel_safe(position.division),
                     self._excel_safe(position.function_name),
                     position_label,
+                    self._excel_safe(position.position_level),
                     self._excel_safe(position.location),
                     self._excel_safe(
                         position.incumbent.display_name
@@ -341,6 +344,7 @@ class DataTransferService:
         sanitized_filters = {
             # 自由文本可能是人员姓名，审计与导出事件只记录是否使用。
             "q_provided": bool(filters.q and filters.q.strip()),
+            "position_level": filters.position_level,
             "division": filters.division,
             "function_name": filters.function_name,
             "location": filters.location,
@@ -391,6 +395,7 @@ class DataTransferService:
             [
                 "position_code",
                 "position_name",
+                "position_level",
                 "division",
                 "function_name",
                 "location",
@@ -436,6 +441,7 @@ class DataTransferService:
                 [
                     self._excel_safe(position.position_code),
                     self._excel_safe(position.position_name),
+                    self._excel_safe(position.position_level),
                     self._excel_safe(position.division),
                     self._excel_safe(position.function_name),
                     self._excel_safe(position.location),
@@ -835,6 +841,7 @@ class DataTransferService:
                 position.version += 1
             for field_name in (
                 "position_name",
+                "position_level",
                 "division",
                 "function_name",
                 "location",

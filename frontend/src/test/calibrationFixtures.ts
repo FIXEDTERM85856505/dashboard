@@ -4,7 +4,7 @@ import type { CalibrationDetail } from '../api/calibration'
 export const calibrationDetail: CalibrationDetail = {
   position: {
     id: 'position-1', position_code: 'AAA/POSITION-001', position_name: '示例岗位',
-    division: 'AAA', function_name: 'Engineering', location: 'CN',
+    position_level: 'L2', division: 'AAA', function_name: 'Engineering', location: 'CN',
     span_of_control: 6, version: 1,
   },
   talent: {

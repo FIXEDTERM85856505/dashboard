@@ -20,6 +20,7 @@ from app.models.talent import Talent
 OVERVIEW_HEADERS = [
     "position_code",
     "position_name",
+    "position_level",
     "division",
     "function_name",
     "location",
@@ -55,7 +56,14 @@ def workbook_bytes(
     overview.title = "position overview"
     overview.append(OVERVIEW_HEADERS)
     for row in overview_rows:
-        overview.append(row)
+        # Existing fixtures use the legacy template. Keep them valid while each
+        # explicit Position level test uses the new column.
+        normalized_row = (
+            [*row[:2], None, *row[2:]]
+            if len(row) < len(OVERVIEW_HEADERS)
+            else row
+        )
+        overview.append(normalized_row)
     if include_detail:
         detail = workbook.create_sheet("position detail")
         detail.append(DETAIL_HEADERS)
@@ -73,6 +81,7 @@ def valid_workbook() -> bytes:
             [
                 " import/position-001 ",
                 "“示例导入岗位”",
+                "L5",
                 "IMPORT",
                 "Engineering",
                 "Test Location",
@@ -139,6 +148,7 @@ def test_preview_commit_idempotency_and_filtered_export(
         )
         assert normalized_position["position_code"] == "IMPORT/POSITION-001"
         assert normalized_position["position_name"] == '"示例导入岗位"'
+        assert normalized_position["position_level"] == "L5"
         assert normalized_position["vacancy_risk"] is True
         assert normalized_talent["current_position_since"] == "2025-01-02"
 
@@ -178,6 +188,7 @@ def test_preview_commit_idempotency_and_filtered_export(
         "Division",
         "Function",
         "Position",
+        "Position level",
         "Location",
         "Incumbent",
         "Risk position",
@@ -187,8 +198,9 @@ def test_preview_commit_idempotency_and_filtered_export(
     ]
     assert overview["A2"].value == "IMPORT"
     assert overview["C2"].value == 'IMPORT/POSITION-001 · "示例导入岗位"'
-    assert overview["F2"].value == "Risk"
-    assert overview["H2"].value == "示例导入人才"
+    assert overview["D2"].value == "L5"
+    assert overview["G2"].value == "Risk"
+    assert overview["I2"].value == "示例导入人才"
     assert exported_book["position detail"]["B2"].value == "IMPORT-TALENT-001"
     exported_book.close()
 
@@ -222,6 +234,7 @@ def test_dashboard_export_uses_requested_business_columns(
         position = Position(
             position_code="EXPORT/REPORT-001",
             position_name="Fictional Role",
+            position_level="L4",
             division="EXPORT",
             function_name="Engineering",
             location="Test Location",
@@ -270,6 +283,7 @@ def test_dashboard_export_uses_requested_business_columns(
         "Division",
         "Function",
         "Position",
+        "Position level",
         "Location",
         "Incumbent",
         "Risk position",
@@ -277,10 +291,11 @@ def test_dashboard_export_uses_requested_business_columns(
         "2–3 years",
         "3 years+",
     ]
-    assert [overview.cell(2, column).value for column in range(1, 10)] == [
+    assert [overview.cell(2, column).value for column in range(1, 11)] == [
         "EXPORT",
         "Engineering",
         "EXPORT/REPORT-001 · Fictional Role",
+        "L4",
         "Test Location",
         "Fictional Incumbent",
         "Risk",

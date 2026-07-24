@@ -2,10 +2,12 @@ import { apiRequest } from './client'
 
 export interface DashboardFilters {
   q: string
+  positionLevel: string
   division: string
   functionName: string
   location: string
   vacancyRisk: '' | 'true' | 'false'
+  readiness: '' | 'READY_2_3_YEARS' | 'READY_3_PLUS_YEARS'
 }
 
 export interface DashboardSummary {
@@ -45,6 +47,7 @@ export interface PositionListItem {
   id: string
   position_code: string
   position_name: string | null
+  position_level: string | null
   division: string
   function_name: string | null
   location: string | null
@@ -76,10 +79,12 @@ function buildFilterParams(filters: DashboardFilters) {
   const params = new URLSearchParams()
   const values: Array<[string, string]> = [
     ['q', filters.q],
+    ['position_level', filters.positionLevel],
     ['division', filters.division],
     ['function_name', filters.functionName],
     ['location', filters.location],
     ['vacancy_risk', filters.vacancyRisk],
+    ['readiness', filters.readiness],
   ]
 
   for (const [key, value] of values) {

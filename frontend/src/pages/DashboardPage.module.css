@@ -217,6 +217,16 @@
   text-transform: uppercase;
 }
 
+.metricQualifier {
+  display: block;
+  margin-top: 0.1rem;
+  color: var(--color-text-muted);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .metrics dd {
   margin: 0.2rem 0 0;
   font-size: clamp(1.6rem, 2.2vw, 2rem);
@@ -231,12 +241,17 @@
 
 .filters {
   display: grid;
-  grid-template-columns: minmax(14rem, 1.55fr) repeat(4, minmax(8rem, 1fr));
+  grid-template-columns: minmax(14rem, 1.55fr) repeat(6, minmax(8rem, 1fr));
   gap: var(--space-3);
   margin: 0;
   padding: var(--space-3);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
+}
+
+.filterActions {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .filters legend {

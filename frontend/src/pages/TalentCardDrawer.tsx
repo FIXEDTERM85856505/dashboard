@@ -9,7 +9,6 @@ import {
   type CalibrationDetail,
   type TalentCardUpdate,
 } from '../api/calibration'
-import referenceAvatar from '../assets/talent-card-reference-avatar.png'
 import styles from './TalentCardDrawer.module.css'
 
 function toDraft(detail: CalibrationDetail): TalentCardUpdate {
@@ -28,6 +27,7 @@ function toDraft(detail: CalibrationDetail): TalentCardUpdate {
     position: {
       version: detail.position.version,
       position_name: detail.position.position_name,
+      position_level: detail.position.position_level,
       division: detail.position.division,
       function_name: detail.position.function_name,
       location: detail.position.location,
@@ -60,10 +60,34 @@ function nullableText(value: string): string | null {
   return trimmed || null
 }
 
+type ProfileGender = 'male' | 'female' | 'unspecified'
+
+function profileGenderFromName(displayName: string): ProfileGender {
+  const name = displayName.trim()
+  if (/^(?:mr|mrt)\.?\s+/i.test(name)) {
+    return 'male'
+  }
+  if (/^(?:mrs|mrss|ms)\.?\s+/i.test(name)) {
+    return 'female'
+  }
+  return 'unspecified'
+}
+
+function withGenderTitle(displayName: string, gender: ProfileGender): string {
+  const name = displayName.replace(/^(?:(?:mr|mrt|mrs|mrss|ms)\.?)\s+/i, '').trim()
+  if (gender === 'male') {
+    return name ? `Mr. ${name}` : ''
+  }
+  if (gender === 'female') {
+    return name ? `Mrs. ${name}` : ''
+  }
+  return name
+}
+
 function readinessLabel(readiness: string | undefined): string {
   switch (readiness) {
     case 'READY_NOW':
-      return 'Ready-now'
+      return 'Ready-Now'
     case 'READY_2_3_YEARS':
       return '2–3 years'
     case 'READY_3_PLUS_YEARS':
@@ -73,18 +97,58 @@ function readinessLabel(readiness: string | undefined): string {
   }
 }
 
-function checkStatusMessage(status: string): string {
+function checkStatusLabel(status: string | undefined): string {
   switch (status) {
     case 'MEET':
-      return 'Requirement met.'
+      return 'Meet'
     case 'NOT_MEET':
-      return 'Requirement not met.'
+      return 'Not meet'
     case 'WARNING':
-      return 'Manual confirmation required.'
+      return 'Warning'
     default:
-      return 'Data not available.'
+      return 'Not available'
   }
 }
+
+function talentCheckRows(detail: CalibrationDetail) {
+  const checkByCode = new Map(detail.checks.map((check) => [check.code, check]))
+  return [
+    {
+      code: 'PERFORMANCE',
+      label: 'Performance check',
+      message: 'latest performance >= ++',
+      value: checkStatusLabel(checkByCode.get('PERFORMANCE')?.status),
+    },
+    {
+      code: 'TENURE',
+      label: 'Tenure check',
+      message: 'current position >2 yrs',
+      value: checkStatusLabel(checkByCode.get('TENURE')?.status),
+    },
+    {
+      code: 'RETIREMENT',
+      label: 'Retirement check',
+      message: 'Retirement yrs >5',
+      value: checkStatusLabel(checkByCode.get('RETIREMENT')?.status),
+    },
+    {
+      code: 'TP_INFO',
+      label: 'TP Info',
+      value: detail.talent.tp_info || '—',
+    },
+    {
+      code: 'CAREER_ELEMENT',
+      label: 'TP2 Career Element',
+      value: checkStatusLabel(checkByCode.get('CAREER_ELEMENT')?.status),
+    },
+    {
+      code: 'READINESS_POOL',
+      label: 'Readiness Pool',
+      value: readinessLabel(detail.nominations[0]?.readiness).replace('Ready-Now', 'Ready-now'),
+    },
+  ]
+}
+
 
 interface TalentCardDrawerProps {
   presentation?: 'drawer' | 'page'
@@ -136,6 +200,9 @@ export function TalentCardDrawer({
   )
   const isSubmitted = detailQuery.data?.meeting_result.meeting_status === 'SUBMITTED'
   const canWrite = canEdit && !isSubmitted
+  const selectedGender = draft
+    ? profileGenderFromName(draft.talent.display_name)
+    : 'unspecified'
   const updateMutation = useMutation({
     mutationFn: (value: TalentCardUpdate) =>
       saveTalentCard(positionId, talentId, year, value),
@@ -162,7 +229,7 @@ export function TalentCardDrawer({
   }, [isDirty, updateMutation.isPending])
 
   function requestClose() {
-    if ((isDirty || updateMutation.isPending) && !window.confirm('There are unsaved changes. Close Talent Review anyway?')) {
+    if ((isDirty || updateMutation.isPending) && !window.confirm('There are unsaved changes. Close Talent Card anyway?')) {
       return
     }
     navigate(closeTo, { replace: true })
@@ -198,7 +265,7 @@ export function TalentCardDrawer({
     checked: boolean,
   ) {
     const action = checked ? 'enable' : 'disable'
-    if (!window.confirm(`Confirm that you want to ${action} “${label}”? This shared assessment affects the person in other Talent Reviews and still requires Save changes.`)) {
+    if (!window.confirm(`Confirm that you want to ${action} “${label}”? This shared assessment affects the person in other Talent Cards and still requires Save changes.`)) {
       return
     }
     updateAssessment(field, checked)
@@ -234,9 +301,8 @@ export function TalentCardDrawer({
 
   return (
     <div
-      id={isPage ? 'main-content' : undefined}
       className={[styles.overlay, isPage ? styles.pageOverlay : ''].filter(Boolean).join(' ')}
-      role={isPage ? 'main' : 'presentation'}
+      role={isPage ? undefined : 'presentation'}
       onMouseDown={(event) => {
         if (!isPage && event.target === event.currentTarget) {
           requestClose()
@@ -253,7 +319,7 @@ export function TalentCardDrawer({
       >
         <header className={styles.drawerHeader}>
           <div>
-            <h1 id="talent-card-title">Talent Review</h1>
+            <h1 id="talent-card-title">Talent Card</h1>
             {detailQuery.data && (
               <p className={styles.contextLine}>
                 {detailQuery.data.talent.display_name} · {detailQuery.data.position.position_code} · {detailQuery.data.position.position_name || 'Unnamed position'} · {year}
@@ -266,7 +332,7 @@ export function TalentCardDrawer({
               ref={closeButtonRef}
               className={[styles.closeButton, isPage ? styles.pageBackButton : ''].filter(Boolean).join(' ')}
               type="button"
-              aria-label={isPage ? 'Back to people' : 'Close Talent Review'}
+              aria-label={isPage ? 'Back to people' : 'Close Talent Card'}
               onClick={requestClose}
             >
               {isPage ? <span>Back to people</span> : <span aria-hidden="true">×</span>}
@@ -279,10 +345,10 @@ export function TalentCardDrawer({
             Invalid year. Select a year from 2000 through 2100 and try again.
           </div>
         ) : detailQuery.isPending || !draft ? (
-          <div className={styles.loading} role="status">Loading Talent Review…</div>
+          <div className={styles.loading} role="status">Loading Talent Card…</div>
         ) : detailQuery.isError || !detailQuery.data ? (
           <div className={styles.notice} role="alert">
-            <strong>Unable to load Talent Review</strong>
+            <strong>Unable to load Talent Card</strong>
             <p>The position and incumbent relationship does not exist, or the service is temporarily unavailable.</p>
             <button type="button" onClick={() => void detailQuery.refetch()}>Retry</button>
           </div>
@@ -292,7 +358,6 @@ export function TalentCardDrawer({
               <div className={styles.topGrid}>
                 <section className={styles.profilePanel} aria-labelledby="talent-profile-heading">
                   <h2 id="talent-profile-heading">Talent profile</h2>
-                  <img className={styles.avatar} src={referenceAvatar} alt="" />
                   <label className={styles.nameField}>
                     <span>Name</span>
                     <input
@@ -302,6 +367,40 @@ export function TalentCardDrawer({
                       value={draft.talent.display_name}
                       onChange={(event) => updateTalent('display_name', event.target.value)}
                     />
+                    <span
+                      className={styles.profileAvatar}
+                      role="img"
+                      aria-label={`Profile avatar placeholder; ${selectedGender === 'unspecified' ? 'gender is not recorded' : `${selectedGender} gender selected`}`}
+                    >
+                      {selectedGender !== 'female' && <span className={`${styles.singleGender} ${styles.male}`}>
+                        <svg viewBox="0 0 64 82" aria-hidden="true">
+                          <circle className={styles.genderSymbolShape} cx="32" cy="24" r="19" />
+                          <path className={styles.genderSymbolShape} d="M32 43V69" />
+                          <path className={styles.genderSymbolShape} d="M19 60L32 74L45 60" />
+                        </svg>
+                      </span>}
+                      {selectedGender !== 'male' && <span className={`${styles.singleGender} ${styles.female}`}>
+                        <svg viewBox="0 0 64 82" aria-hidden="true">
+                          <circle className={styles.genderSymbolShape} cx="32" cy="24" r="19" />
+                          <path className={styles.genderSymbolShape} d="M32 43V76" />
+                          <path className={styles.genderSymbolShape} d="M18 61H46" />
+                        </svg>
+                      </span>}
+                    </span>
+                    <select
+                      aria-label="Gender title"
+                      className={styles.genderTitle}
+                      disabled={!canWrite}
+                      value={selectedGender}
+                      onChange={(event) => updateTalent(
+                        'display_name',
+                        withGenderTitle(draft.talent.display_name, event.target.value as ProfileGender),
+                      )}
+                    >
+                      <option value="unspecified">Gender not specified</option>
+                      <option value="male">Male — Mr / Mrt</option>
+                      <option value="female">Female — Mrs / Mrss / Ms</option>
+                    </select>
                   </label>
                   <div className={styles.protectedMeta} aria-label="Protected person identifiers">
                     <span>Local ID <strong>Protected</strong></span>
@@ -320,10 +419,11 @@ export function TalentCardDrawer({
                   <h3>Position Information</h3>
                   <div className={styles.profileFields}>
                     <label className={styles.positionNameField}><span>Position name</span><input aria-label="Position name" disabled={!canWrite} maxLength={200} value={draft.position.position_name || ''} onChange={(event) => updatePosition('position_name', nullableText(event.target.value))} /></label>
+                    <label><span>Position level</span><input aria-label="Position level" disabled={!canWrite} maxLength={40} value={draft.position.position_level || ''} onChange={(event) => updatePosition('position_level', nullableText(event.target.value))} /></label>
                     <label><span>Position division</span><input aria-label="Position division" disabled={!canWrite} maxLength={50} value={draft.position.division} onChange={(event) => updatePosition('division', event.target.value)} /></label>
                     <label><span>Position function</span><input aria-label="Position function" disabled={!canWrite} maxLength={80} value={draft.position.function_name || ''} onChange={(event) => updatePosition('function_name', nullableText(event.target.value))} /></label>
                     <label><span>Position location</span><input aria-label="Position location" disabled={!canWrite} maxLength={80} value={draft.position.location || ''} onChange={(event) => updatePosition('location', nullableText(event.target.value))} /></label>
-                    <label><span>Position since</span><input aria-label="Position since" disabled={!canWrite} type="date" value={draft.talent.current_position_since || ''} onChange={(event) => updateTalent('current_position_since', event.target.value || null)} /></label>
+                    <label className={styles.positionSinceField}><span>Position since</span><input aria-label="Position since" disabled={!canWrite} type="date" value={draft.talent.current_position_since || ''} onChange={(event) => updateTalent('current_position_since', event.target.value || null)} /></label>
                     <label><span>Span of control</span><input aria-label="Span of control" disabled={!canWrite} inputMode="numeric" min="0" max="100000" type="number" value={draft.position.span_of_control ?? ''} onChange={(event) => updatePosition('span_of_control', event.target.value === '' ? null : Number(event.target.value))} /></label>
                     <label><span>Seniority</span><input aria-label="Seniority" disabled={!canWrite} maxLength={30} value={draft.talent.tenure_count || ''} onChange={(event) => updateTalent('tenure_count', nullableText(event.target.value))} /></label>
                   </div>
@@ -336,7 +436,6 @@ export function TalentCardDrawer({
                   </div>
                   <label><span>Competency &amp; Leadership</span><textarea aria-label="Competency & Leadership" disabled={!canWrite} rows={4} maxLength={5000} value={draft.assessment.competency_leadership || ''} onChange={(event) => updateAssessment('competency_leadership', nullableText(event.target.value))} /></label>
                   <label><span>Potential &amp; Willingness</span><textarea aria-label="Potential & Willingness" disabled={!canWrite} rows={4} maxLength={5000} value={draft.assessment.potential_willingness || ''} onChange={(event) => updateAssessment('potential_willingness', nullableText(event.target.value))} /></label>
-                  <label><span>Mobility Check</span><textarea aria-label="Mobility Check" disabled={!canWrite} rows={3} maxLength={5000} value={draft.assessment.mobility_check || ''} onChange={(event) => updateAssessment('mobility_check', nullableText(event.target.value))} /></label>
                   <fieldset className={styles.careerElements}>
                     <legend>Career Elements</legend>
                     {([
@@ -363,21 +462,32 @@ export function TalentCardDrawer({
                   <label><span>Movement notes</span><textarea aria-label="Movement notes" disabled={!canWrite} rows={3} maxLength={5000} value={draft.assessment.movement_notes || ''} onChange={(event) => updateAssessment('movement_notes', nullableText(event.target.value))} /></label>
                 </section>
 
-                <aside className={styles.checkPanel} aria-labelledby="checks-heading">
-                  <h2 id="checks-heading">Talent checks</h2>
+
+                <aside className={styles.checkPanel} aria-label="Talent checks">
                   <dl>
-                    {detailQuery.data.checks.map((check) => (
+                    {talentCheckRows(detailQuery.data).map((check) => (
                       <div key={check.code}>
-                        <dt>{check.label}<small>{checkStatusMessage(check.status)}</small></dt>
-                        <dd data-status={check.status}>{check.status.replace('_', ' ')}</dd>
+                        <dt><span>{check.label}</span>{check.message && <small>{check.message}</small>}</dt>
+                        <dd>{check.value}</dd>
                       </div>
                     ))}
-                    <div><dt>TP Info</dt><dd>{detailQuery.data.talent.tp_info || '—'}</dd></div>
-                    <div><dt>TP2 Career Element</dt><dd>{detailQuery.data.talent.tp_year || '—'}</dd></div>
-                    <div><dt>Readiness Pool</dt><dd>{readinessLabel(detailQuery.data.nominations[0]?.readiness)}</dd></div>
                   </dl>
                 </aside>
               </div>
+
+              <section className={styles.workHistory} aria-labelledby="work-history-heading">
+                <div className={styles.historyBanner}>
+                  <h2 id="work-history-heading">Work history</h2>
+                  <span>Current assignment</span>
+                </div>
+                <dl>
+                  <div><dt>Position</dt><dd>{draft.position.position_name || detailQuery.data.position.position_code}</dd></div>
+                  <div><dt>Division</dt><dd>{draft.position.division}</dd></div>
+                  <div><dt>Function</dt><dd>{draft.position.function_name || '—'}</dd></div>
+                  <div><dt>Location</dt><dd>{draft.position.location || '—'}</dd></div>
+                  <div><dt>Since</dt><dd>{draft.talent.current_position_since || '—'}</dd></div>
+                </dl>
+              </section>
 
               <section className={styles.meetingPanel} aria-labelledby="meeting-heading">
                 <div className={styles.meetingBanner}>
@@ -385,10 +495,10 @@ export function TalentCardDrawer({
                   {isSubmitted && <strong>Submitted — read-only</strong>}
                 </div>
                 <div className={styles.resultRows}>
-                  <label><span>Ready-now for position</span><textarea aria-label="Ready-now for position" disabled={!canWrite} rows={3} maxLength={5000} value={draft.meeting_result.ready_now_result || ''} onChange={(event) => updateResult('ready_now_result', nullableText(event.target.value))} /></label>
+                  <label><span>Ready-Now for position</span><textarea aria-label="Ready-Now for position" disabled={!canWrite} rows={3} maxLength={5000} value={draft.meeting_result.ready_now_result || ''} onChange={(event) => updateResult('ready_now_result', nullableText(event.target.value))} /></label>
                   <label><span>2–3 yrs ready for position</span><textarea aria-label="2–3 years ready for position" disabled={!canWrite} rows={3} maxLength={5000} value={draft.meeting_result.ready_2_3_result || ''} onChange={(event) => updateResult('ready_2_3_result', nullableText(event.target.value))} /></label>
                   <label><span>3–5 yrs ready for position</span><textarea aria-label="3–5 years ready for position" disabled={!canWrite} rows={3} maxLength={5000} value={draft.meeting_result.ready_3_5_result || ''} onChange={(event) => updateResult('ready_3_5_result', nullableText(event.target.value))} /></label>
-                  <label><span>Development Action</span><textarea aria-label="Development Action" disabled={!canWrite} rows={3} maxLength={5000} value={draft.meeting_result.development_action || ''} onChange={(event) => updateResult('development_action', nullableText(event.target.value))} /></label>
+                  <label><span>Next Step Development<small>Next step Development Action</small></span><textarea aria-label="Next Step Development" disabled={!canWrite} rows={3} maxLength={5000} value={draft.meeting_result.development_action || ''} onChange={(event) => updateResult('development_action', nullableText(event.target.value))} /></label>
                 </div>
               </section>
             </div>

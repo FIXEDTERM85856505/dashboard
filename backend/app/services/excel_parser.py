@@ -46,6 +46,7 @@ class ExcelImportParser:
     overview_fields = (
         "position_code",
         "position_name",
+        "position_level",
         "division",
         "function_name",
         "location",
@@ -188,6 +189,7 @@ class ExcelImportParser:
                 continue
             for field_name in (
                 "position_name",
+                "position_level",
                 "function_name",
                 "location",
                 "vacancy_triggers",

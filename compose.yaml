@@ -76,6 +76,7 @@ services:
       VITE_OIDC_SCOPE: ${VITE_OIDC_SCOPE:-openid profile email}
     ports:
       - "127.0.0.1:5174:5173"
+      - "10.191.39.131:5174:5173"
     depends_on:
       api:
         condition: service_healthy

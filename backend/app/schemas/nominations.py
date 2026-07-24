@@ -45,6 +45,7 @@ class NominationPatch(BaseModel):
     manual_input: str | None = Field(default=None, max_length=500)
     nomination_note: str | None = Field(default=None, max_length=2000)
     sort_order: int | None = Field(default=None, ge=1)
+    calibration_year: int | None = Field(default=None, ge=2000, le=2100)
 
     @model_validator(mode="after")
     def normalize_text(self) -> Self:

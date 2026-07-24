@@ -24,6 +24,7 @@ class Position(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     position_code: Mapped[str] = mapped_column(String(120), nullable=False)
     position_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    position_level: Mapped[str | None] = mapped_column(String(40), nullable=True)
     division: Mapped[str] = mapped_column(String(50), nullable=False)
     function_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
     location: Mapped[str | None] = mapped_column(String(80), nullable=True)

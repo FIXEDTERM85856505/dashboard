@@ -41,6 +41,7 @@ export interface CalibrationDetail {
     id: string
     position_code: string
     position_name: string | null
+    position_level: string | null
     division: string
     function_name: string | null
     location: string | null
@@ -92,6 +93,7 @@ export interface TalentCardTalentUpdate {
 export interface TalentCardPositionUpdate {
   version: number
   position_name: string | null
+  position_level: string | null
   division: string
   function_name: string | null
   location: string | null

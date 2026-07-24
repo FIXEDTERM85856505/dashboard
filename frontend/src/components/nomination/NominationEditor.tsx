@@ -14,7 +14,7 @@ import { AutosaveField } from './AutosaveField'
 import styles from './NominationEditor.module.css'
 
 const READINESS_OPTIONS: Array<{ value: ReadinessLevel; label: string }> = [
-  { value: 'READY_NOW', label: 'Ready-now' },
+  { value: 'READY_NOW', label: 'Ready-Now' },
   { value: 'READY_2_3_YEARS', label: '2–3 years' },
   { value: 'READY_3_PLUS_YEARS', label: '3 years+' },
 ]
@@ -40,7 +40,6 @@ function TalentCombobox({
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
-  const [selectedTalent, setSelectedTalent] = useState<TalentSearchItem | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const debouncedQuery = useDebouncedValue(query, 250)
   const listboxId = `${inputId}-results`
@@ -76,7 +75,6 @@ function TalentCombobox({
     onSuccess: async () => {
       setQuery('')
       setOpen(false)
-      setSelectedTalent(null)
       await onChanged()
       inputRef.current?.focus()
     },
@@ -86,22 +84,10 @@ function TalentCombobox({
     if (createMutation.isPending) {
       return
     }
-    setSelectedTalent(talent)
     setQuery(talent.display_name)
     setOpen(false)
     createMutation.reset()
-  }
-
-  function saveSelectedTalent() {
-    if (
-      selectedTalent
-      && !createMutation.isPending
-      && window.confirm(
-        `Save “${selectedTalent.display_name}” as ${READINESS_OPTIONS.find((option) => option.value === readiness)?.label || readiness} talent?`,
-      )
-    ) {
-      createMutation.mutate(selectedTalent)
-    }
+    createMutation.mutate(talent)
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -154,7 +140,6 @@ function TalentCombobox({
         autoComplete="off"
         onChange={(event) => {
           setQuery(event.target.value)
-          setSelectedTalent(null)
           createMutation.reset()
           setOpen(true)
         }}
@@ -195,6 +180,7 @@ function TalentCombobox({
                         .filter(Boolean)
                         .join(' · ') || 'Organization information not provided'}
                     </span>
+                    {talent.division && <small>Division: {talent.division}</small>}
                     <small>{talent.associated_position_count} associated positions</small>
                   </button>
                 </li>
@@ -204,34 +190,6 @@ function TalentCombobox({
         </div>
       )}
 
-      {selectedTalent && (
-        <div className={styles.selectionFooter}>
-          <span aria-live="polite">
-            Selected: <strong>{selectedTalent.display_name}</strong>
-          </span>
-          <div className={styles.selectionActions}>
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedTalent(null)
-                setQuery('')
-                setOpen(true)
-                inputRef.current?.focus()
-              }}
-            >
-              Clear
-            </button>
-            <button
-              type="button"
-              className={styles.saveSelection}
-              disabled={createMutation.isPending}
-              onClick={saveSelectedTalent}
-            >
-              {createMutation.isPending ? 'Saving…' : 'Save'}
-            </button>
-          </div>
-        </div>
-      )}
 
       {createMutation.isError && (
         <span className={styles.inlineError} role="alert">
@@ -407,21 +365,6 @@ function NominationTag({
           initialValue={nomination.manual_input || ''}
           label={`Edit manual content for ${name}`}
           maxLength={500}
-          onChanged={onChanged}
-        />
-      )}
-
-      {readOnly ? (
-        nomination.nomination_note && <span>{nomination.nomination_note}</span>
-      ) : (
-        <AutosaveField
-          nominationId={nomination.id}
-          initialVersion={nomination.version}
-          field="nomination_note"
-          initialValue={nomination.nomination_note || ''}
-          label={`Nomination note for ${name}`}
-          maxLength={2000}
-          multiline
           onChanged={onChanged}
         />
       )}

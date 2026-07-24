@@ -54,6 +54,7 @@ function renderRoute(route: string) {
 
 afterEach(() => {
   cleanup()
+  window.sessionStorage.clear()
   vi.unstubAllGlobals()
 })
 
@@ -63,7 +64,7 @@ describe('应用路由', () => {
 
     renderRoute('/')
 
-    expect(screen.getByRole('heading', { name: 'Position Dashboard' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'BSCC Successor Planing Dashboard home' })).toBeInTheDocument()
     expect(await screen.findByText('AAA/POSITION-001')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Back to Position Dashboard' })).not.toBeInTheDocument()
     expect(screen.queryByText('Reports')).not.toBeInTheDocument()
@@ -73,7 +74,7 @@ describe('应用路由', () => {
     installCalibrationFetch()
     renderRoute('/positions/position-1/talents/talent-2/calibration?year=2027')
 
-    expect(await screen.findByRole('heading', { name: 'Talent Review' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Talent Card' })).toBeInTheDocument()
     expect(screen.getByText('示例校准人才')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Calibration Meeting Result' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Back to Position Dashboard' })).toHaveAttribute(
@@ -87,12 +88,12 @@ describe('应用路由', () => {
     renderRoute('/positions/position-1/talents/talent-2/talent-card?year=2027')
 
     expect(
-      await screen.findByRole('heading', { name: 'Talent Review' }),
+      await screen.findByRole('heading', { name: 'Talent Card' }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('dialog', { name: 'Talent Review' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Talent Card' })).toBeInTheDocument()
     expect(await screen.findByLabelText('Competency & Leadership')).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
-    expect(screen.getByRole('heading', { name: 'Position Dashboard' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'BSCC Successor Planing Dashboard home' })).toBeInTheDocument()
 
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: '更新后的在岗人' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -112,30 +113,38 @@ describe('应用路由', () => {
     fireEvent.click(await screen.findByRole('link', { name: '示例现任甲' }))
 
     expect(
-      await screen.findByRole('dialog', { name: 'Talent Review' }),
+      await screen.findByRole('dialog', { name: 'Talent Card' }),
     ).toBeInTheDocument()
     expect(await screen.findByLabelText('Name')).toBeEnabled()
   })
 
-  it('Talent Review 通过下拉选择并打开无应用外壳的全页 Talent Card', async () => {
+  it('Talent Card 通过下拉选择并在应用外壳内打开全页 Talent Card', async () => {
     installAppFetch()
     renderRoute('/')
 
-    fireEvent.click(screen.getByRole('link', { name: 'Talent Review' }))
-    expect(await screen.findByRole('heading', { name: 'Talent Review' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: 'Talent Card' }))
+    expect(await screen.findByRole('heading', { name: 'Talent Card' })).toBeInTheDocument()
 
     const talentSelector = await screen.findByRole('combobox', { name: 'Select an incumbent' })
     fireEvent.focus(talentSelector)
     fireEvent.click(await screen.findByRole('option', { name: /示例现任甲/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'View Talent Review' }))
+    fireEvent.click(screen.getByRole('button', { name: 'View Talent Card' }))
 
     expect(
-      await screen.findByRole('heading', { name: 'Talent Review' }),
+      await screen.findByRole('heading', { name: 'Talent Card' }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('main').className).toContain('pageOverlay')
+    expect(screen.getByRole('main').querySelector('[data-layout="page"]')).not.toBeNull()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.queryByRole('navigation', { name: 'Main navigation' })).not.toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: 'Main navigation' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Talent Card' }).className).toContain(
+      'activeNavItem',
+    )
     expect(screen.getAllByRole('button', { name: 'Back to people' }).length).toBeGreaterThan(0)
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Back to people' })[0])
+    const restoredSelector = await screen.findByRole('combobox', { name: 'Select an incumbent' })
+    expect(restoredSelector).toHaveValue('示例现任甲 · AAA/POSITION-001 · Alpha Engineering Lead')
+    expect(screen.getByRole('button', { name: 'View Talent Card' })).toBeEnabled()
   })
 
   it('为未知地址显示 404 页面', () => {

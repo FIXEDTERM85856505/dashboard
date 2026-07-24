@@ -158,7 +158,7 @@ describe('Administration', () => {
     renderAdministration()
 
     await screen.findByText('示例人员甲')
-    expect(screen.getByText('POS-0001 · Ready-now')).toBeInTheDocument()
+    expect(screen.getByText('POS-0001 · Ready-Now')).toBeInTheDocument()
     const file = new File(['xlsx'], 'position&incumbent.xlsx', {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     })

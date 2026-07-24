@@ -50,7 +50,7 @@ def test_core_migration_can_downgrade_and_upgrade_again() -> None:
     talent_columns = {item["name"] for item in inspect(engine).get_columns("talent")}
     position_columns = {item["name"] for item in inspect(engine).get_columns("position")}
     assert {"version", "key_to_retain"}.issubset(talent_columns)
-    assert "span_of_control" in position_columns
+    assert {"span_of_control", "position_level"}.issubset(position_columns)
 
 
 def test_audit_migration_downgrades_after_soft_delete_replacement() -> None:

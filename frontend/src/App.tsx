@@ -25,13 +25,13 @@ export function AppRoutes() {
     <Routes>
       <Route path="/auth/callback" element={<OidcCallbackPage />} />
       <Route element={<AuthProvider />}>
-        <Route
-          path="/talent-review/positions/:positionId/talents/:talentId/talent-card"
-          element={<TalentCardDrawer presentation="page" closeTo="/talent-review" />}
-        />
         <Route element={<AppShell />}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/talent-review" element={<TalentReviewPage />} />
+          <Route
+            path="/talent-review/positions/:positionId/talents/:talentId/talent-card"
+            element={<TalentCardDrawer presentation="page" closeTo="/talent-review" />}
+          />
           <Route path="/administration" element={<AdministrationPage />} />
           <Route
             path="/positions/:positionId/talents/:talentId/calibration"

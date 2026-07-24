@@ -54,7 +54,7 @@ describe('Dashboard 交互', () => {
     renderDashboard()
 
     expect(await screen.findByText('No matching positions')).toBeInTheDocument()
-    expect(screen.getByText('0 matching results')).toBeInTheDocument()
+    expect(screen.queryByText(/matching results/)).not.toBeInTheDocument()
   })
 
   it('请求失败时提供重试操作', async () => {
@@ -92,15 +92,45 @@ describe('Dashboard 交互', () => {
     ).toBe(true)
   })
 
-  it('组织、职能和地点筛选提供与结果一致的下拉选项', async () => {
-    installDashboardFetch()
+  it('岗位级别、组织、职能和地点筛选提供与结果一致的下拉选项', async () => {
+    const fetchMock = installDashboardFetch()
     renderDashboard()
     await screen.findByText('AAA/POSITION-001')
 
     expect(screen.getByRole('combobox', { name: 'Division' })).toHaveValue('')
     expect(screen.getByRole('option', { name: 'AAA' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'L1' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Engineering' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'CN' })).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('combobox', { name: 'Position level' }), {
+      target: { value: 'L1' },
+    })
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some(([input]) =>
+        String(input).includes('position_level=L1'),
+      )).toBe(true)
+    })
+  })
+
+  it('移除 Clear filters，并将 Readiness level 传给查询接口', async () => {
+    const fetchMock = installDashboardFetch()
+    renderDashboard()
+    await screen.findByText('AAA/POSITION-001')
+
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Ready-Now' })).toBeInTheDocument()
+    expect(
+      screen.getByText('Potential Position Vacancy').parentElement,
+    ).toHaveTextContent('within 2 years')
+    fireEvent.change(screen.getByRole('combobox', { name: 'Readiness level' }), {
+      target: { value: 'READY_2_3_YEARS' },
+    })
+
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some(([input]) =>
+        String(input).includes('readiness=READY_2_3_YEARS'),
+      )).toBe(true)
+    })
   })
 
   it('分页时请求下一页并保留工作台结构', async () => {
@@ -119,7 +149,7 @@ describe('Dashboard 交互', () => {
         fetchMock.mock.calls.some(([input]) => String(input).includes('page=2')),
       ).toBe(true)
     })
-    expect(screen.getByRole('heading', { name: 'Positions' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Position list')).toBeInTheDocument()
   })
 
   it('表格滚动区域支持键盘焦点', async () => {
@@ -149,7 +179,20 @@ describe('Dashboard 交互', () => {
     expect(searchInput).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('提名成熟度修改后刷新 Administration 和 Talent Review 数据', async () => {
+  it('人员下拉优先显示完整岗位部门，岗位列显示名称后编码', async () => {
+    installDashboardFetch()
+    renderDashboard()
+    await screen.findByText('AAA/POSITION-001')
+
+    fireEvent.focus(screen.getByRole('combobox', { name: 'Search positions or incumbents' }))
+    expect(screen.getByRole('option', { name: /Alpha Engineering Lead · CN/ })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /AAA\/POSITION-001 · AAA/ })).not.toBeInTheDocument()
+
+    const positionCell = screen.getByText('Alpha Engineering Lead').closest('td')
+    expect(positionCell).toHaveTextContent('Alpha Engineering LeadAAA/POSITION-001')
+  })
+
+  it('提名成熟度修改后刷新 Administration 和 Talent Card 数据', async () => {
     const fetchMock = installDashboardFetch()
     const { client } = renderDashboard()
     const invalidateSpy = vi.spyOn(client, 'invalidateQueries')

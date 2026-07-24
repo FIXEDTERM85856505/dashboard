@@ -15,16 +15,12 @@ const PAGE_SIZE = 25
 
 const EMPTY_FILTERS: DashboardFilters = {
   q: '',
+  positionLevel: '',
   division: '',
   functionName: '',
   location: '',
   vacancyRisk: '',
-}
-
-const REMINDER_MESSAGES: Record<string, string> = {
-  'RULE-01': 'At least 2 valid successors are required.',
-  'RULE-02': 'At least 1 Ready-now successor is required.',
-  'RULE-03': 'At least 1 Cross-GB or Cross-Division successor is required.',
+  readiness: '',
 }
 
 function uniqueFilterOptions(values: Array<string | null | undefined>) {
@@ -60,6 +56,10 @@ export function DashboardPage() {
   const isRefreshing = summaryQuery.isFetching || positionsQuery.isFetching
   const summary = summaryQuery.data
   const positions = positionsQuery.data
+  const positionLevelOptions = useMemo(
+    () => uniqueFilterOptions(positions?.items.map((position) => position.position_level) ?? []),
+    [positions],
+  )
   const divisionOptions = useMemo(
     () => uniqueFilterOptions(positions?.items.map((position) => position.division) ?? []),
     [positions],
@@ -73,18 +73,21 @@ export function DashboardPage() {
     [positions],
   )
   const incumbentOptions = useMemo(() => {
-    const options = new Map<string, string>()
+    const options = new Map<string, { context: string; searchText: string }>()
     positions?.items.forEach((position) => {
       if (position.incumbent_name) {
-        options.set(
-          position.incumbent_name,
-          [position.position_code, position.division, position.location]
+        const department = position.position_name || [position.division, position.function_name]
+          .filter(Boolean)
+          .join(' / ')
+        options.set(position.incumbent_name, {
+          context: [department, position.location].filter(Boolean).join(' · '),
+          searchText: [position.incumbent_name, department, position.position_code, position.division, position.function_name, position.location]
             .filter(Boolean)
-            .join(' · '),
-        )
+            .join(' '),
+        })
       }
     })
-    return Array.from(options, ([name, context]) => ({ name, context })).sort((a, b) =>
+    return Array.from(options, ([name, option]) => ({ name, ...option })).sort((a, b) =>
       a.name.localeCompare(b.name),
     )
   }, [positions])
@@ -94,7 +97,7 @@ export function DashboardPage() {
       return incumbentOptions
     }
     return incumbentOptions.filter((option) =>
-      [option.name, option.context].join(' ').toLocaleLowerCase().includes(query),
+      option.searchText.toLocaleLowerCase().includes(query),
     )
   }, [filters.q, incumbentOptions])
   const incumbentListboxId = 'incumbent-filter-options'
@@ -126,71 +129,46 @@ export function DashboardPage() {
       queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] }),
       queryClient.invalidateQueries({ queryKey: ['managed-talents'] }),
       queryClient.invalidateQueries({ queryKey: ['talent-review-cards'] }),
+      queryClient.invalidateQueries({ queryKey: ['calibration-detail'] }),
+      queryClient.invalidateQueries({ queryKey: ['talent-card-detail'] }),
     ])
   }, [queryClient])
 
   return (
     <div className={styles.workspace} aria-busy={isRefreshing}>
-      <header className={styles.pageHeader}>
-        <div>
-          <h1>Position Dashboard</h1>
-          <p className={styles.scope}>View active positions and manage nominations across three readiness horizons.</p>
-        </div>
-        <div className={styles.refreshState} aria-live="polite">
-          <span className={isRefreshing ? styles.pulse : styles.steady} aria-hidden="true" />
-          {isRefreshing ? 'Updating' : 'Data synchronized'}
-        </div>
-      </header>
-
-      <section className={styles.metricsSection} aria-labelledby="coverage-heading">
-        <div className={styles.sectionHeading}>
-          <h2 id="coverage-heading">Coverage overview</h2>
-          <span>{summary?.total_positions ?? 0} positions in scope</span>
-        </div>
+      <section className={styles.metricsSection} aria-label="Coverage metrics">
         <dl className={styles.metrics}>
           <div>
             <dt>Total positions</dt>
             <dd>{summary?.total_positions ?? '—'}</dd>
           </div>
           <div>
-            <dt>Ready-now covered</dt>
+            <dt>Ready-Now</dt>
             <dd>{summary?.ready_now_covered ?? '—'}</dd>
           </div>
           <div>
-            <dt>2–3 years covered</dt>
+            <dt>2–3 years ready</dt>
             <dd>{summary?.ready_2_3_covered ?? '—'}</dd>
           </div>
           <div>
-            <dt>3 years+ covered</dt>
+            <dt>3 years+ ready</dt>
             <dd>{summary?.ready_3_plus_covered ?? '—'}</dd>
           </div>
           <div>
-            <dt>Risk positions</dt>
+            <dt>
+              Potential Position Vacancy
+              <span className={styles.metricQualifier}>(within 2 years)</span>
+            </dt>
             <dd>{summary?.risk_positions ?? '—'}</dd>
           </div>
           <div>
-            <dt>Cross-GB covered</dt>
+            <dt>Cross-GB ready</dt>
             <dd>{summary?.cross_gb_covered ?? '—'}</dd>
           </div>
         </dl>
       </section>
 
-      <section className={styles.positionsSection} aria-labelledby="positions-heading">
-        <div className={styles.sectionHeading}>
-          <div>
-            <h2 id="positions-heading">Positions</h2>
-            <span>{positions ? `${positions.total} matching results` : 'Loading results'}</span>
-          </div>
-          <button
-            className={styles.clearButton}
-            type="button"
-            onClick={() => setFilters(EMPTY_FILTERS)}
-            disabled={Object.values(filters).every((value) => value === '')}
-          >
-            Clear filters
-          </button>
-        </div>
-
+      <section className={styles.positionsSection} aria-label="Position list">
         <fieldset className={styles.filters}>
           <legend>Position filters</legend>
           <label className={styles.searchField}>
@@ -276,6 +254,18 @@ export function DashboardPage() {
             </div>
           </label>
           <label>
+            <span>Position level</span>
+            <select
+              value={filters.positionLevel}
+              onChange={(event) => updateFilter('positionLevel', event.target.value)}
+            >
+              <option value="">All position levels</option>
+              {positionLevelOptions.map((option) => (
+                <option key={option} value={option}>{option}</option>
+              ))}
+            </select>
+          </label>
+          <label>
             <span>Division</span>
             <select
               value={filters.division}
@@ -327,6 +317,22 @@ export function DashboardPage() {
               <option value="false">No risk</option>
             </select>
           </label>
+          <label>
+            <span>Readiness level</span>
+            <select
+              value={filters.readiness}
+              onChange={(event) =>
+                updateFilter(
+                  'readiness',
+                  event.target.value as DashboardFilters['readiness'],
+                )
+              }
+            >
+              <option value="">All readiness levels</option>
+              <option value="READY_2_3_YEARS">2–3 years</option>
+              <option value="READY_3_PLUS_YEARS">3 years+</option>
+            </select>
+          </label>
         </fieldset>
 
         {hasError && (
@@ -363,13 +369,13 @@ export function DashboardPage() {
                   <th scope="col">Division</th>
                   <th scope="col">Function</th>
                   <th scope="col">Position</th>
+                  <th scope="col">Position level</th>
                   <th scope="col">Location</th>
                   <th scope="col">Incumbent</th>
                   <th scope="col">Risk position</th>
-                  <th scope="col">Ready-now</th>
+                  <th scope="col">Ready-Now</th>
                   <th scope="col">2–3 years</th>
                   <th scope="col">3 years+</th>
-                  <th scope="col">Reminder</th>
                 </tr>
               </thead>
               <tbody>
@@ -378,9 +384,10 @@ export function DashboardPage() {
                     <td>{position.division}</td>
                     <td>{position.function_name || '—'}</td>
                     <td className={styles.positionCell}>
-                      <strong>{position.position_code}</strong>
-                      {position.position_name && <span>{position.position_name}</span>}
+                      <strong>{position.position_name || '—'}</strong>
+                      <span>{position.position_code}</span>
                     </td>
+                    <td>{position.position_level || '—'}</td>
                     <td>{position.location || '—'}</td>
                     <td>
                       {position.incumbent_name && position.incumbent_talent_id ? (
@@ -407,7 +414,7 @@ export function DashboardPage() {
                       <NominationEditor
                         positionId={position.id}
                         readiness="READY_NOW"
-                        label="Ready-now"
+                        label="Ready-Now"
                         nominations={position.nominations.ready_now}
                         onChanged={refreshNominations}
                         readOnly={!canEdit}
@@ -432,20 +439,6 @@ export function DashboardPage() {
                         onChanged={refreshNominations}
                         readOnly={!canEdit}
                       />
-                    </td>
-                    <td>
-                      {position.reminders.length === 0 ? (
-                        <span className={styles.ruleMeet}>All rules meet</span>
-                      ) : (
-                        <ul className={styles.reminderList}>
-                          {position.reminders.map((reminder) => (
-                            <li key={reminder.code} className={styles[`${reminder.severity}Reminder`]}>
-                              <strong>{reminder.code}</strong>
-                              <span>{REMINDER_MESSAGES[reminder.code] || 'This position requires attention.'}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
                     </td>
                   </tr>
                 ))}

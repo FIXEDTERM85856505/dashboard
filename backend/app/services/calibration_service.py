@@ -74,10 +74,15 @@ TALENT_PROFILE_AUDIT_FIELDS = (
 )
 POSITION_PROFILE_AUDIT_FIELDS = (
     "position_name",
+    "position_level",
     "division",
     "function_name",
     "location",
     "span_of_control",
+    "version",
+)
+NOMINATION_NOTE_AUDIT_FIELDS = (
+    "nomination_note",
     "version",
 )
 
@@ -426,6 +431,22 @@ class CalibrationService:
         actor: str,
         request_id: str,
     ) -> CalibrationResult:
+        nominations_to_sync = (
+            list(
+                self.session.scalars(
+                    select(Nomination)
+                    .where(
+                        Nomination.position_id == position_id,
+                        Nomination.talent_id == talent_id,
+                        Nomination.is_deleted.is_(False),
+                    )
+                    .order_by(Nomination.id)
+                    .with_for_update()
+                ).all()
+            )
+            if "development_action" in payload.model_fields_set
+            else []
+        )
         result = self._get_result(position_id, talent_id, year, for_update=True)
         if result is None:
             if payload.version != 0:
@@ -455,6 +476,14 @@ class CalibrationService:
             action = "UPDATE"
         for field, value in payload.model_dump(exclude={"version"}).items():
             setattr(result, field, value)
+        if "development_action" in payload.model_fields_set:
+            self._sync_nomination_notes(
+                nominations_to_sync,
+                payload.development_action,
+                audit,
+                actor,
+                request_id,
+            )
         result.updated_by = actor
         self.session.flush()
         audit.record(
@@ -467,6 +496,32 @@ class CalibrationService:
             audit.snapshot(result, CALIBRATION_AUDIT_FIELDS),
         )
         return result
+
+    def _sync_nomination_notes(
+        self,
+        nominations: list[Nomination],
+        development_action: str | None,
+        audit: AuditService,
+        actor: str,
+        request_id: str,
+    ) -> None:
+        for nomination in nominations:
+            if nomination.nomination_note == development_action:
+                continue
+            before = audit.snapshot(nomination, NOMINATION_NOTE_AUDIT_FIELDS)
+            nomination.nomination_note = development_action
+            nomination.updated_by = actor
+            nomination.version += 1
+            self.session.flush()
+            audit.record(
+                "NOMINATION",
+                nomination.id,
+                "UPDATE",
+                actor,
+                request_id,
+                before,
+                audit.snapshot(nomination, NOMINATION_NOTE_AUDIT_FIELDS),
+            )
 
     def _get_incumbent_context(
         self,
@@ -605,7 +660,7 @@ class CalibrationService:
             ],
             assessment=self._assessment_read(assessment),
             checks=RuleService(self.session).talent_checks(talent, nominations, assessment),
-            meeting_result=self._draft_read(result, year),
+            meeting_result=self._draft_read(result, year, nominations),
         )
 
     @staticmethod
@@ -618,7 +673,22 @@ class CalibrationService:
     def _draft_read(
         result: CalibrationResult | None,
         year: int,
+        nominations: list[Nomination] | None = None,
     ) -> CalibrationDraftRead:
+        fallback = next(
+            (
+                item.nomination_note
+                for item in nominations or []
+                if item.nomination_note is not None
+            ),
+            None,
+        )
         if result is None:
-            return CalibrationDraftRead(calibration_year=year)
-        return CalibrationDraftRead.model_validate(result, from_attributes=True)
+            return CalibrationDraftRead(
+                calibration_year=year,
+                development_action=fallback,
+            )
+        draft = CalibrationDraftRead.model_validate(result, from_attributes=True)
+        if draft.development_action is None and fallback is not None:
+            return draft.model_copy(update={"development_action": fallback})
+        return draft

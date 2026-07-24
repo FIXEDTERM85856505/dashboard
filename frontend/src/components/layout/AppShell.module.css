@@ -86,6 +86,11 @@
   white-space: nowrap;
 }
 
+.brandTitle {
+  margin: 0;
+  font: inherit;
+}
+
 .brand img {
   display: block;
   width: 9.25rem;

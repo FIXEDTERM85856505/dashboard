@@ -16,6 +16,7 @@ export const positionPage: PositionPage = {
       id: 'position-1',
       position_code: 'AAA/POSITION-001',
       position_name: 'Alpha Engineering Lead',
+      position_level: 'L1',
       division: 'AAA',
       function_name: 'Engineering',
       location: 'CN',

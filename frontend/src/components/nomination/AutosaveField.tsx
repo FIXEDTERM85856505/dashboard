@@ -13,6 +13,7 @@ interface AutosaveFieldProps {
   onChanged: () => Promise<void>
   multiline?: boolean
   maxLength: number
+  calibrationYear?: number
 }
 
 export function AutosaveField({
@@ -24,6 +25,7 @@ export function AutosaveField({
   onChanged,
   multiline = false,
   maxLength,
+  calibrationYear,
 }: AutosaveFieldProps) {
   const [value, setValue] = useState(initialValue)
   const [status, setStatus] = useState<SaveStatus>('saved')
@@ -70,6 +72,7 @@ export function AutosaveField({
       const payload = {
         [field]: payloadValue,
         version: versionRef.current,
+        ...(field === "nomination_note" && calibrationYear ? { calibration_year: calibrationYear } : {}),
       } as UpdateNominationPayload
       const saved = await updateNomination(nominationId, payload)
       versionRef.current = saved.version
@@ -91,7 +94,7 @@ export function AutosaveField({
         void flushRef.current()
       }
     }
-  }, [field, nominationId, onChanged])
+  }, [calibrationYear, field, nominationId, onChanged])
   flushRef.current = flush
 
   useEffect(() => {

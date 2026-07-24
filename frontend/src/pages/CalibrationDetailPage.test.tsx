@@ -49,7 +49,7 @@ describe('校准详情', () => {
     installCalibrationFetch()
     renderDetail()
 
-    expect(await screen.findByRole('heading', { name: 'Talent Review' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Talent Card' })).toBeInTheDocument()
     expect(screen.getByText(/共享评估/)).toBeInTheDocument()
     expect(screen.getAllByText('MEET')).toHaveLength(2)
     expect(screen.getByLabelText('Competency & Leadership')).toHaveValue('现有领导力评估')
@@ -87,12 +87,12 @@ describe('校准详情', () => {
     installCalibrationFetch()
     renderDetail(undefined, true)
 
-    expect(await screen.findByRole('heading', { name: 'Talent Review' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Talent Card' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save Draft' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Submit' })).toBeDisabled()
     expect(screen.getByLabelText('Competency & Leadership')).toBeDisabled()
     expect(screen.getByLabelText('Cross-Division')).toBeDisabled()
-    expect(screen.getByLabelText('Ready-now for position')).toBeDisabled()
+    expect(screen.getByLabelText('Ready-Now for position')).toBeDisabled()
   })
 
   it('Talent Card 使用独立读取接口并以 INCUMBENT 语义只读展示', async () => {
@@ -107,14 +107,14 @@ describe('校准详情', () => {
     )
 
     expect(
-      await screen.findByRole('heading', { name: 'Talent Review' }),
+      await screen.findByRole('heading', { name: 'Talent Card' }),
     ).toBeInTheDocument()
     expect(screen.getByText('INCUMBENT')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save Draft' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Submit' })).not.toBeInTheDocument()
     expect(screen.queryByText('Saved')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Competency & Leadership')).toBeDisabled()
-    expect(screen.getByLabelText('Ready-now for position')).toBeDisabled()
+    expect(screen.getByLabelText('Ready-Now for position')).toBeDisabled()
     expect(String(fetchMock.mock.calls[0][0])).toContain('/talent-card?year=2027')
   })
 
@@ -124,8 +124,8 @@ describe('校准详情', () => {
     const assessment = await screen.findByLabelText('Competency & Leadership')
     fireEvent.change(assessment, { target: { value: '更新评估' } })
     fireEvent.blur(assessment)
-    const result = screen.getByLabelText('Ready-now for position')
-    fireEvent.change(result, { target: { value: '更新会议草稿' } })
+    const result = screen.getByLabelText('Development Action')
+    fireEvent.change(result, { target: { value: '更新发展行动' } })
     fireEvent.blur(result)
 
     await waitFor(() => {
@@ -135,7 +135,10 @@ describe('校准详情', () => {
     const assessmentCall = fetchMock.mock.calls.find(([input]) => String(input).includes('/assessment'))
     const draftCall = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT')
     expect(JSON.parse(String(assessmentCall?.[1]?.body))).toMatchObject({ version: 1 })
-    expect(JSON.parse(String(draftCall?.[1]?.body))).toMatchObject({ version: 0 })
+    expect(JSON.parse(String(draftCall?.[1]?.body))).toMatchObject({
+      version: 0,
+      development_action: '更新发展行动',
+    })
   })
 
   it('提交当前版本并在成功后切换为只读', async () => {
@@ -163,7 +166,7 @@ describe('校准详情', () => {
     expect(JSON.parse(String(submitCall?.[1]?.body))).toEqual({ version: 2 })
     expect(await screen.findByRole('button', { name: 'Submitted' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Save Draft' })).toBeDisabled()
-    expect(screen.getByLabelText('Ready-now for position')).toBeDisabled()
+    expect(screen.getByLabelText('Ready-Now for position')).toBeDisabled()
   })
 
   it('保存失败时保留输入并允许区域重试', async () => {
@@ -194,7 +197,7 @@ describe('校准详情', () => {
   it('未保存修改触发离页保护，非法年度聚焦错误摘要', async () => {
     installCalibrationFetch()
     renderDetail()
-    const field = await screen.findByLabelText('Development Action · position / capability / timeline / owner')
+    const field = await screen.findByLabelText('Development Action')
     fireEvent.change(field, { target: { value: '尚未保存' } })
     const event = new Event('beforeunload', { cancelable: true })
     window.dispatchEvent(event)

@@ -50,7 +50,7 @@ function renderDrawer(
         <MemoryRouter initialEntries={[initialPath]}>
           <Routes>
             <Route path="/" element={<p>Dashboard restored</p>} />
-            <Route path="/talent-review" element={<p>Talent Review restored</p>} />
+            <Route path="/talent-review" element={<p>Talent Card restored</p>} />
             <Route
               path={routePath}
               element={
@@ -81,12 +81,16 @@ describe('Talent Card drawer', () => {
 
     const name = await screen.findByLabelText('Name')
     fireEvent.change(name, { target: { value: '虚构修改人员' } })
+    fireEvent.change(screen.getByLabelText('Gender title'), { target: { value: 'female' } })
+    expect(name).toHaveValue('Mrs. 虚构修改人员')
+    expect(screen.getByRole('img', { name: /female gender selected/ })).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Position name'), { target: { value: '虚构修改岗位' } })
+    fireEvent.change(screen.getByLabelText('Position level'), { target: { value: 'L6' } })
     fireEvent.change(screen.getByLabelText('Position division'), { target: { value: 'VM' } })
     fireEvent.change(screen.getByLabelText('Position function'), { target: { value: 'LOG' } })
     fireEvent.change(screen.getByLabelText('Position location'), { target: { value: 'Suzhou' } })
     fireEvent.change(screen.getByLabelText('Competency & Leadership'), { target: { value: '虚构更新评估' } })
-    fireEvent.change(screen.getByLabelText('Ready-now for position'), { target: { value: 'Ready now' } })
+    fireEvent.change(screen.getByLabelText('Ready-Now for position'), { target: { value: 'Ready now' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
     await waitFor(() => {
@@ -97,10 +101,11 @@ describe('Talent Card drawer', () => {
     const saveCall = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT')
     const payload = JSON.parse(String(saveCall?.[1]?.body))
     expect(payload).toMatchObject({
-      talent: { version: 1, display_name: '虚构修改人员' },
+      talent: { version: 1, display_name: 'Mrs. 虚构修改人员' },
       position: {
         version: 1,
         position_name: '虚构修改岗位',
+        position_level: 'L6',
         division: 'VM',
         function_name: 'LOG',
         location: 'Suzhou',
@@ -153,8 +158,30 @@ describe('Talent Card drawer', () => {
     renderDrawer(true)
 
     expect(await screen.findByLabelText('Name')).toBeDisabled()
+    expect(screen.getByLabelText('Gender title')).toBeDisabled()
+    expect(screen.getByRole('heading', { name: 'Work history' })).toBeInTheDocument()
+    const checks = screen.getByRole('complementary', { name: 'Talent checks' })
+    expect(checks.querySelectorAll('dl > div')).toHaveLength(6)
+    expect(Array.from(checks.querySelectorAll('dt')).map((node) => node.textContent)).toEqual([
+      'Performance checklatest performance >= ++',
+      'Tenure checkcurrent position >2 yrs',
+      'Retirement checkRetirement yrs >5',
+      'TP Info',
+      'TP2 Career Element',
+      'Readiness Pool',
+    ])
+    expect(Array.from(checks.querySelectorAll('dd')).map((node) => node.textContent)).toEqual([
+      'Meet',
+      'Meet',
+      'Not available',
+      'TP2',
+      'Not available',
+      'Ready-now',
+    ])
+    expect(screen.getByRole('img', { name: /Profile avatar placeholder/ })).toBeInTheDocument()
+    expect(screen.queryByText('Mobility Check')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Competency & Leadership')).toBeDisabled()
-    expect(screen.getByLabelText('Ready-now for position')).toBeDisabled()
+    expect(screen.getByLabelText('Ready-Now for position')).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
     expect(screen.getByText('Your current role has read-only access.')).toBeInTheDocument()
   })
@@ -163,14 +190,13 @@ describe('Talent Card drawer', () => {
     installTalentCardFetch()
     renderDrawer(false, 'page')
 
-    expect(await screen.findByRole('main')).toBeInTheDocument()
-    expect(screen.getByText('Talent Review')).toBeInTheDocument()
+    expect(await screen.findByText('Talent Card')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.getByRole('main').querySelector('[data-layout="page"]')).not.toBeNull()
+    expect(document.querySelector('[data-layout="page"]')).not.toBeNull()
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Back to people' })[0])
 
-    expect(await screen.findByText('Talent Review restored')).toBeInTheDocument()
+    expect(await screen.findByText('Talent Card restored')).toBeInTheDocument()
   })
 
   it('关闭按钮可从直达链接返回 Dashboard', async () => {
@@ -178,7 +204,7 @@ describe('Talent Card drawer', () => {
     renderDrawer()
 
     await screen.findByLabelText('Name')
-    fireEvent.click(screen.getByRole('button', { name: 'Close Talent Review' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close Talent Card' }))
 
     expect(await screen.findByText('Dashboard restored')).toBeInTheDocument()
   })

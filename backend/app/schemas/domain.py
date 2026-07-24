@@ -27,6 +27,7 @@ class PositionRead(DomainSchema):
     id: UUID
     position_code: str
     position_name: str | None
+    position_level: str | None
     division: str
     function_name: str | None
     location: str | None

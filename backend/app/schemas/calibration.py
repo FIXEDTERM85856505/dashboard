@@ -12,6 +12,7 @@ class CalibrationPosition(BaseModel):
     id: UUID
     position_code: str
     position_name: str | None
+    position_level: str | None
     division: str
     function_name: str | None
     location: str | None
@@ -79,6 +80,7 @@ class TalentCardTalentData(BaseModel):
 class TalentCardPositionData(BaseModel):
     version: int = Field(ge=1)
     position_name: str | None = Field(default=None, max_length=200)
+    position_level: str | None = Field(default=None, max_length=40)
     division: str | None = Field(default=None, max_length=50)
     function_name: str | None = Field(default=None, max_length=80)
     location: str | None = Field(default=None, max_length=80)
@@ -86,7 +88,13 @@ class TalentCardPositionData(BaseModel):
 
     @model_validator(mode="after")
     def normalize_text(self) -> Self:
-        for field in ("position_name", "division", "function_name", "location"):
+        for field in (
+            "position_name",
+            "position_level",
+            "division",
+            "function_name",
+            "location",
+        ):
             value = getattr(self, field)
             if value is not None:
                 setattr(self, field, value.strip() or None)

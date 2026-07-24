@@ -290,6 +290,7 @@ def test_position_incumbent_export_is_safe_audited_and_reimportable(
         position = Position(
             position_code="EXPORT/POSITION-001",
             position_name="虚构导出岗位",
+            position_level="L3",
             division="EXPORT",
             function_name="Engineering",
             location="Test Location",
@@ -335,6 +336,7 @@ def test_position_incumbent_export_is_safe_audited_and_reimportable(
         for column in range(1, detail.max_column + 1)
     }
     assert overview_values["position_code"] == "EXPORT/POSITION-001"
+    assert overview_values["position_level"] == "L3"
     assert overview_values["vacancy_triggers"] == "'=FORMULA()"
     assert detail_values["talent_employee_ref"] == "EXPORT-INCUMBENT-001"
     assert detail_values["talent_function"] == "Engineering"

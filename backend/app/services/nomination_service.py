@@ -12,6 +12,7 @@ from app.core.domain_errors import (
     translate_integrity_error,
 )
 from app.models.enums import NominationSource
+from app.models.calibration_result import CalibrationResult
 from app.models.nomination import Nomination
 from app.models.position import Position
 from app.models.talent import Talent
@@ -37,6 +38,15 @@ NOMINATION_AUDIT_FIELDS = (
     "status",
     "version",
     "is_deleted",
+)
+
+CALIBRATION_RESULT_AUDIT_FIELDS = (
+    "position_id",
+    "talent_id",
+    "calibration_year",
+    "development_action",
+    "meeting_status",
+    "version",
 )
 
 
@@ -148,11 +158,23 @@ class NominationService:
         audit = AuditService(self.session)
         audit.ensure_version(nomination, payload.version)
         before = audit.snapshot(nomination, NOMINATION_AUDIT_FIELDS)
-        changes = payload.model_dump(exclude_unset=True, exclude={"version"})
+        changes = payload.model_dump(
+            exclude_unset=True,
+            exclude={"version", "calibration_year"},
+        )
         if "manual_input" in changes and nomination.source_type != NominationSource.MANUAL:
             raise DomainInvalid(
                 "NOMINATION_MANUAL_INPUT_FORBIDDEN",
                 "下拉提名不能修改手工内容。",
+            )
+        if "nomination_note" in changes and payload.calibration_year is not None:
+            self._sync_development_action(
+                nomination,
+                payload.calibration_year,
+                changes["nomination_note"],
+                audit,
+                actor,
+                request_id,
             )
         for field, value in changes.items():
             setattr(nomination, field, value)
@@ -261,6 +283,60 @@ class NominationService:
         )
         self._commit()
         return self._to_read(nomination)
+
+    def _sync_development_action(
+        self,
+        nomination: Nomination,
+        calibration_year: int,
+        development_action: str | None,
+        audit: AuditService,
+        actor: str,
+        request_id: str,
+    ) -> None:
+        if nomination.talent_id is None:
+            return
+
+        result = self.session.scalar(
+            select(CalibrationResult)
+            .where(
+                CalibrationResult.position_id == nomination.position_id,
+                CalibrationResult.talent_id == nomination.talent_id,
+                CalibrationResult.calibration_year == calibration_year,
+            )
+            .with_for_update()
+        )
+        if result is None:
+            result = CalibrationResult(
+                position_id=nomination.position_id,
+                talent_id=nomination.talent_id,
+                calibration_year=calibration_year,
+                version=1,
+            )
+            self.session.add(result)
+            before: dict[str, object] = {}
+            action = "CREATE"
+        else:
+            if result.meeting_status == "SUBMITTED":
+                raise DomainConflict(
+                    "CALIBRATION_SUBMITTED_READ_ONLY",
+                    "校准结果已提交，重开前不能修改。",
+                )
+            before = audit.snapshot(result, CALIBRATION_RESULT_AUDIT_FIELDS)
+            result.version += 1
+            action = "UPDATE"
+
+        result.development_action = development_action
+        result.updated_by = actor
+        self.session.flush()
+        audit.record(
+            "CALIBRATION_RESULT",
+            result.id,
+            action,
+            actor,
+            request_id,
+            before,
+            audit.snapshot(result, CALIBRATION_RESULT_AUDIT_FIELDS),
+        )
 
     def _get_active_position(self, position_id: UUID) -> Position:
         position = self.session.get(Position, position_id)

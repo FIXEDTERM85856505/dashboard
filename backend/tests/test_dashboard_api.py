@@ -40,6 +40,7 @@ def seed_dashboard(session_factory: sessionmaker[Session]) -> dict[str, str]:
             Position(
                 position_code="AAA/POSITION-001",
                 position_name="Alpha Engineering Lead",
+                position_level="L1",
                 division="AAA",
                 function_name="Engineering",
                 location="CN",
@@ -51,6 +52,7 @@ def seed_dashboard(session_factory: sessionmaker[Session]) -> dict[str, str]:
             Position(
                 position_code="BBB/POSITION-002",
                 position_name="Beta Sales Lead",
+                position_level="L2",
                 division="BBB",
                 function_name="Sales",
                 location="DE",
@@ -119,6 +121,7 @@ def test_position_list_is_stable_paginated_and_minimized(
     assert payload["total"] == 2
     assert payload["total_pages"] == 2
     assert payload["items"][0]["position_code"] == "AAA/POSITION-001"
+    assert payload["items"][0]["position_level"] == "L1"
     assert payload["items"][0]["incumbent_talent_id"] == context["incumbent_id"]
     assert payload["items"][0]["incumbent_name"] == "示例现任甲"
     assert payload["items"][0]["nominations"]["ready_now"][0]["display_name"] == "示例人才乙"
@@ -136,6 +139,7 @@ def test_combined_filters_and_incumbent_keyword_use_same_position_scope(
             "/api/v1/positions",
             params={
                 "q": "示例现任甲",
+                "position_level": "l1",
                 "division": "aaa",
                 "function_name": "engineering",
                 "location": "cn",
@@ -148,6 +152,29 @@ def test_combined_filters_and_incumbent_keyword_use_same_position_scope(
     assert payload["total"] == 1
     assert payload["items"][0]["position_code"] == "AAA/POSITION-001"
 
+
+def test_readiness_filter_returns_positions_with_saved_horizon_nominations(
+    session_factory: sessionmaker[Session],
+) -> None:
+    seed_dashboard(session_factory)
+
+    with TestClient(app) as client:
+        medium_term = client.get(
+            "/api/v1/positions",
+            params={"readiness": "READY_2_3_YEARS"},
+        )
+        long_term = client.get(
+            "/api/v1/positions",
+            params={"readiness": "READY_3_PLUS_YEARS"},
+        )
+
+    assert medium_term.status_code == long_term.status_code == 200
+    assert [item["position_code"] for item in medium_term.json()["items"]] == [
+        "AAA/POSITION-001"
+    ]
+    assert [item["position_code"] for item in long_term.json()["items"]] == [
+        "BBB/POSITION-002"
+    ]
 
 def test_summary_matches_filtered_position_set(
     session_factory: sessionmaker[Session],

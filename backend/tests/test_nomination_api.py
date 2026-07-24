@@ -185,6 +185,41 @@ def test_manual_nomination_update_move_note_and_delete(
         assert nomination.is_deleted is True
 
 
+def test_dropdown_nomination_note_syncs_to_development_action(
+    session_factory: sessionmaker[Session],
+) -> None:
+    context = seed_nomination_context(session_factory)
+
+    with TestClient(app) as client:
+        created = client.post(
+            f"/api/v1/positions/{context['position_id']}/nominations",
+            json={
+                "readiness": "READY_2_3_YEARS",
+                "source_type": "DROPDOWN",
+                "talent_id": context["first_talent_id"],
+            },
+        )
+        updated = client.patch(
+            f"/api/v1/nominations/{created.json()['id']}",
+            json={
+                "version": created.json()["version"],
+                "nomination_note": "  Fictional development action  ",
+                "calibration_year": 2027,
+            },
+        )
+        detail = client.get(
+            f"/api/v1/positions/{context['position_id']}/talents/{context['first_talent_id']}/calibration",
+            params={"year": 2027},
+        )
+
+    assert created.status_code == 201
+    assert updated.status_code == detail.status_code == 200
+    assert updated.json()["nomination_note"] == "Fictional development action"
+    assert detail.json()["meeting_result"]["development_action"] == (
+        "Fictional development action"
+    )
+
+
 def test_nomination_failures_do_not_leave_partial_data(
     session_factory: sessionmaker[Session],
 ) -> None:

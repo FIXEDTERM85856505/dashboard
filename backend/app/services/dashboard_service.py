@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from math import ceil
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.domain_errors import DomainNotFound
@@ -23,10 +23,12 @@ from app.services.rule_service import RuleService
 @dataclass(frozen=True)
 class DashboardFilters:
     q: str | None = None
+    position_level: str | None = None
     division: str | None = None
     function_name: str | None = None
     location: str | None = None
     vacancy_risk: bool | None = None
+    readiness: ReadinessLevel | None = None
 
 
 class DashboardService:
@@ -129,6 +131,10 @@ class DashboardService:
                     ),
                 )
             )
+        if position_level := self._clean(filters.position_level):
+            clauses.append(
+                func.lower(Position.position_level) == position_level.lower()
+            )
         if division := self._clean(filters.division):
             clauses.append(func.lower(Position.division) == division.lower())
         if function_name := self._clean(filters.function_name):
@@ -137,6 +143,15 @@ class DashboardService:
             clauses.append(func.lower(Position.location) == location.lower())
         if filters.vacancy_risk is not None:
             clauses.append(Position.vacancy_risk.is_(filters.vacancy_risk))
+        if filters.readiness is not None:
+            clauses.append(
+                Position.nominations.any(
+                    and_(
+                        Nomination.is_deleted.is_(False),
+                        Nomination.readiness == filters.readiness,
+                    )
+                )
+            )
 
         return clauses
 
@@ -191,6 +206,7 @@ class DashboardService:
             id=position.id,
             position_code=position.position_code,
             position_name=position.position_name,
+            position_level=position.position_level,
             division=position.division,
             function_name=position.function_name,
             location=position.location,

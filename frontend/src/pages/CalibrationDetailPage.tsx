@@ -190,7 +190,7 @@ export function CalibrationDetailPage({
     checked: boolean,
   ) => {
     const action = checked ? '勾选' : '取消勾选'
-    if (!window.confirm(`确认${action}“${label}”吗？该人员评估为共享信息；确认后会自动保存，并影响其在其他岗位中的 Talent Review。`)) {
+    if (!window.confirm(`确认${action}“${label}”吗？该人员评估为共享信息；确认后会自动保存，并影响其在其他岗位中的 Talent Card。`)) {
       return
     }
     assessment.setValue((current) => ({ ...current, [field]: checked }))
@@ -200,7 +200,7 @@ export function CalibrationDetailPage({
     <div className={styles.workspace}>
       <header className={styles.header}>
         <div>
-          <h1>Talent Review</h1>
+          <h1>Talent Card</h1>
           <span>
             {talent.display_name} · {isTalentCard ? 'Incumbent for' : 'Ready for'} {position.position_code} · {position.position_name || '未命名岗位'} · {year}
           </span>
@@ -267,7 +267,6 @@ export function CalibrationDetailPage({
           {([
             ['competency_leadership', 'Competency & Leadership'],
             ['potential_willingness', 'Potential & Willingness'],
-            ['mobility_check', 'Mobility Check'],
             ['movement_notes', 'Movement Notes'],
           ] as const).map(([field, label]) => (
             <label key={field}><span>{label}</span><textarea disabled={!canWrite} rows={3} maxLength={5000} value={assessment.value[field] || ''} onChange={(event) => updateAssessmentText(field, event.target.value)} /></label>
@@ -317,10 +316,10 @@ export function CalibrationDetailPage({
         </div>
         <div className={styles.resultGrid}>
           {([
-            ['ready_now_result', 'Ready-now for position'],
+            ['ready_now_result', 'Ready-Now for position'],
             ['ready_2_3_result', '2–3 years ready for position'],
             ['ready_3_5_result', '3–5 years ready for position'],
-            ['development_action', 'Development Action · position / capability / timeline / owner'],
+            ['development_action', 'Development Action'],
           ] as const).map(([field, label]) => (
             <label key={field}><span>{label}</span><textarea disabled={!canWrite || result.meeting_status === 'SUBMITTED'} rows={4} maxLength={5000} value={draft.value[field] || ''} onChange={(event) => updateDraftText(field, event.target.value)} /></label>
           ))}

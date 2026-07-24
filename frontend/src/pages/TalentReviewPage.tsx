@@ -9,12 +9,16 @@ import {
 import styles from './TalentReviewPage.module.css'
 
 const PAGE_SIZE = 100
+const TALENT_CARD_SELECTION_KEY = 'spl-dashboard.talent-card-selection'
+const TALENT_CARD_PAGE_KEY = 'spl-dashboard.talent-card-page'
 const EMPTY_FILTERS: DashboardFilters = {
   q: '',
+  positionLevel: '',
   division: '',
   functionName: '',
   location: '',
   vacancyRisk: '',
+  readiness: '',
 }
 
 type TalentCardSummary = PositionListItem & {
@@ -26,14 +30,22 @@ function hasIncumbent(position: PositionListItem): position is TalentCardSummary
   return Boolean(position.incumbent_name && position.incumbent_talent_id)
 }
 
+function storedValue(key: string, fallback = '') {
+  try {
+    return window.sessionStorage.getItem(key) || fallback
+  } catch {
+    return fallback
+  }
+}
+
 function optionKey(position: TalentCardSummary) {
   return `${position.id}:${position.incumbent_talent_id}`
 }
 
 export function TalentReviewPage() {
   const navigate = useNavigate()
-  const [page, setPage] = useState(1)
-  const [selectedKey, setSelectedKey] = useState('')
+  const [page, setPage] = useState(() => Number(storedValue(TALENT_CARD_PAGE_KEY, '1')) || 1)
+  const [selectedKey, setSelectedKey] = useState(() => storedValue(TALENT_CARD_SELECTION_KEY))
   const [searchText, setSearchText] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
@@ -75,6 +87,12 @@ export function TalentReviewPage() {
   const listboxId = 'talent-review-options'
 
   useEffect(() => {
+    if (selected) {
+      setSearchText([selected.incumbent_name, selected.position_code, selected.position_name || 'Unnamed position'].join(' · '))
+    }
+  }, [selected])
+
+  useEffect(() => {
     setActiveIndex(0)
   }, [searchText, visibleOptions.length])
 
@@ -83,7 +101,9 @@ export function TalentReviewPage() {
   }
 
   function selectTalent(position: TalentCardSummary) {
-    setSelectedKey(optionKey(position))
+    const key = optionKey(position)
+    window.sessionStorage.setItem(TALENT_CARD_SELECTION_KEY, key)
+    setSelectedKey(key)
     setSearchText(formatOption(position))
     setMenuOpen(false)
   }
@@ -98,6 +118,8 @@ export function TalentReviewPage() {
   }
 
   function changePage(nextPage: number) {
+    window.sessionStorage.setItem(TALENT_CARD_PAGE_KEY, String(nextPage))
+    window.sessionStorage.removeItem(TALENT_CARD_SELECTION_KEY)
     setSelectedKey('')
     setSearchText('')
     setMenuOpen(false)
@@ -109,8 +131,8 @@ export function TalentReviewPage() {
       <header className={styles.pageHeader}>
         <div>
           <p className={styles.context}>Succession planning</p>
-          <h1>Talent Review</h1>
-          <p>Select an incumbent within your authorized scope to open the full Talent Review.</p>
+          <h1>Talent Card</h1>
+          <p>Select an incumbent within your authorized scope to open the full Talent Card.</p>
         </div>
         <span className={styles.count}>{reviewQuery.data?.total ?? 0} positions in scope</span>
       </header>
@@ -133,7 +155,7 @@ export function TalentReviewPage() {
             </div>
             <div className={styles.selectorControls}>
               <label>
-                <span>Talent Review</span>
+                <span>Talent Card</span>
                 <div
                   className={styles.combobox}
                   onBlur={(event) => {
@@ -158,6 +180,7 @@ export function TalentReviewPage() {
                     autoComplete="off"
                     placeholder="Select an incumbent…"
                     onChange={(event) => {
+                      window.sessionStorage.removeItem(TALENT_CARD_SELECTION_KEY)
                       setSelectedKey('')
                       setSearchText(event.target.value)
                       setMenuOpen(true)
@@ -217,7 +240,7 @@ export function TalentReviewPage() {
                 </div>
               </label>
               <button type="button" disabled={!selected} onClick={openSelectedTalentCard}>
-                View Talent Review
+                View Talent Card
               </button>
             </div>
             {selected && (

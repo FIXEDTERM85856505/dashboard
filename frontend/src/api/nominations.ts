@@ -39,6 +39,7 @@ export interface UpdateNominationPayload {
   manual_input?: string
   nomination_note?: string | null
   sort_order?: number
+  calibration_year?: number
 }
 
 const jsonHeaders = { 'Content-Type': 'application/json' }

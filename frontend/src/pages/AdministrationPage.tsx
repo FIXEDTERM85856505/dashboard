@@ -26,7 +26,7 @@ import styles from './AdministrationPage.module.css'
 const PAGE_SIZE = 20
 
 const READINESS_LABELS = {
-  READY_NOW: 'Ready-now',
+  READY_NOW: 'Ready-Now',
   READY_2_3_YEARS: '2–3 years',
   READY_3_PLUS_YEARS: '3 years+',
 } as const
@@ -331,7 +331,7 @@ export function AdministrationPage() {
         <div className={styles.peopleHeading}>
           <div>
             <h2 id="people-management-heading">People management</h2>
-            <p>People master data is version-controlled; assessments and annual meeting results remain managed in Talent Review.</p>
+            <p>People master data is version-controlled; assessments and annual meeting results remain managed in Talent Card.</p>
           </div>
           <button type="button" onClick={startCreate}>Add person</button>
         </div>
@@ -362,7 +362,7 @@ export function AdministrationPage() {
             <div className={styles.formHeader}>
               <div>
                 <h3>{editingTalent ? 'Edit person' : 'Add person'}</h3>
-                <p>{editingTalent ? 'The internal reference remains stable after creation and cannot be changed.' : 'The internal reference is used for import matching and is not exposed in Talent Review URLs.'}</p>
+                <p>{editingTalent ? 'The internal reference remains stable after creation and cannot be changed.' : 'The internal reference is used for import matching and is not exposed in Talent Card URLs.'}</p>
               </div>
               <button type="button" onClick={cancelEdit}>Cancel</button>
             </div>

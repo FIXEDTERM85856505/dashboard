@@ -68,7 +68,7 @@ afterEach(() => {
 })
 
 describe('提名编辑器', () => {
-  it('首次点击展开候选人，选择后经 Save 二次确认才创建提名', async () => {
+  it('首次点击展开候选人，选择后直接创建提名', async () => {
     const fetchMock = vi.fn((input: RequestInfo | URL) => {
       const url = String(input)
       if (url.includes('/talents/search')) {
@@ -89,10 +89,6 @@ describe('提名编辑器', () => {
       }, 201)
     })
     vi.stubGlobal('fetch', fetchMock)
-    const confirmMock = vi
-      .spyOn(window, 'confirm')
-      .mockReturnValueOnce(false)
-      .mockReturnValueOnce(true)
     const onChanged = renderEditor()
 
     const combobox = screen.getByRole('combobox', { name: 'Search and nominate talent' })
@@ -103,16 +99,6 @@ describe('提名编辑器', () => {
     expect(option).toHaveAttribute('aria-selected', 'true')
 
     fireEvent.keyDown(combobox, { key: 'Enter' })
-    expect(screen.getByText(/Selected:/)).toBeInTheDocument()
-    expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/nominations'))).toBe(false)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(confirmMock).toHaveBeenCalledWith(
-      'Save “示例人才甲” as Ready-now talent?',
-    )
-    expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/nominations'))).toBe(false)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => {
       expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/nominations'))).toBe(true)
       expect(onChanged).toHaveBeenCalled()
@@ -189,6 +175,15 @@ describe('提名编辑器', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
     expect((await screen.findAllByText('Saved')).length).toBeGreaterThan(0)
+  })
+
+  it('不显示候选人备注输入框', () => {
+    renderEditor([dropdownNomination])
+
+    expect(
+      screen.queryByRole('textbox', { name: 'Nomination note for 示例人才甲' }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument()
   })
 
   it('支持成熟度调整、删除确认与详情链接', async () => {

@@ -411,6 +411,69 @@ def test_draft_put_is_idempotent_and_isolated_by_position(
     assert count == 2
 
 
+def test_development_action_syncs_back_to_dashboard_nomination_note(
+    session_factory: sessionmaker[Session],
+) -> None:
+    context = seed_calibration_context(session_factory)
+    position_id = context["first_position_id"]
+    talent_id = context["talent_id"]
+    save_url = (
+        f"/api/v1/positions/{position_id}/talents/{talent_id}/calibration/2027"
+    )
+
+    with session_factory() as session:
+        nomination = session.scalar(
+            select(Nomination).where(
+                Nomination.position_id == position_id,
+                Nomination.talent_id == talent_id,
+            )
+        )
+        assert nomination is not None
+        nomination.nomination_note = "Legacy fictional development action"
+        session.commit()
+
+    with TestClient(app) as client:
+        legacy_detail = client.get(detail_url(position_id, talent_id))
+        saved = client.put(
+            save_url,
+            json={
+                "version": 0,
+                "development_action": "  Fictional shared development action  ",
+            },
+        )
+        detail = client.get(detail_url(position_id, talent_id))
+        dashboard = client.get(f"/api/v1/positions/{position_id}")
+        cleared = client.put(
+            save_url,
+            json={
+                "version": saved.json()["version"],
+                "development_action": "   ",
+            },
+        )
+        refreshed_dashboard = client.get(f"/api/v1/positions/{position_id}")
+
+    assert legacy_detail.status_code == 200
+    assert legacy_detail.json()["meeting_result"]["development_action"] == (
+        "Legacy fictional development action"
+    )
+    assert saved.status_code == detail.status_code == dashboard.status_code == 200
+    assert saved.json()["development_action"] == "Fictional shared development action"
+    assert detail.json()["meeting_result"]["development_action"] == (
+        "Fictional shared development action"
+    )
+    assert dashboard.json()["nominations"]["ready_now"][0]["nomination_note"] == (
+        "Fictional shared development action"
+    )
+    assert cleared.status_code == 200
+    assert cleared.json()["development_action"] is None
+    assert (
+        refreshed_dashboard.json()["nominations"]["ready_now"][0][
+            "nomination_note"
+        ]
+        is None
+    )
+
+
 def test_draft_rejects_unrelated_talent_without_partial_write(
     session_factory: sessionmaker[Session],
 ) -> None:
