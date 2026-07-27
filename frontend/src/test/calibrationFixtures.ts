@@ -38,7 +38,13 @@ export const calibrationDetail: CalibrationDetail = {
   meeting_result: {
     id: null, calibration_year: 2027, meeting_status: 'DRAFT', version: 0,
     ready_now_result: null, ready_2_3_result: null, ready_3_5_result: null,
-    development_action: null, updated_by: null, updated_at: null,
+    development_action: null,
+    readiness_tracking: [
+      { readiness: 'READY_NOW', next_step_development: null, cross_gb: null, cross_function: null, position_mapping_id: null, movement_year: null, follow_up_action: null, responsible: null, tracking_time: null },
+      { readiness: 'READY_2_3_YEARS', next_step_development: null, cross_gb: null, cross_function: null, position_mapping_id: null, movement_year: null, follow_up_action: null, responsible: null, tracking_time: null },
+      { readiness: 'READY_3_PLUS_YEARS', next_step_development: null, cross_gb: null, cross_function: null, position_mapping_id: null, movement_year: null, follow_up_action: null, responsible: null, tracking_time: null },
+    ],
+    updated_by: null, updated_at: null,
   },
 }
 

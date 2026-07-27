@@ -160,6 +160,7 @@ def save_calibration_draft(
         payload,
         current_user.actor,
         request_id,
+        None if current_user.all_positions else current_user.position_ids,
     )
 
 

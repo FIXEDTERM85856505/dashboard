@@ -11,6 +11,8 @@ from app.core.domain_errors import (
     translate_integrity_error,
 )
 from app.models.calibration_result import CalibrationResult
+from app.models.calibration_readiness_tracking import CalibrationReadinessTracking
+from app.models.enums import ReadinessLevel
 from app.models.nomination import Nomination
 from app.models.position import Position
 from app.models.talent import Talent
@@ -23,6 +25,7 @@ from app.schemas.calibration import (
     CalibrationDraftRead,
     CalibrationLifecycleRequest,
     CalibrationNomination,
+    CalibrationReadinessTrackingData,
     CalibrationPosition,
     CalibrationTalent,
     TalentCardNomination,
@@ -85,6 +88,17 @@ POSITION_PROFILE_AUDIT_FIELDS = (
 NOMINATION_NOTE_AUDIT_FIELDS = (
     "nomination_note",
     "version",
+)
+TRACKING_AUDIT_FIELDS = (
+    "readiness",
+    "next_step_development",
+    "cross_gb",
+    "cross_function",
+    "position_mapping_id",
+    "movement_year",
+    "follow_up_action",
+    "responsible",
+    "tracking_time",
 )
 
 
@@ -173,6 +187,7 @@ class CalibrationService:
                     audit,
                     actor,
                     request_id,
+                    authorized_position_ids,
                 )
             self._commit()
         except Exception:
@@ -213,6 +228,7 @@ class CalibrationService:
         payload: CalibrationDraftData,
         actor: str,
         request_id: str,
+        authorized_position_ids: frozenset[UUID] | None = None,
     ) -> CalibrationDraftRead:
         self._get_context(position_id, talent_id, for_update=True)
         result = self._save_draft_in_transaction(
@@ -223,6 +239,7 @@ class CalibrationService:
             AuditService(self.session),
             actor,
             request_id,
+            authorized_position_ids,
         )
         self._commit()
         return self._draft_read(result, year)
@@ -454,6 +471,7 @@ class CalibrationService:
         audit: AuditService,
         actor: str,
         request_id: str,
+        authorized_position_ids: frozenset[UUID] | None = None,
     ) -> CalibrationResult:
         nominations_to_sync = (
             list(
@@ -498,7 +516,7 @@ class CalibrationService:
             before = audit.snapshot(result, CALIBRATION_AUDIT_FIELDS)
             result.version += 1
             action = "UPDATE"
-        for field, value in payload.model_dump(exclude={"version"}).items():
+        for field, value in payload.model_dump(exclude={"version", "readiness_tracking"}).items():
             setattr(result, field, value)
         if "development_action" in payload.model_fields_set:
             self._sync_nomination_notes(
@@ -510,6 +528,15 @@ class CalibrationService:
             )
         result.updated_by = actor
         self.session.flush()
+        if payload.readiness_tracking is not None:
+            self._save_readiness_tracking(
+                result,
+                payload.readiness_tracking,
+                audit,
+                actor,
+                request_id,
+                authorized_position_ids,
+            )
         audit.record(
             "CALIBRATION_RESULT",
             result.id,
@@ -520,6 +547,82 @@ class CalibrationService:
             audit.snapshot(result, CALIBRATION_AUDIT_FIELDS),
         )
         return result
+
+    def _save_readiness_tracking(
+        self,
+        result: CalibrationResult,
+        rows: list[CalibrationReadinessTrackingData],
+        audit: AuditService,
+        actor: str,
+        request_id: str,
+        authorized_position_ids: frozenset[UUID] | None,
+    ) -> None:
+        mapping_ids = frozenset(
+            row.position_mapping_id
+            for row in rows
+            if row.position_mapping_id is not None
+        )
+        if authorized_position_ids is not None and not mapping_ids.issubset(
+            authorized_position_ids
+        ):
+            raise DomainForbidden(
+                "POSITION_ACCESS_DENIED",
+                "当前用户没有 Position Mapping 岗位权限。",
+            )
+        if mapping_ids:
+            active_mapping_ids = frozenset(
+                self.session.scalars(
+                    select(Position.id).where(
+                        Position.id.in_(mapping_ids),
+                        Position.is_active.is_(True),
+                    )
+                ).all()
+            )
+            if active_mapping_ids != mapping_ids:
+                raise DomainNotFound(
+                    "POSITION_MAPPING_NOT_FOUND",
+                    "Position Mapping 岗位不存在或已停用。",
+                )
+
+        existing_rows = list(
+            self.session.scalars(
+                select(CalibrationReadinessTracking)
+                .where(
+                    CalibrationReadinessTracking.calibration_result_id == result.id
+                )
+                .with_for_update()
+            ).all()
+        )
+        by_readiness = {row.readiness: row for row in existing_rows}
+        for row_payload in rows:
+            row = by_readiness.get(row_payload.readiness)
+            if row is None:
+                row = CalibrationReadinessTracking(
+                    calibration_result_id=result.id,
+                    readiness=row_payload.readiness,
+                )
+                self.session.add(row)
+                before: dict[str, object] = {}
+                action = "CREATE"
+            else:
+                before = audit.snapshot(row, TRACKING_AUDIT_FIELDS)
+                action = "UPDATE"
+            for field, value in row_payload.model_dump(
+                exclude={"readiness"}
+            ).items():
+                setattr(row, field, value)
+            row.updated_by = actor
+            self.session.flush()
+            audit.record(
+                "CALIBRATION_READINESS_TRACKING",
+                row.id,
+                action,
+                actor,
+                request_id,
+                before,
+                audit.snapshot(row, TRACKING_AUDIT_FIELDS),
+            )
+        self.session.expire(result, ["readiness_tracking"])
 
     def _sync_nomination_notes(
         self,
@@ -757,6 +860,23 @@ class CalibrationService:
                 development_action=fallback,
             )
         draft = CalibrationDraftRead.model_validate(result, from_attributes=True)
+        tracking_by_readiness = {
+            row.readiness: CalibrationReadinessTrackingData.model_validate(
+                row, from_attributes=True
+            )
+            for row in result.readiness_tracking
+        }
+        draft = draft.model_copy(
+            update={
+                "readiness_tracking": [
+                    tracking_by_readiness.get(
+                        readiness,
+                        CalibrationReadinessTrackingData(readiness=readiness),
+                    )
+                    for readiness in ReadinessLevel
+                ]
+            }
+        )
         if draft.development_action is None and fallback is not None:
             return draft.model_copy(update={"development_action": fallback})
         return draft

@@ -10,6 +10,16 @@ function installTalentCardFetch() {
   const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     void init
     const url = String(input)
+    if (url.includes('/positions?')) {
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          items: [calibrationDetail.position],
+          total: 1, page: 1, page_size: 100, total_pages: 1,
+        }),
+      })
+    }
     if (url.includes('/talent-card')) {
       return Promise.resolve({
         ok: true,
@@ -91,6 +101,19 @@ describe('Talent Card drawer', () => {
     fireEvent.change(screen.getByLabelText('Position location'), { target: { value: 'Suzhou' } })
     fireEvent.change(screen.getByLabelText('Competency & Leadership'), { target: { value: '虚构更新评估' } })
     fireEvent.change(screen.getByLabelText('Ready-Now for position meeting note'), { target: { value: 'Ready now' } })
+    expect(screen.getAllByRole('columnheader')).toHaveLength(10)
+    expect(screen.getByRole('rowheader', { name: 'Ready-Now' })).toBeInTheDocument()
+    expect(screen.getByRole('rowheader', { name: '2–3 yrs' })).toBeInTheDocument()
+    expect(screen.getByRole('rowheader', { name: '3–5 yrs' })).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Ready-Now next step development'), { target: { value: 'Prepare for target role' } })
+    fireEvent.change(screen.getByLabelText('Ready-Now Cross-GB'), { target: { value: 'true' } })
+    fireEvent.change(screen.getByLabelText('Ready-Now Cross-function'), { target: { value: 'false' } })
+    fireEvent.change(screen.getByLabelText('Ready-Now position mapping'), { target: { value: 'position-1' } })
+    fireEvent.change(screen.getByLabelText('Ready-Now year of movement'), { target: { value: '2028' } })
+    fireEvent.change(screen.getByLabelText('Ready-Now follow up action'), { target: { value: 'Quarterly review' } })
+    fireEvent.change(screen.getByLabelText('Ready-Now responsible'), { target: { value: 'Example owner' } })
+    fireEvent.change(screen.getByLabelText('Ready-Now tracking time'), { target: { value: '2028-Q1' } })
+    expect(screen.queryByText('DRAFT · 2027')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
     await waitFor(() => {
@@ -111,7 +134,23 @@ describe('Talent Card drawer', () => {
         location: 'Suzhou',
       },
       assessment: { version: 1, competency_leadership: '虚构更新评估' },
-      meeting_result: { version: 0, ready_now_result: 'Ready now' },
+      meeting_result: {
+        version: 0,
+        ready_now_result: 'Ready now',
+        readiness_tracking: expect.arrayContaining([
+          {
+            readiness: 'READY_NOW',
+            next_step_development: 'Prepare for target role',
+            cross_gb: true,
+            cross_function: false,
+            position_mapping_id: 'position-1',
+            movement_year: '2028',
+            follow_up_action: 'Quarterly review',
+            responsible: 'Example owner',
+            tracking_time: '2028-Q1',
+          },
+        ]),
+      },
     })
     expect(JSON.stringify(payload)).not.toContain('employee_ref')
     await waitFor(() => {

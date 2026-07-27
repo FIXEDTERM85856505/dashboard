@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   getDashboardSummary,
@@ -23,6 +23,43 @@ const EMPTY_FILTERS: DashboardFilters = {
   readiness: '',
 }
 
+const DASHBOARD_STATE_KEY = 'spl-dashboard-view-state'
+
+interface DashboardViewState {
+  filters: DashboardFilters
+  page: number
+  scrollLeft: number
+  scrollTop: number
+}
+
+function loadDashboardState(): DashboardViewState {
+  const fallback = { filters: EMPTY_FILTERS, page: 1, scrollLeft: 0, scrollTop: 0 }
+  try {
+    const raw = window.sessionStorage.getItem(DASHBOARD_STATE_KEY)
+    if (!raw) {
+      return fallback
+    }
+    const stored = JSON.parse(raw) as Partial<DashboardViewState>
+    const storedFilters = stored.filters as Partial<DashboardFilters> | undefined
+    return {
+      filters: {
+        q: typeof storedFilters?.q === 'string' ? storedFilters.q : '',
+        positionLevel: typeof storedFilters?.positionLevel === 'string' ? storedFilters.positionLevel : '',
+        division: typeof storedFilters?.division === 'string' ? storedFilters.division : '',
+        functionName: typeof storedFilters?.functionName === 'string' ? storedFilters.functionName : '',
+        location: typeof storedFilters?.location === 'string' ? storedFilters.location : '',
+        vacancyRisk: storedFilters?.vacancyRisk ?? '',
+        readiness: storedFilters?.readiness ?? '',
+      },
+      page: Number.isInteger(stored.page) && Number(stored.page) > 0 ? Number(stored.page) : 1,
+      scrollLeft: typeof stored.scrollLeft === 'number' ? stored.scrollLeft : 0,
+      scrollTop: typeof stored.scrollTop === 'number' ? stored.scrollTop : 0,
+    }
+  } catch {
+    return fallback
+  }
+}
+
 function uniqueFilterOptions(values: Array<string | null | undefined>) {
   return Array.from(
     new Set(values.filter((value): value is string => Boolean(value?.trim()))),
@@ -32,14 +69,32 @@ function uniqueFilterOptions(values: Array<string | null | undefined>) {
 export function DashboardPage() {
   const { canEdit } = useAuth()
   const queryClient = useQueryClient()
-  const [filters, setFilters] = useState<DashboardFilters>(EMPTY_FILTERS)
-  const [page, setPage] = useState(1)
+  const [initialState] = useState(loadDashboardState)
+  const [filters, setFilters] = useState<DashboardFilters>(initialState.filters)
+  const [page, setPage] = useState(initialState.page)
+  const tableViewportRef = useRef<HTMLDivElement>(null)
+  const tableScrollRef = useRef({ left: initialState.scrollLeft, top: initialState.scrollTop })
+  const restoredTableScrollRef = useRef(false)
+  const initialFilterEffectRef = useRef(true)
   const [incumbentMenuOpen, setIncumbentMenuOpen] = useState(false)
   const [incumbentActiveIndex, setIncumbentActiveIndex] = useState(0)
   const debouncedFilters = useDebouncedValue(filters, 350)
   useEffect(() => {
+    if (initialFilterEffectRef.current) {
+      initialFilterEffectRef.current = false
+      return
+    }
     setPage(1)
   }, [debouncedFilters])
+
+  useEffect(() => {
+    window.sessionStorage.setItem(DASHBOARD_STATE_KEY, JSON.stringify({
+      filters,
+      page,
+      scrollLeft: tableScrollRef.current.left,
+      scrollTop: tableScrollRef.current.top,
+    }))
+  }, [filters, page])
 
   const summaryQuery = useQuery({
     queryKey: ['dashboard-summary', debouncedFilters],
@@ -56,6 +111,15 @@ export function DashboardPage() {
   const isRefreshing = summaryQuery.isFetching || positionsQuery.isFetching
   const summary = summaryQuery.data
   const positions = positionsQuery.data
+
+  useEffect(() => {
+    if (!positions || restoredTableScrollRef.current || !tableViewportRef.current) {
+      return
+    }
+    tableViewportRef.current.scrollLeft = tableScrollRef.current.left
+    tableViewportRef.current.scrollTop = tableScrollRef.current.top
+    restoredTableScrollRef.current = true
+  }, [positions])
   const positionLevelOptions = useMemo(
     () => uniqueFilterOptions(positions?.items.map((position) => position.position_level) ?? []),
     [positions],
@@ -116,6 +180,19 @@ export function DashboardPage() {
     value: DashboardFilters[Key],
   ) {
     setFilters((current) => ({ ...current, [key]: value }))
+  }
+
+  function rememberTableScroll(event: React.UIEvent<HTMLDivElement>) {
+    tableScrollRef.current = {
+      left: event.currentTarget.scrollLeft,
+      top: event.currentTarget.scrollTop,
+    }
+    window.sessionStorage.setItem(DASHBOARD_STATE_KEY, JSON.stringify({
+      filters,
+      page,
+      scrollLeft: tableScrollRef.current.left,
+      scrollTop: tableScrollRef.current.top,
+    }))
   }
 
   function retry() {
@@ -361,7 +438,7 @@ export function DashboardPage() {
         )}
 
         {positions && positions.items.length > 0 && (
-          <div className={styles.tableViewport} tabIndex={0} aria-label="Position overview table">
+          <div ref={tableViewportRef} className={styles.tableViewport} tabIndex={0} aria-label="Position overview table" onScroll={rememberTableScroll}>
             <table>
               <caption>Positions and nominations across three readiness horizons</caption>
               <thead>

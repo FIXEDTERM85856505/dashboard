@@ -1151,3 +1151,131 @@
     border-right: 0;
   }
 }
+
+
+.trackingPanel {
+  margin-top: 0.75rem;
+  border: 1px solid #000;
+  background: #fff;
+}
+
+.trackingViewport {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.trackingTable {
+  width: 100%;
+  min-width: 98rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+  color: #000;
+  font-size: 0.76rem;
+}
+
+.trackingTable th,
+.trackingTable td {
+  padding: 0.45rem;
+  border-right: 1px solid #000;
+  border-bottom: 1px solid #000;
+  vertical-align: top;
+}
+
+.trackingTable tr > *:last-child {
+  border-right: 0;
+}
+
+.trackingTable tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.trackingTable thead th {
+  height: 3rem;
+  background: var(--talent-card-blue);
+  color: #000;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.trackingTable tbody th {
+  background: #f4f8fa;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-align: left;
+}
+
+.trackingTable th:nth-child(1) { width: 9rem; }
+.trackingTable th:nth-child(2) { width: 17rem; }
+.trackingTable th:nth-child(3) { width: 15rem; }
+.trackingTable th:nth-child(4),
+.trackingTable th:nth-child(5) { width: 7.5rem; }
+.trackingTable th:nth-child(6) { width: 15rem; }
+.trackingTable th:nth-child(7) { width: 11rem; }
+.trackingTable th:nth-child(8) { width: 15rem; }
+.trackingTable th:nth-child(9),
+.trackingTable th:nth-child(10) { width: 10rem; }
+
+.trackingTable select,
+.trackingTable input,
+.trackingTable textarea {
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid #93a4ad;
+  border-radius: 0;
+  background: #fff;
+  color: #000;
+  font: inherit;
+}
+
+.trackingTable textarea {
+  min-height: 4.75rem;
+  resize: vertical;
+}
+
+.trackingTable select:focus,
+.trackingTable input:focus,
+.trackingTable textarea:focus {
+  border-color: #007bc0;
+  outline: 2px solid rgb(0 123 192 / 20%);
+  outline-offset: 0;
+}
+
+.trackingTable :disabled {
+  color: #111;
+  opacity: 1;
+}
+
+.trackingSuccessor {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.trackingAssignment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.3rem;
+}
+
+.trackingRemove {
+  padding: 0.25rem 0.4rem;
+  border: 1px solid #b42318;
+  background: #fff;
+  color: #b42318;
+  cursor: pointer;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.trackingRemove:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.trackingAdd {
+  border-color: #007bc0 !important;
+  color: #005691 !important;
+  font-weight: 700 !important;
+}

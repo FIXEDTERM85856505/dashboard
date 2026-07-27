@@ -22,6 +22,7 @@ def test_core_migration_can_downgrade_and_upgrade_again() -> None:
         "nomination",
         "talent_assessment",
         "calibration_result",
+        "calibration_readiness_tracking",
         "import_batch",
         "import_row_source",
         "export_event",
@@ -39,6 +40,7 @@ def test_core_migration_can_downgrade_and_upgrade_again() -> None:
         "nomination",
         "talent_assessment",
         "calibration_result",
+        "calibration_readiness_tracking",
         "import_batch",
         "import_row_source",
         "export_event",
@@ -51,6 +53,22 @@ def test_core_migration_can_downgrade_and_upgrade_again() -> None:
     position_columns = {item["name"] for item in inspect(engine).get_columns("position")}
     assert {"version", "key_to_retain"}.issubset(talent_columns)
     assert {"span_of_control", "position_level"}.issubset(position_columns)
+    tracking_columns = {
+        item["name"]
+        for item in inspect(engine).get_columns("calibration_readiness_tracking")
+    }
+    assert {
+        "calibration_result_id",
+        "readiness",
+        "next_step_development",
+        "cross_gb",
+        "cross_function",
+        "position_mapping_id",
+        "movement_year",
+        "follow_up_action",
+        "responsible",
+        "tracking_time",
+    }.issubset(tracking_columns)
 
 
 def test_audit_migration_downgrades_after_soft_delete_replacement() -> None:

@@ -25,6 +25,7 @@ function renderDashboard() {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  window.sessionStorage.clear()
 })
 
 describe('Dashboard 交互', () => {
@@ -209,6 +210,46 @@ describe('Dashboard 交互', () => {
       )).toBe(true)
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['managed-talents'] })
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['talent-review-cards'] })
+    })
+  })
+
+  it('从 Talent Card 返回时恢复筛选、页码和表格滚动位置', async () => {
+    window.sessionStorage.setItem('spl-dashboard-view-state', JSON.stringify({
+      filters: {
+        q: '示例现任甲', positionLevel: 'L1', division: 'AAA',
+        functionName: 'Engineering', location: 'CN',
+        vacancyRisk: 'false', readiness: 'READY_2_3_YEARS',
+      },
+      page: 2,
+      scrollLeft: 120,
+      scrollTop: 48,
+    }))
+    const fetchMock = installDashboardFetch({
+      ...positionPage, total: 26, total_pages: 2,
+    })
+
+    renderDashboard()
+
+    await screen.findByText('AAA/POSITION-001')
+    await waitFor(() => {
+      expect(screen.getByRole('combobox', { name: 'Search positions or incumbents' })).toHaveValue('示例现任甲')
+      expect(screen.getByRole('combobox', { name: 'Position level' })).toHaveValue('L1')
+      expect(screen.getByRole('combobox', { name: 'Division' })).toHaveValue('AAA')
+      expect(screen.getByRole('combobox', { name: 'Readiness level' })).toHaveValue('READY_2_3_YEARS')
+    })
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some(([input]) => String(input).includes('page=2'))).toBe(true)
+    })
+    const viewport = screen.getByLabelText('Position overview table')
+    await waitFor(() => {
+      expect(viewport.scrollLeft).toBe(120)
+      expect(viewport.scrollTop).toBe(48)
+    })
+    Object.defineProperty(viewport, 'scrollLeft', { configurable: true, value: 180 })
+    Object.defineProperty(viewport, 'scrollTop', { configurable: true, value: 72 })
+    fireEvent.scroll(viewport)
+    expect(JSON.parse(window.sessionStorage.getItem('spl-dashboard-view-state') || '{}')).toMatchObject({
+      page: 2, scrollLeft: 180, scrollTop: 72,
     })
   })
 

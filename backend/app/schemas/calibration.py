@@ -156,12 +156,48 @@ class AssessmentRead(AssessmentData):
     updated_at: datetime | None = None
 
 
+MovementYear = Literal["2026", "2027", "2028", "2029", "2030", "2030_ONWARD"]
+
+
+class CalibrationReadinessTrackingData(BaseModel):
+    readiness: ReadinessLevel
+    next_step_development: str | None = Field(default=None, max_length=5000)
+    cross_gb: bool | None = None
+    cross_function: bool | None = None
+    position_mapping_id: UUID | None = None
+    movement_year: MovementYear | None = None
+    follow_up_action: str | None = Field(default=None, max_length=5000)
+    responsible: str | None = Field(default=None, max_length=160)
+    tracking_time: str | None = Field(default=None, max_length=160)
+
+    @model_validator(mode="after")
+    def normalize_text(self) -> Self:
+        for field in (
+            "next_step_development",
+            "follow_up_action",
+            "responsible",
+            "tracking_time",
+        ):
+            value = getattr(self, field)
+            if value is not None:
+                setattr(self, field, value.strip() or None)
+        return self
+
+
+def empty_readiness_tracking() -> list[CalibrationReadinessTrackingData]:
+    return [
+        CalibrationReadinessTrackingData(readiness=readiness)
+        for readiness in ReadinessLevel
+    ]
+
+
 class CalibrationDraftData(BaseModel):
     version: int = Field(ge=0)
     ready_now_result: str | None = Field(default=None, max_length=5000)
     ready_2_3_result: str | None = Field(default=None, max_length=5000)
     ready_3_5_result: str | None = Field(default=None, max_length=5000)
     development_action: str | None = Field(default=None, max_length=5000)
+    readiness_tracking: list[CalibrationReadinessTrackingData] | None = None
 
     @model_validator(mode="after")
     def normalize_text(self) -> Self:
@@ -174,6 +210,12 @@ class CalibrationDraftData(BaseModel):
             value = getattr(self, field)
             if value is not None:
                 setattr(self, field, value.strip() or None)
+        if type(self) is CalibrationDraftData and self.readiness_tracking is not None:
+            readiness_values = [item.readiness for item in self.readiness_tracking]
+            if len(readiness_values) != len(ReadinessLevel) or set(
+                readiness_values
+            ) != set(ReadinessLevel):
+                raise ValueError("readiness_tracking 必须且只能包含三个成熟度阶段。")
         return self
 
 
@@ -184,6 +226,9 @@ class CalibrationDraftRead(CalibrationDraftData):
     version: int = 0
     updated_by: str | None = None
     updated_at: datetime | None = None
+    readiness_tracking: list[CalibrationReadinessTrackingData] = Field(
+        default_factory=empty_readiness_tracking
+    )
 
 
 class TalentCardSaveData(BaseModel):

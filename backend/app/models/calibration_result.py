@@ -11,6 +11,7 @@ from app.db.base import Base
 from app.models.mixins import TimestampMixin, UUIDPrimaryKeyMixin
 
 if TYPE_CHECKING:
+    from app.models.calibration_readiness_tracking import CalibrationReadinessTracking
     from app.models.position import Position
     from app.models.talent import Talent
 
@@ -67,3 +68,9 @@ class CalibrationResult(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     position: Mapped[Position] = relationship(back_populates="calibration_results")
     talent: Mapped[Talent] = relationship(back_populates="calibration_results")
+    readiness_tracking: Mapped[list[CalibrationReadinessTracking]] = relationship(
+        back_populates="calibration_result",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        lazy="selectin",
+    )

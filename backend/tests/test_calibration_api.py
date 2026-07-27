@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.main import app
 from app.models.audit_log import AuditLog
+from app.models.calibration_readiness_tracking import CalibrationReadinessTracking
 from app.models.calibration_result import CalibrationResult
 from app.models.enums import NominationSource, ReadinessLevel
 from app.models.nomination import Nomination
@@ -93,6 +94,11 @@ def test_calibration_detail_aggregates_minimized_context(
     assert payload["talent"]["display_name"] == "示例校准人才"
     assert payload["nominations"][0]["readiness"] == "READY_NOW"
     assert payload["meeting_result"]["calibration_year"] == 2027
+    assert [row["readiness"] for row in payload["meeting_result"]["readiness_tracking"]] == [
+        "READY_NOW",
+        "READY_2_3_YEARS",
+        "READY_3_PLUS_YEARS",
+    ]
     assert payload["meeting_result"]["meeting_status"] == "DRAFT"
     statuses = {item["code"]: item["status"] for item in payload["checks"]}
     assert statuses["PERFORMANCE"] == "MEET"
@@ -128,7 +134,7 @@ def test_calibration_context_errors_and_year_validation(
     assert invalid_year.status_code == 422
 
 
-def test_incumbent_talent_card_allows_only_current_incumbent(
+def test_talent_card_allows_current_incumbent_and_nominated_talent(
     session_factory: sessionmaker[Session],
 ) -> None:
     context = seed_calibration_context(session_factory)
@@ -139,14 +145,14 @@ def test_incumbent_talent_card_allows_only_current_incumbent(
         f"/api/v1/positions/{position_id}/talents/"
         f"{incumbent_id}/talent-card"
     )
-    unrelated_url = (
+    nominated_url = (
         f"/api/v1/positions/{position_id}/talents/"
         f"{nominated_id}/talent-card"
     )
 
     with TestClient(app) as client:
         card = client.get(card_url, params={"year": 2027})
-        unrelated = client.get(unrelated_url, params={"year": 2027})
+        nominated = client.get(nominated_url, params={"year": 2027})
         missing = client.get(
             f"/api/v1/positions/{position_id}/talents/{uuid4()}/talent-card",
             params={"year": 2027},
@@ -165,8 +171,11 @@ def test_incumbent_talent_card_allows_only_current_incumbent(
         "code": "TALENT_CARD_CONTEXT_NOT_FOUND",
         "message": "人才卡片上下文不存在。",
     }
-    assert unrelated.status_code == missing.status_code == 404
-    assert unrelated.json()["error"] == missing.json()["error"] == expected_error
+    assert nominated.status_code == 200
+    assert nominated.json()["talent"]["id"] == nominated_id
+    assert nominated.json()["talent_nominations"][0]["position_id"] == position_id
+    assert missing.status_code == 404
+    assert missing.json()["error"] == expected_error
     assert existing_calibration.status_code == 404
     assert existing_calibration.json()["error"]["code"] == (
         "CALIBRATION_CONTEXT_NOT_FOUND"
@@ -219,6 +228,21 @@ def test_incumbent_talent_card_aggregate_save_updates_dashboard_and_is_atomic(
                     "version": initial_payload["meeting_result"]["version"],
                     "ready_now_result": "Yes",
                     "development_action": "虚构发展行动",
+                    "readiness_tracking": [
+                        {
+                            "readiness": "READY_NOW",
+                            "next_step_development": "准备承担目标岗位",
+                            "cross_gb": True,
+                            "cross_function": False,
+                            "position_mapping_id": context["second_position_id"],
+                            "movement_year": "2028",
+                            "follow_up_action": "季度回顾",
+                            "responsible": "虚构负责人",
+                            "tracking_time": "2028-Q1",
+                        },
+                        {"readiness": "READY_2_3_YEARS"},
+                        {"readiness": "READY_3_PLUS_YEARS"},
+                    ],
                 },
             },
         )
@@ -247,6 +271,19 @@ def test_incumbent_talent_card_aggregate_save_updates_dashboard_and_is_atomic(
             )
         )
         assert result is not None
+        tracking_rows = list(
+            session.scalars(
+                select(CalibrationReadinessTracking).where(
+                    CalibrationReadinessTracking.calibration_result_id == result.id
+                )
+            ).all()
+        )
+        assert len(tracking_rows) == 3
+        ready_now_tracking = next(
+            row for row in tracking_rows if row.readiness == ReadinessLevel.READY_NOW
+        )
+        assert str(ready_now_tracking.position_mapping_id) == context["second_position_id"]
+        assert ready_now_tracking.next_step_development == "准备承担目标岗位"
         result.meeting_status = "SUBMITTED"
         result.version += 1
         session.commit()
@@ -277,6 +314,18 @@ def test_incumbent_talent_card_aggregate_save_updates_dashboard_and_is_atomic(
     assert payload["position"]["version"] == initial_payload["position"]["version"] + 1
     assert payload["assessment"]["competency_leadership"] == "虚构评估更新"
     assert payload["meeting_result"]["ready_now_result"] == "Yes"
+    saved_tracking = payload["meeting_result"]["readiness_tracking"]
+    assert saved_tracking[0] == {
+        "readiness": "READY_NOW",
+        "next_step_development": "准备承担目标岗位",
+        "cross_gb": True,
+        "cross_function": False,
+        "position_mapping_id": context["second_position_id"],
+        "movement_year": "2028",
+        "follow_up_action": "季度回顾",
+        "responsible": "虚构负责人",
+        "tracking_time": "2028-Q1",
+    }
     assert dashboard.status_code == 200
     assert dashboard.json()["incumbent_name"] == "虚构更新现任"
     assert "TEST-INCUMBENT-CARD-SECRET" not in saved.text
@@ -285,6 +334,7 @@ def test_incumbent_talent_card_aggregate_save_updates_dashboard_and_is_atomic(
     assert stale.json()["error"]["code"] == "VERSION_CONFLICT"
     assert reloaded.json()["talent"]["display_name"] == "虚构更新现任"
     assert reloaded.json()["position"]["position_name"] == "虚构更新岗位"
+    assert reloaded.json()["meeting_result"]["readiness_tracking"] == saved_tracking
     assert submitted_write.status_code == 409
     assert submitted_write.json()["error"]["code"] == "CALIBRATION_SUBMITTED_READ_ONLY"
     assert submitted_reloaded.json()["talent"]["display_name"] == "虚构更新现任"
@@ -293,7 +343,13 @@ def test_incumbent_talent_card_aggregate_save_updates_dashboard_and_is_atomic(
     with session_factory() as session:
         audit_logs = list(session.scalars(select(AuditLog)).all())
         audit_types = {item.entity_type for item in audit_logs}
-    assert {"TALENT", "POSITION", "ASSESSMENT", "CALIBRATION_RESULT"}.issubset(
+    assert {
+        "TALENT",
+        "POSITION",
+        "ASSESSMENT",
+        "CALIBRATION_RESULT",
+        "CALIBRATION_READINESS_TRACKING",
+    }.issubset(
         audit_types
     )
     changes = [item.changes for item in audit_logs]

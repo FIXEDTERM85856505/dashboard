@@ -7,6 +7,7 @@ import {
   getTalentCard,
   saveTalentCard,
   type CalibrationDetail,
+  type CalibrationReadinessTrackingData,
   type TalentCardUpdate,
 } from '../api/calibration'
 import { getPositions, type PositionListItem, type ReadinessLevel } from '../api/dashboard'
@@ -53,6 +54,11 @@ function toDraft(detail: CalibrationDetail): TalentCardUpdate {
       ready_2_3_result: detail.meeting_result.ready_2_3_result,
       ready_3_5_result: detail.meeting_result.ready_3_5_result,
       development_action: detail.meeting_result.development_action,
+      readiness_tracking: detail.meeting_result.readiness_tracking ?? [
+        { readiness: 'READY_NOW', next_step_development: null, cross_gb: null, cross_function: null, position_mapping_id: null, movement_year: null, follow_up_action: null, responsible: null, tracking_time: null },
+        { readiness: 'READY_2_3_YEARS', next_step_development: null, cross_gb: null, cross_function: null, position_mapping_id: null, movement_year: null, follow_up_action: null, responsible: null, tracking_time: null },
+        { readiness: 'READY_3_PLUS_YEARS', next_step_development: null, cross_gb: null, cross_function: null, position_mapping_id: null, movement_year: null, follow_up_action: null, responsible: null, tracking_time: null },
+      ],
     },
   }
 }
@@ -350,6 +356,22 @@ export function TalentCardDrawer({
     )
   }
 
+  function updateTracking(
+    readiness: ReadinessLevel,
+    field: Exclude<keyof CalibrationReadinessTrackingData, 'readiness'>,
+    value: string | boolean | null,
+  ) {
+    setDraft((current) => current ? {
+      ...current,
+      meeting_result: {
+        ...current.meeting_result,
+        readiness_tracking: (current.meeting_result.readiness_tracking ?? []).map((row) =>
+          row.readiness === readiness ? { ...row, [field]: value } : row,
+        ),
+      },
+    } : current)
+  }
+
   function canChangePositionAssignments() {
     if (!canWrite || nominationMutation.isPending) {
       return false
@@ -366,6 +388,13 @@ export function TalentCardDrawer({
       { type: 'add', positionId: selectedPositionId, readiness },
       { onSuccess: () => setNewPositionIds((current) => ({ ...current, [readiness]: '' })) },
     )
+  }
+
+  function addPositionAssignmentFromTracking(readiness: ReadinessLevel, positionId: string) {
+    if (!positionId || !canChangePositionAssignments()) {
+      return
+    }
+    nominationMutation.mutate({ type: 'add', positionId, readiness })
   }
 
   function updatePositionAssignment(
@@ -434,7 +463,7 @@ export function TalentCardDrawer({
             <h1 id="talent-card-title">Talent Card</h1>
             {detailQuery.data && (
               <p className={styles.contextLine}>
-                {detailQuery.data.talent.display_name} · {detailQuery.data.position.position_code} · {detailQuery.data.position.position_name || 'Unnamed position'} · {year}
+                {detailQuery.data.talent.display_name} · {detailQuery.data.position.position_code} · {detailQuery.data.position.position_name || 'Unnamed position'}
               </p>
             )}
           </div>
@@ -603,7 +632,7 @@ export function TalentCardDrawer({
 
               <section className={styles.meetingPanel} aria-labelledby="meeting-heading">
                 <div className={styles.meetingBanner}>
-                  <div><h2 id="meeting-heading">Calibration Meeting Result</h2><span>{detailQuery.data.meeting_result.meeting_status} · {year}</span></div>
+                  <div><h2 id="meeting-heading">Calibration Meeting Result</h2></div>
                   {isSubmitted && <strong>Submitted — read-only</strong>}
                 </div>
                 <div className={styles.resultRows}>
@@ -686,9 +715,105 @@ export function TalentCardDrawer({
                       </section>
                     )
                   })}
-                  <label><span>Next Step Development<small>Next step Development Action</small></span><textarea aria-label="Next Step Development" disabled={!canWrite} rows={3} maxLength={5000} value={draft.meeting_result.development_action || ''} onChange={(event) => updateResult('development_action', nullableText(event.target.value))} /></label>
                 </div>
                 {nominationError && <p className={styles.assignmentError} role="alert">{nominationError}</p>}
+              </section>
+
+              <section className={styles.trackingPanel} aria-labelledby="tracking-heading">
+                <h2 id="tracking-heading" className={styles.visuallyHidden}>Succession readiness tracking</h2>
+                <div className={styles.trackingViewport}>
+                  <table className={styles.trackingTable}>
+                    <thead>
+                      <tr>
+                        <th scope="col">Readiness Level</th>
+                        <th scope="col">Successor for Position</th>
+                        <th scope="col">Next Step Development</th>
+                        <th scope="col">Cross-GB</th>
+                        <th scope="col">Cross-function</th>
+                        <th scope="col">Position Mapping</th>
+                        <th scope="col">Year of Movement(plan)</th>
+                        <th scope="col">Follow Up Action</th>
+                        <th scope="col">Responsible</th>
+                        <th scope="col">Tracking Time</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(draft.meeting_result.readiness_tracking ?? []).map((trackingRow) => {
+                        const assignments = (detailQuery.data.talent_nominations ?? []).filter(
+                          (item) => item.readiness === trackingRow.readiness,
+                        )
+                        const selectedPositionIds = new Set(assignments.map((item) => item.position_id))
+                        const rowLabel = trackingRow.readiness === 'READY_NOW'
+                          ? 'Ready-Now'
+                          : trackingRow.readiness === 'READY_2_3_YEARS' ? '2–3 yrs' : '3–5 yrs'
+                        return (
+                          <tr key={trackingRow.readiness}>
+                            <th scope="row">{rowLabel}</th>
+                            <td>
+                              <div className={styles.trackingSuccessor}>
+                                {assignments.map((assignment) => (
+                                  <div key={assignment.id} className={styles.trackingAssignment}>
+                                    <select
+                                      aria-label={`${rowLabel} successor position ${assignment.position_code}`}
+                                      disabled={!canWrite || nominationMutation.isPending}
+                                      value={assignment.position_id}
+                                      onChange={(event) => updatePositionAssignment(
+                                        assignment.id,
+                                        assignment.version,
+                                        { positionId: event.target.value },
+                                      )}
+                                    >
+                                      {(positionOptionsQuery.data?.items ?? []).map((position) => (
+                                        <option key={position.id} value={position.id}>{positionLabel(position)} · {position.position_code}</option>
+                                      ))}
+                                    </select>
+                                    {canWrite && (
+                                      <button
+                                        type="button"
+                                        className={styles.trackingRemove}
+                                        aria-label={`Remove ${assignment.position_code} from ${rowLabel}`}
+                                        disabled={nominationMutation.isPending}
+                                        onClick={() => deletePositionAssignment(assignment.id, assignment.version, assignment.position_code)}
+                                      >
+                                        Remove
+                                      </button>
+                                    )}
+                                  </div>
+                                ))}
+                                {canWrite && (
+                                  <select
+                                    aria-label={`Add successor position for ${rowLabel}`}
+                                    className={styles.trackingAdd}
+                                    disabled={nominationMutation.isPending || positionOptionsQuery.isPending}
+                                    value=""
+                                    onChange={(event) => addPositionAssignmentFromTracking(
+                                      trackingRow.readiness,
+                                      event.target.value,
+                                    )}
+                                  >
+                                    <option value="">Add a position</option>
+                                    {(positionOptionsQuery.data?.items ?? []).map((position) => (
+                                      <option key={position.id} value={position.id} disabled={selectedPositionIds.has(position.id)}>{positionLabel(position)} · {position.position_code}</option>
+                                    ))}
+                                  </select>
+                                )}
+                                {!assignments.length && !canWrite && <span>—</span>}
+                              </div>
+                            </td>
+                            <td><textarea aria-label={`${rowLabel} next step development`} disabled={!canWrite} rows={3} maxLength={5000} value={trackingRow.next_step_development || ''} onChange={(event) => updateTracking(trackingRow.readiness, 'next_step_development', nullableText(event.target.value))} /></td>
+                            <td><select aria-label={`${rowLabel} Cross-GB`} disabled={!canWrite} value={trackingRow.cross_gb == null ? '' : trackingRow.cross_gb ? 'true' : 'false'} onChange={(event) => updateTracking(trackingRow.readiness, 'cross_gb', event.target.value === '' ? null : event.target.value === 'true')}><option value="">—</option><option value="true">Yes</option><option value="false">No</option></select></td>
+                            <td><select aria-label={`${rowLabel} Cross-function`} disabled={!canWrite} value={trackingRow.cross_function == null ? '' : trackingRow.cross_function ? 'true' : 'false'} onChange={(event) => updateTracking(trackingRow.readiness, 'cross_function', event.target.value === '' ? null : event.target.value === 'true')}><option value="">—</option><option value="true">Yes</option><option value="false">No</option></select></td>
+                            <td><select aria-label={`${rowLabel} position mapping`} disabled={!canWrite || positionOptionsQuery.isPending} value={trackingRow.position_mapping_id || ''} onChange={(event) => updateTracking(trackingRow.readiness, 'position_mapping_id', event.target.value || null)}><option value="">Select a position</option>{(positionOptionsQuery.data?.items ?? []).map((position) => <option key={position.id} value={position.id}>{positionLabel(position)} · {position.position_code}</option>)}</select></td>
+                            <td><select aria-label={`${rowLabel} year of movement`} disabled={!canWrite} value={trackingRow.movement_year || ''} onChange={(event) => updateTracking(trackingRow.readiness, 'movement_year', event.target.value || null)}><option value="">Select a year</option>{['2026', '2027', '2028', '2029', '2030'].map((movementYear) => <option key={movementYear} value={movementYear}>{movementYear}</option>)}<option value="2030_ONWARD">2030 onward</option></select></td>
+                            <td><textarea aria-label={`${rowLabel} follow up action`} disabled={!canWrite} rows={3} maxLength={5000} value={trackingRow.follow_up_action || ''} onChange={(event) => updateTracking(trackingRow.readiness, 'follow_up_action', nullableText(event.target.value))} /></td>
+                            <td><input aria-label={`${rowLabel} responsible`} disabled={!canWrite} maxLength={160} value={trackingRow.responsible || ''} onChange={(event) => updateTracking(trackingRow.readiness, 'responsible', nullableText(event.target.value))} /></td>
+                            <td><input aria-label={`${rowLabel} tracking time`} disabled={!canWrite} maxLength={160} value={trackingRow.tracking_time || ''} onChange={(event) => updateTracking(trackingRow.readiness, 'tracking_time', nullableText(event.target.value))} /></td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </section>
             </div>
 

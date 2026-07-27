@@ -1,5 +1,6 @@
 from app.models.auth import AppUser, AppUserRole, UserPositionAccess
 from app.models.calibration_result import CalibrationResult
+from app.models.calibration_readiness_tracking import CalibrationReadinessTracking
 from app.models.audit_log import AuditLog
 from app.models.data_transfer import ExportEvent, ImportBatch, ImportRowSource
 from app.models.enums import NominationSource, ReadinessLevel
@@ -13,6 +14,7 @@ __all__ = [
     "AppUserRole",
     "UserPositionAccess",
     "CalibrationResult",
+    "CalibrationReadinessTracking",
     "AuditLog",
     "ExportEvent",
     "ImportBatch",

@@ -19,12 +19,27 @@ export interface AssessmentRead extends AssessmentData {
   updated_at: string | null
 }
 
+export type MovementYear = '2026' | '2027' | '2028' | '2029' | '2030' | '2030_ONWARD'
+
+export interface CalibrationReadinessTrackingData {
+  readiness: ReadinessLevel
+  next_step_development: string | null
+  cross_gb: boolean | null
+  cross_function: boolean | null
+  position_mapping_id: string | null
+  movement_year: MovementYear | null
+  follow_up_action: string | null
+  responsible: string | null
+  tracking_time: string | null
+}
+
 export interface CalibrationDraftData {
   version: number
   ready_now_result: string | null
   ready_2_3_result: string | null
   ready_3_5_result: string | null
   development_action: string | null
+  readiness_tracking?: CalibrationReadinessTrackingData[]
 }
 
 export interface CalibrationDraftRead extends CalibrationDraftData {
