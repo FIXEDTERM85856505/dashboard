@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext, stateFor } from '../auth/authState'
@@ -90,6 +90,10 @@ describe('Talent Card drawer', () => {
     const invalidateSpy = vi.spyOn(client, 'invalidateQueries')
 
     const name = await screen.findByLabelText('Name')
+    expect(screen.getByRole('region', { name: 'Position nomination' })).toHaveTextContent(
+      'Position Nomination2027 ready for 示例岗位DivisionAAAFunctionEngineering',
+    )
+    expect(screen.getByLabelText('Nomination sequence')).toBeEmptyDOMElement()
     fireEvent.change(name, { target: { value: '虚构修改人员' } })
     fireEvent.change(screen.getByLabelText('Gender title'), { target: { value: 'female' } })
     expect(name).toHaveValue('Mrs. 虚构修改人员')
@@ -101,13 +105,20 @@ describe('Talent Card drawer', () => {
     fireEvent.change(screen.getByLabelText('Position location'), { target: { value: 'Suzhou' } })
     fireEvent.change(screen.getByLabelText('Competency & Leadership'), { target: { value: '虚构更新评估' } })
     fireEvent.change(screen.getByLabelText('Ready-Now for position meeting note'), { target: { value: 'Ready now' } })
-    expect(screen.getAllByRole('columnheader')).toHaveLength(10)
+    const trackingPanel = screen.getByRole('heading', { name: 'Succession readiness tracking' }).closest('section')
+    expect(trackingPanel).not.toBeNull()
+    expect(within(trackingPanel as HTMLElement).getAllByRole('columnheader')).toHaveLength(10)
     expect(screen.getByRole('rowheader', { name: 'Ready-Now' })).toBeInTheDocument()
     expect(screen.getByRole('rowheader', { name: '2–3 yrs' })).toBeInTheDocument()
     expect(screen.getByRole('rowheader', { name: '3–5 yrs' })).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Ready-Now next step development'), { target: { value: 'Prepare for target role' } })
-    fireEvent.change(screen.getByLabelText('Ready-Now Cross-GB'), { target: { value: 'true' } })
-    fireEvent.change(screen.getByLabelText('Ready-Now Cross-function'), { target: { value: 'false' } })
+    const crossGb = screen.getByRole('checkbox', { name: 'Ready-Now Cross-GB' })
+    const crossFunction = screen.getByRole('checkbox', { name: 'Ready-Now Cross-function' })
+    expect(crossGb).not.toBeChecked()
+    expect(crossFunction).not.toBeChecked()
+    fireEvent.click(crossGb)
+    fireEvent.click(crossFunction)
+    fireEvent.click(crossFunction)
     fireEvent.change(screen.getByLabelText('Ready-Now position mapping'), { target: { value: 'position-1' } })
     fireEvent.change(screen.getByLabelText('Ready-Now year of movement'), { target: { value: '2028' } })
     fireEvent.change(screen.getByLabelText('Ready-Now follow up action'), { target: { value: 'Quarterly review' } })
@@ -281,10 +292,11 @@ describe('Talent Card drawer', () => {
 
     expect(await screen.findByLabelText('Name')).toBeDisabled()
     expect(screen.getByLabelText('Gender title')).toBeDisabled()
-    expect(screen.getByRole('heading', { name: 'Work history' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Work history' })).not.toBeInTheDocument()
+    expect(screen.getByText('3 years Engineering experience in AAA since 2023-01-01.')).toBeInTheDocument()
     const checks = screen.getByRole('complementary', { name: 'Talent checks' })
-    expect(checks.querySelectorAll('dl > div')).toHaveLength(6)
-    expect(Array.from(checks.querySelectorAll('dt')).map((node) => node.textContent)).toEqual([
+    const checkTable = within(checks).getByRole('table', { name: 'Talent check results' })
+    expect(within(checkTable).getAllByRole('columnheader').map((node) => node.textContent)).toEqual([
       'Performance checklatest performance >= ++',
       'Tenure checkcurrent position >2 yrs',
       'Retirement checkRetirement yrs >5',
@@ -292,7 +304,7 @@ describe('Talent Card drawer', () => {
       'TP2 Career Element',
       'Readiness Pool',
     ])
-    expect(Array.from(checks.querySelectorAll('dd')).map((node) => node.textContent)).toEqual([
+    expect(within(checkTable).getAllByRole('cell').map((node) => node.textContent)).toEqual([
       'Meet',
       'Meet',
       'Not available',

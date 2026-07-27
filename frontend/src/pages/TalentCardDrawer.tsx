@@ -176,6 +176,24 @@ function talentCheckRows(detail: CalibrationDetail) {
   ]
 }
 
+function workHistorySummary(draft: TalentCardUpdate): string {
+  const tenure = draft.talent.tenure_count?.trim()
+  const functionName = draft.position.function_name || draft.talent.function_name
+  const division = draft.position.division || draft.talent.division
+  const since = draft.talent.current_position_since
+  const experience = [
+    tenure,
+    functionName ? functionName + " experience" : "",
+    division ? "in " + division : "",
+  ]
+    .filter(Boolean)
+    .join(" ")
+
+  if (!experience) {
+    return "No work history recorded."
+  }
+  return experience + (since ? " since " + since : "") + "."
+}
 
 interface TalentCardDrawerProps {
   presentation?: 'drawer' | 'page'
@@ -481,6 +499,7 @@ export function TalentCardDrawer({
           </div>
         </header>
 
+
         {!validYear ? (
           <div className={styles.notice} role="alert">
             Invalid year. Select a year from 2000 through 2100 and try again.
@@ -496,6 +515,20 @@ export function TalentCardDrawer({
         ) : (
           <form className={styles.cardForm} onSubmit={submit}>
             <div className={styles.cardBody}>
+              <section className={styles.nominationHeader} aria-label="Position nomination">
+                <span className={styles.nominationLabel}>Position Nomination</span>
+                <strong className={styles.nominationContext}>
+                  {detailQuery.data.position.position_name
+                    ? `2027 ready for ${detailQuery.data.position.position_name}`
+                    : ''}
+                </strong>
+                <span className={styles.nominationLabel}>Division</span>
+                <strong>{detailQuery.data.position.division}</strong>
+                <span className={styles.nominationLabel}>Function</span>
+                <strong>{detailQuery.data.position.function_name || ''}</strong>
+                <span className={styles.nominationSequence} aria-label="Nomination sequence" />
+              </section>
+
               <div className={styles.topGrid}>
                 <section className={styles.profilePanel} aria-labelledby="talent-profile-heading">
                   <h2 id="talent-profile-heading">Talent profile</h2>
@@ -567,6 +600,10 @@ export function TalentCardDrawer({
                     <label className={styles.positionSinceField}><span>Position since</span><input aria-label="Position since" disabled={!canWrite} type="date" value={draft.talent.current_position_since || ''} onChange={(event) => updateTalent('current_position_since', event.target.value || null)} /></label>
                     <label><span>Span of control</span><input aria-label="Span of control" disabled={!canWrite} inputMode="numeric" min="0" max="100000" type="number" value={draft.position.span_of_control ?? ''} onChange={(event) => updatePosition('span_of_control', event.target.value === '' ? null : Number(event.target.value))} /></label>
                     <label><span>Seniority</span><input aria-label="Seniority" disabled={!canWrite} maxLength={30} value={draft.talent.tenure_count || ''} onChange={(event) => updateTalent('tenure_count', nullableText(event.target.value))} /></label>
+                    <div className={styles.workHistorySummary}>
+                      <span>Work history</span>
+                      <p>{workHistorySummary(draft)}</p>
+                    </div>
                   </div>
                 </section>
 
@@ -603,32 +640,32 @@ export function TalentCardDrawer({
                   <label><span>Movement notes</span><textarea aria-label="Movement notes" disabled={!canWrite} rows={3} maxLength={5000} value={draft.assessment.movement_notes || ''} onChange={(event) => updateAssessment('movement_notes', nullableText(event.target.value))} /></label>
                 </section>
 
-
-                <aside className={styles.checkPanel} aria-label="Talent checks">
-                  <dl>
-                    {talentCheckRows(detailQuery.data).map((check) => (
-                      <div key={check.code}>
-                        <dt><span>{check.label}</span>{check.message && <small>{check.message}</small>}</dt>
-                        <dd>{check.value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </aside>
               </div>
 
-              <section className={styles.workHistory} aria-labelledby="work-history-heading">
-                <div className={styles.historyBanner}>
-                  <h2 id="work-history-heading">Work history</h2>
-                  <span>Current assignment</span>
+              <aside className={styles.checkPanel} aria-labelledby="talent-checks-heading">
+                <div className={styles.checkBanner}>
+                  <h2 id="talent-checks-heading">Talent checks</h2>
                 </div>
-                <dl>
-                  <div><dt>Position</dt><dd>{draft.position.position_name || detailQuery.data.position.position_code}</dd></div>
-                  <div><dt>Division</dt><dd>{draft.position.division}</dd></div>
-                  <div><dt>Function</dt><dd>{draft.position.function_name || '—'}</dd></div>
-                  <div><dt>Location</dt><dd>{draft.position.location || '—'}</dd></div>
-                  <div><dt>Since</dt><dd>{draft.talent.current_position_since || '—'}</dd></div>
-                </dl>
-              </section>
+                <table className={styles.checkTable} aria-label="Talent check results">
+                  <thead>
+                    <tr>
+                      {talentCheckRows(detailQuery.data).map((check) => (
+                        <th key={check.code} scope="col">
+                          <span>{check.label}</span>
+                          {check.message && <small>{check.message}</small>}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      {talentCheckRows(detailQuery.data).map((check) => (
+                        <td key={check.code}>{check.value}</td>
+                      ))}
+                    </tr>
+                  </tbody>
+                </table>
+              </aside>
 
               <section className={styles.meetingPanel} aria-labelledby="meeting-heading">
                 <div className={styles.meetingBanner}>
@@ -801,8 +838,8 @@ export function TalentCardDrawer({
                               </div>
                             </td>
                             <td><textarea aria-label={`${rowLabel} next step development`} disabled={!canWrite} rows={3} maxLength={5000} value={trackingRow.next_step_development || ''} onChange={(event) => updateTracking(trackingRow.readiness, 'next_step_development', nullableText(event.target.value))} /></td>
-                            <td><select aria-label={`${rowLabel} Cross-GB`} disabled={!canWrite} value={trackingRow.cross_gb == null ? '' : trackingRow.cross_gb ? 'true' : 'false'} onChange={(event) => updateTracking(trackingRow.readiness, 'cross_gb', event.target.value === '' ? null : event.target.value === 'true')}><option value="">—</option><option value="true">Yes</option><option value="false">No</option></select></td>
-                            <td><select aria-label={`${rowLabel} Cross-function`} disabled={!canWrite} value={trackingRow.cross_function == null ? '' : trackingRow.cross_function ? 'true' : 'false'} onChange={(event) => updateTracking(trackingRow.readiness, 'cross_function', event.target.value === '' ? null : event.target.value === 'true')}><option value="">—</option><option value="true">Yes</option><option value="false">No</option></select></td>
+                            <td className={styles.trackingBooleanCell}><input aria-label={rowLabel + " Cross-GB"} type="checkbox" disabled={!canWrite} checked={trackingRow.cross_gb === true} onChange={(event) => updateTracking(trackingRow.readiness, "cross_gb", event.target.checked)} /></td>
+                            <td className={styles.trackingBooleanCell}><input aria-label={rowLabel + " Cross-function"} type="checkbox" disabled={!canWrite} checked={trackingRow.cross_function === true} onChange={(event) => updateTracking(trackingRow.readiness, "cross_function", event.target.checked)} /></td>
                             <td><select aria-label={`${rowLabel} position mapping`} disabled={!canWrite || positionOptionsQuery.isPending} value={trackingRow.position_mapping_id || ''} onChange={(event) => updateTracking(trackingRow.readiness, 'position_mapping_id', event.target.value || null)}><option value="">Select a position</option>{(positionOptionsQuery.data?.items ?? []).map((position) => <option key={position.id} value={position.id}>{positionLabel(position)} · {position.position_code}</option>)}</select></td>
                             <td><select aria-label={`${rowLabel} year of movement`} disabled={!canWrite} value={trackingRow.movement_year || ''} onChange={(event) => updateTracking(trackingRow.readiness, 'movement_year', event.target.value || null)}><option value="">Select a year</option>{['2026', '2027', '2028', '2029', '2030'].map((movementYear) => <option key={movementYear} value={movementYear}>{movementYear}</option>)}<option value="2030_ONWARD">2030 onward</option></select></td>
                             <td><textarea aria-label={`${rowLabel} follow up action`} disabled={!canWrite} rows={3} maxLength={5000} value={trackingRow.follow_up_action || ''} onChange={(event) => updateTracking(trackingRow.readiness, 'follow_up_action', nullableText(event.target.value))} /></td>

@@ -71,6 +71,49 @@
   gap: 0.45rem;
 }
 
+.nominationHeader {
+  display: grid;
+  grid-template-columns: 1.05fr 2.2fr 0.9fr 1fr 0.9fr 1fr 0.45fr;
+  margin: 0.75rem 0 0;
+  border: 1px solid #002b49;
+  background: var(--talent-card-blue);
+  color: #fff;
+}
+
+.nominationHeader > span,
+.nominationHeader > strong {
+  display: grid;
+  min-width: 0;
+  min-height: 3rem;
+  align-items: center;
+  justify-items: center;
+  padding: 0.4rem 0.55rem;
+  border-right: 1px solid #c6d7e1;
+  overflow-wrap: anywhere;
+  font-family: 'Microsoft YaHei', '微软雅黑', sans-serif;
+  font-weight: 700;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.nominationHeader > :last-child {
+  border-right: 0;
+}
+
+.nominationLabel {
+  font-weight: 700;
+}
+
+.nominationContext,
+.nominationHeader > strong:not(.nominationContext) {
+  font-weight: 700;
+}
+
+.nominationSequence {
+  min-width: 2.75rem !important;
+}
+
 .headerReadiness {
   padding: 0.32rem 0.5rem;
   border: 1px solid #9fc4dc;
@@ -203,6 +246,8 @@
   margin: 0.3rem 0 0;
   overflow-wrap: anywhere;
   color: #182f40;
+  font-family: 'Microsoft YaHei', '微软雅黑', sans-serif;
+  font-weight: 700;
   font-size: 0.85rem;
   font-weight: 700;
 }
@@ -1243,6 +1288,24 @@
   resize: vertical;
 }
 
+.trackingBooleanCell {
+  vertical-align: middle !important;
+  text-align: center;
+}
+
+.trackingBooleanCell input[type='checkbox'] {
+  width: 1rem;
+  min-height: 1rem;
+  height: 1rem;
+  padding: 0;
+  accent-color: #007bc0;
+  cursor: pointer;
+}
+
+.trackingBooleanCell input[type='checkbox']:disabled {
+  cursor: default;
+}
+
 .trackingTable select:focus,
 .trackingTable input:focus,
 .trackingTable textarea:focus {
@@ -1286,4 +1349,208 @@
   border-color: #007bc0 !important;
   color: #005691 !important;
   font-weight: 700 !important;
+}
+
+
+/* Talent Card information hierarchy: profile and comments above horizontal check results. */
+.topGrid {
+  grid-template-columns: minmax(13rem, 0.72fr) minmax(24rem, 1.9fr);
+}
+
+.pageCard .topGrid {
+  grid-template-columns: minmax(15rem, 0.82fr) minmax(28rem, 2fr);
+}
+
+.workHistorySummary {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 0.25rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px dotted #667780;
+}
+
+.workHistorySummary > span {
+  color: #000;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.workHistorySummary p {
+  margin: 0;
+  color: #000;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.checkPanel {
+  margin-top: 0.75rem;
+  border: 1px solid #000;
+}
+
+.checkBanner {
+  padding: 0.5rem 0.75rem;
+  background: var(--talent-card-blue);
+}
+
+.checkBanner h2 {
+  margin: 0;
+  color: #000;
+  font-size: 0.95rem;
+}
+
+.checkPanel dl {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.checkPanel dl > div {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  min-height: 5.5rem;
+  border-right: 1px solid #000;
+  border-bottom: 0;
+}
+
+.checkPanel dl > div:last-child {
+  border-right: 0;
+}
+
+.checkPanel dt {
+  display: grid;
+  gap: 0.18rem;
+  padding: 0.65rem 0.7rem 0.3rem;
+  border-right: 0;
+  background: transparent;
+  color: #000;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.checkPanel small {
+  color: #000;
+  font-size: 0.62rem;
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.checkPanel dd {
+  display: block;
+  margin: 0.2rem 0 0;
+  padding: 0 0.7rem 0.65rem;
+  color: #111;
+  font-family: 'Microsoft YaHei', '微软雅黑', sans-serif;
+  font-weight: 700;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+}
+
+@media (max-width: 64rem) {
+  .checkPanel dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .checkPanel dl > div:nth-child(3n) {
+    border-right: 0;
+  }
+
+  .checkPanel dl > div:nth-child(-n + 3) {
+    border-bottom: 1px solid #000;
+  }
+}
+
+@media (max-width: 48rem) {
+  .checkPanel dl {
+    grid-template-columns: 1fr;
+  }
+
+  .checkPanel dl > div,
+  .checkPanel dl > div:nth-child(3n) {
+    min-height: 0;
+    border-right: 0;
+    border-bottom: 1px solid #000;
+  }
+
+  .checkPanel dl > div:last-child {
+    border-bottom: 0;
+  }
+}
+
+
+/* Three-row Talent checks matrix: title banner, check criteria, then result. */
+.checkTable {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.checkTable th,
+.checkTable td {
+  min-width: 0;
+  border-right: 1px solid #000;
+}
+
+.checkTable th:last-child,
+.checkTable td:last-child {
+  border-right: 0;
+}
+
+.checkTable th {
+  vertical-align: top;
+  padding: 0.55rem 0.65rem;
+  background: #fff;
+  color: #000;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.checkTable th > span,
+.checkTable th small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.checkTable th small {
+  margin-top: 0.22rem;
+  color: #33434d;
+  font-size: 0.66rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.checkTable td {
+  padding: 0.5rem 0.65rem 0.65rem;
+  border-top: 1px solid #000;
+  color: #111;
+  font-family: 'Microsoft YaHei', '微软雅黑', sans-serif;
+  font-weight: 700;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+}
+
+@media (max-width: 48rem) {
+  .checkTable th {
+    padding: 0.45rem 0.35rem;
+    font-size: 0.68rem;
+  }
+
+  .checkTable th small {
+    font-size: 0.6rem;
+  }
+
+  .checkTable td {
+    padding: 0.45rem 0.35rem;
+    font-size: 0.75rem;
+  }
 }

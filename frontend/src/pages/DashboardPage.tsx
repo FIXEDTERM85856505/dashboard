@@ -234,7 +234,7 @@ export function DashboardPage() {
           <div>
             <dt>
               Potential Position Vacancy
-              <span className={styles.metricQualifier}>(within 2 years)</span>
+              <span className={styles.vacancyQualifier}>(within 2 years)</span>
             </dt>
             <dd>{summary?.risk_positions ?? '—'}</dd>
           </div>
@@ -379,7 +379,10 @@ export function DashboardPage() {
             </select>
           </label>
           <label>
-            <span>Vacancy risk</span>
+            <span>
+              Potential Position Vacancy
+              <span className={styles.vacancyQualifier}>(within 2 years)</span>
+            </span>
             <select
               value={filters.vacancyRisk}
               onChange={(event) =>
@@ -390,8 +393,8 @@ export function DashboardPage() {
               }
             >
               <option value="">All</option>
-              <option value="true">Risk only</option>
-              <option value="false">No risk</option>
+              <option value="true">Yes</option>
+              <option value="false">No</option>
             </select>
           </label>
           <label>
@@ -449,7 +452,10 @@ export function DashboardPage() {
                   <th scope="col">Position level</th>
                   <th scope="col">Location</th>
                   <th scope="col">Incumbent</th>
-                  <th scope="col">Risk position</th>
+                  <th scope="col">
+                    Potential Position Vacancy
+                    <span className={styles.vacancyQualifier}>(within 2 years)</span>
+                  </th>
                   <th scope="col">Ready-Now</th>
                   <th scope="col">2–3 years</th>
                   <th scope="col">3 years+</th>
@@ -484,7 +490,7 @@ export function DashboardPage() {
                           position.vacancy_risk ? styles.riskBadge : styles.normalBadge
                         }
                       >
-                        {position.vacancy_risk ? 'Risk' : 'No risk'}
+                        {position.vacancy_risk ? 'Yes' : 'No'}
                       </span>
                     </td>
                     <td>

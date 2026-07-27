@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DashboardPage } from './DashboardPage'
@@ -121,7 +121,8 @@ describe('Dashboard 交互', () => {
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Ready-Now' })).toBeInTheDocument()
     expect(
-      screen.getByText('Potential Position Vacancy').parentElement,
+      within(screen.getByRole('region', { name: 'Coverage metrics' }))
+        .getByText('Potential Position Vacancy').parentElement,
     ).toHaveTextContent('within 2 years')
     fireEvent.change(screen.getByRole('combobox', { name: 'Readiness level' }), {
       target: { value: 'READY_2_3_YEARS' },
@@ -130,6 +131,29 @@ describe('Dashboard 交互', () => {
     await waitFor(() => {
       expect(fetchMock.mock.calls.some(([input]) =>
         String(input).includes('readiness=READY_2_3_YEARS'),
+      )).toBe(true)
+    })
+  })
+
+  it('将岗位空缺风险统一显示为 Potential Position Vacancy，并保留 Yes / No 筛选语义', async () => {
+    const fetchMock = installDashboardFetch()
+    renderDashboard()
+    await screen.findByText('AAA/POSITION-001')
+
+    const vacancyRiskFilter = screen.getByRole('combobox', {
+      name: 'Potential Position Vacancy (within 2 years)',
+    })
+    expect(screen.getByRole('columnheader', {
+      name: 'Potential Position Vacancy (within 2 years)',
+    })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Yes' })).toHaveValue('true')
+    expect(screen.getByRole('option', { name: 'No' })).toHaveValue('false')
+    expect(within(screen.getByLabelText('Position overview table')).getByText('Yes')).toBeInTheDocument()
+
+    fireEvent.change(vacancyRiskFilter, { target: { value: 'false' } })
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some(([input]) =>
+        String(input).includes('vacancy_risk=false'),
       )).toBe(true)
     })
   })
