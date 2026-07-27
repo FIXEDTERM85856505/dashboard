@@ -77,7 +77,7 @@
   margin: 0.75rem 0 0;
   border: 1px solid #002b49;
   background: var(--talent-card-blue);
-  color: #fff;
+  color: #000;
 }
 
 .nominationHeader > span,
