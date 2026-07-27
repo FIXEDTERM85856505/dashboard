@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.dependencies.access import (
+    authorize_position,
     authorize_nomination,
     get_request_id,
     require_if_match,
@@ -28,6 +29,8 @@ def update_nomination(
     request_id: Annotated[str, Depends(get_request_id)],
 ) -> NominationMutationRead:
     authorize_nomination(current_user, db, nomination_id, write=True)
+    if payload.position_id is not None:
+        authorize_position(current_user, payload.position_id, write=True)
     return NominationService(db).update(
         nomination_id, payload, current_user.actor, request_id
     )

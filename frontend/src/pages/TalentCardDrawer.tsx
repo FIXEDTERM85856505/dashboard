@@ -9,6 +9,8 @@ import {
   type CalibrationDetail,
   type TalentCardUpdate,
 } from '../api/calibration'
+import { getPositions, type PositionListItem, type ReadinessLevel } from '../api/dashboard'
+import { createNomination, deleteNomination, updateNomination } from '../api/nominations'
 import styles from './TalentCardDrawer.module.css'
 
 function toDraft(detail: CalibrationDetail): TalentCardUpdate {
@@ -97,6 +99,25 @@ function readinessLabel(readiness: string | undefined): string {
   }
 }
 
+type MeetingResultField =
+  | 'ready_now_result'
+  | 'ready_2_3_result'
+  | 'ready_3_5_result'
+
+const READINESS_POSITION_ROWS: Array<{
+  readiness: ReadinessLevel
+  label: string
+  noteField: MeetingResultField
+}> = [
+  { readiness: 'READY_NOW', label: 'Ready-Now for position', noteField: 'ready_now_result' },
+  { readiness: 'READY_2_3_YEARS', label: '2–3 yrs ready for position', noteField: 'ready_2_3_result' },
+  { readiness: 'READY_3_PLUS_YEARS', label: '3–5 yrs ready for position', noteField: 'ready_3_5_result' },
+]
+
+function positionLabel(position: Pick<PositionListItem, 'position_code' | 'position_name'>) {
+  return position.position_name || position.position_code
+}
+
 function checkStatusLabel(status: string | undefined): string {
   switch (status) {
     case 'MEET':
@@ -175,11 +196,30 @@ export function TalentCardDrawer({
     enabled: Boolean(positionId && talentId && validYear),
     retry: false,
   })
+  const positionOptionsQuery = useQuery({
+    queryKey: ['talent-card-position-options'],
+    queryFn: ({ signal }) => getPositions({
+      q: '',
+      positionLevel: '',
+      division: '',
+      functionName: '',
+      location: '',
+      vacancyRisk: '',
+      readiness: '',
+    }, 1, 100, signal),
+    enabled: validYear,
+    retry: false,
+  })
   const baseDraft = useMemo(
     () => (detailQuery.data ? toDraft(detailQuery.data) : null),
     [detailQuery.data],
   )
   const [draft, setDraft] = useState<TalentCardUpdate | null>(null)
+  const [newPositionIds, setNewPositionIds] = useState<Record<ReadinessLevel, string>>({
+    READY_NOW: '',
+    READY_2_3_YEARS: '',
+    READY_3_PLUS_YEARS: '',
+  })
 
   useEffect(() => {
     if (baseDraft) {
@@ -209,6 +249,37 @@ export function TalentCardDrawer({
     onSuccess: async (saved) => {
       queryClient.setQueryData(['talent-card-detail', positionId, talentId, year], saved)
       setDraft(toDraft(saved))
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['positions'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] }),
+        queryClient.invalidateQueries({ queryKey: ['managed-talents'] }),
+        queryClient.invalidateQueries({ queryKey: ['talent-review-cards'] }),
+      ])
+    },
+  })
+  const nominationMutation = useMutation({
+    mutationFn: async (command:
+      | { type: 'add'; positionId: string; readiness: ReadinessLevel }
+      | { type: 'update'; nominationId: string; version: number; positionId?: string; readiness?: ReadinessLevel }
+      | { type: 'delete'; nominationId: string; version: number }) => {
+      if (command.type === 'add') {
+        return createNomination(command.positionId, {
+          readiness: command.readiness,
+          source_type: 'DROPDOWN',
+          talent_id: talentId,
+        })
+      }
+      if (command.type === 'delete') {
+        return deleteNomination(command.nominationId, command.version)
+      }
+      return updateNomination(command.nominationId, {
+        version: command.version,
+        ...(command.positionId ? { position_id: command.positionId } : {}),
+        ...(command.readiness ? { readiness: command.readiness } : {}),
+      })
+    },
+    onSuccess: async () => {
+      await detailQuery.refetch()
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['positions'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] }),
@@ -279,6 +350,42 @@ export function TalentCardDrawer({
     )
   }
 
+  function canChangePositionAssignments() {
+    if (!canWrite || nominationMutation.isPending) {
+      return false
+    }
+    return !isDirty || window.confirm('Save or discard the current Talent Card changes before updating position assignments. Continue and discard the unsaved changes?')
+  }
+
+  function addPositionAssignment(readiness: ReadinessLevel) {
+    const selectedPositionId = newPositionIds[readiness]
+    if (!selectedPositionId || !canChangePositionAssignments()) {
+      return
+    }
+    nominationMutation.mutate(
+      { type: 'add', positionId: selectedPositionId, readiness },
+      { onSuccess: () => setNewPositionIds((current) => ({ ...current, [readiness]: '' })) },
+    )
+  }
+
+  function updatePositionAssignment(
+    nominationId: string,
+    version: number,
+    change: { positionId?: string; readiness?: ReadinessLevel },
+  ) {
+    if (!canChangePositionAssignments()) {
+      return
+    }
+    nominationMutation.mutate({ type: 'update', nominationId, version, ...change })
+  }
+
+  function deletePositionAssignment(nominationId: string, version: number, label: string) {
+    if (!canChangePositionAssignments() || !window.confirm(`Remove ${label} from this Talent Card?`)) {
+      return
+    }
+    nominationMutation.mutate({ type: 'delete', nominationId, version })
+  }
+
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (draft && canWrite && isDirty && !updateMutation.isPending) {
@@ -297,6 +404,11 @@ export function TalentCardDrawer({
     ? updateMutation.error.message
     : updateMutation.isError
       ? 'Save failed. Check the network or refresh and try again.'
+      : null
+  const nominationError = nominationMutation.error instanceof ApiError
+    ? nominationMutation.error.message
+    : nominationMutation.isError
+      ? 'Position assignment update failed. Refresh and try again.'
       : null
 
   return (
@@ -495,11 +607,88 @@ export function TalentCardDrawer({
                   {isSubmitted && <strong>Submitted — read-only</strong>}
                 </div>
                 <div className={styles.resultRows}>
-                  <label><span>Ready-Now for position</span><textarea aria-label="Ready-Now for position" disabled={!canWrite} rows={3} maxLength={5000} value={draft.meeting_result.ready_now_result || ''} onChange={(event) => updateResult('ready_now_result', nullableText(event.target.value))} /></label>
-                  <label><span>2–3 yrs ready for position</span><textarea aria-label="2–3 years ready for position" disabled={!canWrite} rows={3} maxLength={5000} value={draft.meeting_result.ready_2_3_result || ''} onChange={(event) => updateResult('ready_2_3_result', nullableText(event.target.value))} /></label>
-                  <label><span>3–5 yrs ready for position</span><textarea aria-label="3–5 years ready for position" disabled={!canWrite} rows={3} maxLength={5000} value={draft.meeting_result.ready_3_5_result || ''} onChange={(event) => updateResult('ready_3_5_result', nullableText(event.target.value))} /></label>
+                  {READINESS_POSITION_ROWS.map(({ readiness, label, noteField }) => {
+                    const assignments = (detailQuery.data.talent_nominations ?? []).filter(
+                      (nomination) => nomination.readiness === readiness,
+                    )
+                    const selectedPositionIds = new Set(assignments.map((item) => item.position_id))
+                    return (
+                      <section key={readiness} className={styles.positionAssignmentRow} aria-label={label}>
+                        <h3>{label}</h3>
+                        <div className={styles.positionAssignmentContent}>
+                          <div className={styles.assignmentList}>
+                            {assignments.map((assignment) => (
+                              <article key={assignment.id} className={styles.assignmentItem}>
+                                <strong>{assignment.position_name || assignment.position_code}</strong>
+                                <span>{assignment.position_code} · {assignment.division}{assignment.function_name ? ` / ${assignment.function_name}` : ''} · {assignment.location || '—'}</span>
+                                {canWrite && <div className={styles.assignmentActions}>
+                                  <label>
+                                    <span className={styles.visuallyHidden}>Change position for {assignment.position_code}</span>
+                                    <select
+                                      aria-label={`Change position for ${assignment.position_code}`}
+                                      disabled={nominationMutation.isPending}
+                                      value={assignment.position_id}
+                                      onChange={(event) => updatePositionAssignment(
+                                        assignment.id,
+                                        assignment.version,
+                                        { positionId: event.target.value },
+                                      )}
+                                    >
+                                      {(positionOptionsQuery.data?.items ?? []).map((position) => (
+                                        <option key={position.id} value={position.id}>{positionLabel(position)} · {position.position_code}</option>
+                                      ))}
+                                    </select>
+                                  </label>
+                                  <label>
+                                    <span className={styles.visuallyHidden}>Change readiness for {assignment.position_code}</span>
+                                    <select
+                                      aria-label={`Change readiness for ${assignment.position_code}`}
+                                      disabled={nominationMutation.isPending}
+                                      value={assignment.readiness}
+                                      onChange={(event) => updatePositionAssignment(
+                                        assignment.id,
+                                        assignment.version,
+                                        { readiness: event.target.value as ReadinessLevel },
+                                      )}
+                                    >
+                                      {READINESS_POSITION_ROWS.map((option) => (
+                                        <option key={option.readiness} value={option.readiness}>{option.label}</option>
+                                      ))}
+                                    </select>
+                                  </label>
+                                  <button type="button" aria-label={`Remove ${assignment.position_code}`} disabled={nominationMutation.isPending} onClick={() => deletePositionAssignment(assignment.id, assignment.version, assignment.position_code)}>Remove</button>
+                                </div>}
+                              </article>
+                            ))}
+                          </div>
+                          {canWrite && <div className={styles.addPositionAssignment}>
+                            <label>
+                              <span>Add position</span>
+                              <select
+                                aria-label={`Add position for ${label}`}
+                                disabled={nominationMutation.isPending || positionOptionsQuery.isPending}
+                                value={newPositionIds[readiness]}
+                                onChange={(event) => setNewPositionIds((current) => ({ ...current, [readiness]: event.target.value }))}
+                              >
+                                <option value="">Select a position</option>
+                                {(positionOptionsQuery.data?.items ?? []).map((position) => (
+                                  <option key={position.id} value={position.id} disabled={selectedPositionIds.has(position.id)}>{positionLabel(position)} · {position.position_code}</option>
+                                ))}
+                              </select>
+                            </label>
+                            <button type="button" aria-label={`Add ${label}`} disabled={!newPositionIds[readiness] || nominationMutation.isPending} onClick={() => addPositionAssignment(readiness)}>Add</button>
+                          </div>}
+                          <label className={styles.resultNote}>
+                            <span>Meeting note</span>
+                            <textarea aria-label={`${label} meeting note`} disabled={!canWrite} rows={3} maxLength={5000} value={draft.meeting_result[noteField] || ''} onChange={(event) => updateResult(noteField, nullableText(event.target.value))} />
+                          </label>
+                        </div>
+                      </section>
+                    )
+                  })}
                   <label><span>Next Step Development<small>Next step Development Action</small></span><textarea aria-label="Next Step Development" disabled={!canWrite} rows={3} maxLength={5000} value={draft.meeting_result.development_action || ''} onChange={(event) => updateResult('development_action', nullableText(event.target.value))} /></label>
                 </div>
+                {nominationError && <p className={styles.assignmentError} role="alert">{nominationError}</p>}
               </section>
             </div>
 

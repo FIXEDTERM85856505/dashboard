@@ -19,6 +19,11 @@ export const calibrationDetail: CalibrationDetail = {
     cross_gb: false, status: 'DRAFT',
     version: 1,
   }],
+  talent_nominations: [{
+    id: 'nomination-1', position_id: 'position-1', position_code: 'AAA/POSITION-001',
+    position_name: '示例岗位', division: 'AAA', function_name: 'Engineering', location: 'CN',
+    readiness: 'READY_NOW', version: 1,
+  }],
   assessment: {
     version: 1,
     competency_leadership: '现有领导力评估', potential_willingness: null,

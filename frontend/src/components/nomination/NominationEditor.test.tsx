@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { NominationSummary } from '../../api/dashboard'
 import { NominationEditor } from './NominationEditor'
@@ -47,16 +48,18 @@ function renderEditor(
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
   render(
-    <QueryClientProvider client={client}>
-      <NominationEditor
-        positionId="position-1"
-        readiness="READY_NOW"
-        label="Ready-now"
-        nominations={nominations}
-        onChanged={onChanged}
-        readOnly={readOnly}
-      />
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={client}>
+        <NominationEditor
+          positionId="position-1"
+          readiness="READY_NOW"
+          label="Ready-now"
+          nominations={nominations}
+          onChanged={onChanged}
+          readOnly={readOnly}
+        />
+      </QueryClientProvider>
+    </MemoryRouter>,
   )
   return onChanged
 }
@@ -203,7 +206,7 @@ describe('提名编辑器', () => {
 
     expect(screen.getByRole('link', { name: '示例人才甲' })).toHaveAttribute(
       'href',
-      '/positions/position-1/talents/talent-1/calibration?year=2027',
+      '/positions/position-1/talents/talent-1/talent-card?year=2027',
     )
     fireEvent.change(screen.getByRole('combobox', { name: 'Change readiness for 示例人才甲' }), {
       target: { value: 'READY_2_3_YEARS' },

@@ -84,7 +84,12 @@ def get_calibration_detail(
     year: Annotated[int, Query(ge=2000, le=2100)],
 ) -> CalibrationDetailRead:
     authorize_position(current_user, position_id)
-    return CalibrationService(db).get_detail(position_id, talent_id, year)
+    return CalibrationService(db).get_detail(
+        position_id,
+        talent_id,
+        year,
+        None if current_user.all_positions else current_user.position_ids,
+    )
 
 
 @router.get(
@@ -99,7 +104,12 @@ def get_incumbent_talent_card(
     year: Annotated[int, Query(ge=2000, le=2100)],
 ) -> CalibrationDetailRead:
     authorize_position(current_user, position_id)
-    return CalibrationService(db).get_incumbent_card(position_id, talent_id, year)
+    return CalibrationService(db).get_incumbent_card(
+        position_id,
+        talent_id,
+        year,
+        None if current_user.all_positions else current_user.position_ids,
+    )
 
 
 @router.put(

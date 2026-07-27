@@ -112,6 +112,18 @@ class CalibrationNomination(BaseModel):
     version: int
 
 
+class TalentCardNomination(BaseModel):
+    id: UUID
+    position_id: UUID
+    position_code: str
+    position_name: str | None
+    division: str
+    function_name: str | None
+    location: str | None
+    readiness: ReadinessLevel
+    version: int
+
+
 class AssessmentData(BaseModel):
     version: int = Field(ge=0)
     competency_leadership: str | None = Field(default=None, max_length=5000)
@@ -209,6 +221,7 @@ class CalibrationDetailRead(BaseModel):
     position: CalibrationPosition
     talent: CalibrationTalent
     nominations: list[CalibrationNomination]
+    talent_nominations: list[TalentCardNomination] = Field(default_factory=list)
     assessment: AssessmentRead
     checks: list[RuleResult]
     meeting_result: CalibrationDraftRead

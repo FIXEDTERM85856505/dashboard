@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
+import { Link } from 'react-router-dom'
 import type { NominationSummary, ReadinessLevel } from '../../api/dashboard'
 import {
   createNomination,
@@ -346,11 +347,11 @@ function NominationTag({
     <li className={styles.nominationTag}>
       <div className={styles.tagHeading}>
         {nomination.source_type === 'DROPDOWN' && nomination.talent_id ? (
-          <a
-            href={`/positions/${positionId}/talents/${nomination.talent_id}/calibration?year=2027`}
+          <Link
+            to={`/positions/${positionId}/talents/${nomination.talent_id}/talent-card?year=2027`}
           >
             {name}
-          </a>
+          </Link>
         ) : (
           <span className={styles.manualType}>{readOnly ? name : 'Manual'}</span>
         )}

@@ -90,7 +90,7 @@ describe('Talent Card drawer', () => {
     fireEvent.change(screen.getByLabelText('Position function'), { target: { value: 'LOG' } })
     fireEvent.change(screen.getByLabelText('Position location'), { target: { value: 'Suzhou' } })
     fireEvent.change(screen.getByLabelText('Competency & Leadership'), { target: { value: '虚构更新评估' } })
-    fireEvent.change(screen.getByLabelText('Ready-Now for position'), { target: { value: 'Ready now' } })
+    fireEvent.change(screen.getByLabelText('Ready-Now for position meeting note'), { target: { value: 'Ready now' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
     await waitFor(() => {
@@ -153,6 +153,89 @@ describe('Talent Card drawer', () => {
     confirmMock.mockRestore()
   })
 
+  it('可新增、调整和移除人才的岗位提名，并从同一份提名数据刷新卡片', async () => {
+    let detail = structuredClone(calibrationDetail)
+    const positions = [
+      {
+        id: 'position-1', position_code: 'AAA/POSITION-001', position_name: '示例岗位',
+        position_level: 'L2', division: 'AAA', function_name: 'Engineering', location: 'CN',
+        incumbent_talent_id: null, incumbent_name: null, vacancy_risk: false,
+        nominations: { ready_now: [], ready_2_3_years: [], ready_3_plus_years: [] }, reminders: [],
+      },
+      {
+        id: 'position-2', position_code: 'BBB/POSITION-002', position_name: '目标岗位',
+        position_level: 'L3', division: 'BBB', function_name: 'Operations', location: 'DE',
+        incumbent_talent_id: null, incumbent_name: null, vacancy_risk: false,
+        nominations: { ready_now: [], ready_2_3_years: [], ready_3_plus_years: [] }, reminders: [],
+      },
+    ]
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      const method = init?.method || 'GET'
+      if (url.includes('/positions?')) {
+        return Promise.resolve({ ok: true, status: 200, json: async () => ({ items: positions, total: 2, page: 1, page_size: 100, total_pages: 1 }) })
+      }
+      if (url.includes('/talent-card') && method === 'GET') {
+        return Promise.resolve({ ok: true, status: 200, json: async () => detail })
+      }
+      if (url.endsWith('/positions/position-2/nominations') && method === 'POST') {
+        const nomination = {
+          id: 'nomination-2', position_id: 'position-2', position_code: 'BBB/POSITION-002',
+          position_name: '目标岗位', division: 'BBB', function_name: 'Operations', location: 'DE',
+          readiness: 'READY_2_3_YEARS' as const, version: 1,
+        }
+        detail = { ...detail, talent_nominations: [...detail.talent_nominations, nomination] }
+        return Promise.resolve({ ok: true, status: 201, json: async () => nomination })
+      }
+      if (url.endsWith('/nominations/nomination-2') && method === 'PATCH') {
+        const body = JSON.parse(String(init?.body || '{}'))
+        detail = {
+          ...detail,
+          talent_nominations: detail.talent_nominations.map((item) => item.id === 'nomination-2'
+            ? { ...item, readiness: body.readiness || item.readiness, position_id: body.position_id || item.position_id, version: 2 }
+            : item),
+        }
+        return Promise.resolve({ ok: true, status: 200, json: async () => ({}) })
+      }
+      if (url.endsWith('/nominations/nomination-2') && method === 'DELETE') {
+        detail = { ...detail, talent_nominations: detail.talent_nominations.filter((item) => item.id !== 'nomination-2') }
+        return Promise.resolve({ ok: true, status: 204, json: async () => null })
+      }
+      return Promise.resolve({ ok: true, status: 200, json: async () => ({}) })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const confirmMock = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    renderDrawer()
+
+    const addPosition = await screen.findByLabelText('Add position for 2–3 yrs ready for position')
+    fireEvent.change(addPosition, { target: { value: 'position-2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add 2–3 yrs ready for position' }))
+
+    await waitFor(() => {
+      const call = fetchMock.mock.calls.find(([input, init]) =>
+        String(input).endsWith('/positions/position-2/nominations') && init?.method === 'POST',
+      )
+      expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
+        talent_id: 'talent-2', readiness: 'READY_2_3_YEARS', source_type: 'DROPDOWN',
+      })
+    })
+    const readinessSelect = await screen.findByLabelText('Change readiness for BBB/POSITION-002')
+    fireEvent.change(readinessSelect, { target: { value: 'READY_3_PLUS_YEARS' } })
+    await waitFor(() => {
+      const call = fetchMock.mock.calls.find(([input, init]) =>
+        String(input).endsWith('/nominations/nomination-2') && init?.method === 'PATCH',
+      )
+      expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({ version: 1, readiness: 'READY_3_PLUS_YEARS' })
+    })
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove BBB/POSITION-002' }))
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some(([input, init]) =>
+        String(input).endsWith('/nominations/nomination-2') && init?.method === 'DELETE',
+      )).toBe(true)
+    })
+    confirmMock.mockRestore()
+  })
+
   it('Viewer 只能查看，不会获得保存或修改控件', async () => {
     installTalentCardFetch()
     renderDrawer(true)
@@ -181,7 +264,7 @@ describe('Talent Card drawer', () => {
     expect(screen.getByRole('img', { name: /Profile avatar placeholder/ })).toBeInTheDocument()
     expect(screen.queryByText('Mobility Check')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Competency & Leadership')).toBeDisabled()
-    expect(screen.getByLabelText('Ready-Now for position')).toBeDisabled()
+    expect(screen.getByLabelText('Ready-Now for position meeting note')).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
     expect(screen.getByText('Your current role has read-only access.')).toBeInTheDocument()
   })

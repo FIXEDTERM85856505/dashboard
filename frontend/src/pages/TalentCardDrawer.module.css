@@ -714,6 +714,144 @@
   padding: 0.45rem 0.6rem;
 }
 
+.positionAssignmentRow {
+  display: grid;
+  grid-template-columns: minmax(12rem, 0.38fr) minmax(0, 1fr);
+  border-bottom: 1px solid #aebbc2;
+}
+
+.positionAssignmentRow > h3 {
+  margin: 0;
+  padding: 0.58rem 0.68rem;
+  border-right: 1px solid #aebbc2;
+  color: #000;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.positionAssignmentContent {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.5rem 0.6rem;
+}
+
+.assignmentList {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.assignmentItem {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid #b9d8e8;
+  border-left: 3px solid var(--color-accent);
+  background: #f5fafc;
+}
+
+.assignmentItem > strong {
+  color: #005691;
+  font-size: 0.86rem;
+}
+
+.assignmentItem > span {
+  color: #4e5d64;
+  font-size: 0.75rem;
+}
+
+.assignmentActions,
+.addPositionAssignment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 0.35rem;
+  align-items: end;
+}
+
+.addPositionAssignment {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-top: 0.1rem;
+}
+
+.assignmentActions label,
+.addPositionAssignment label {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.addPositionAssignment label > span {
+  color: #000;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.assignmentActions select,
+.addPositionAssignment select {
+  min-height: 2.25rem;
+  min-width: 0;
+  border: 1px solid #aebbc2;
+  border-radius: 0;
+  background: #fff;
+  color: #111;
+  font: inherit;
+  font-size: 0.77rem;
+}
+
+.assignmentActions button,
+.addPositionAssignment button {
+  min-height: 2.25rem;
+  padding: 0 0.65rem;
+  border: 1px solid #7892a0;
+  border-radius: 0;
+  background: #fff;
+  color: #005691;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.77rem;
+  font-weight: 700;
+}
+
+.assignmentActions button:hover:not(:disabled),
+.addPositionAssignment button:hover:not(:disabled) {
+  border-color: #005691;
+  background: #eaf5fb;
+}
+
+.assignmentActions button:disabled,
+.addPositionAssignment button:disabled,
+.assignmentActions select:disabled,
+.addPositionAssignment select:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.resultNote {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.resultNote > span {
+  color: #4e5d64;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.assignmentError {
+  margin: 0;
+  padding: 0.45rem 0.68rem;
+  color: var(--color-danger);
+  font-size: 0.8rem;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .drawerFooter {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -891,6 +1029,19 @@
   .resultRows label > span {
     border-right: 0;
     border-bottom: 1px solid #d4dce0;
+  }
+
+  .positionAssignmentRow {
+    grid-template-columns: 1fr;
+  }
+
+  .positionAssignmentRow > h3 {
+    border-right: 0;
+    border-bottom: 1px solid #d4dce0;
+  }
+
+  .assignmentActions {
+    grid-template-columns: 1fr;
   }
 
   .drawerFooter {

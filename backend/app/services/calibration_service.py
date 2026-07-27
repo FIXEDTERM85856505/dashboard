@@ -25,6 +25,7 @@ from app.schemas.calibration import (
     CalibrationNomination,
     CalibrationPosition,
     CalibrationTalent,
+    TalentCardNomination,
     TalentCardPositionData,
     TalentCardSaveData,
     TalentCardTalentData,
@@ -96,24 +97,42 @@ class CalibrationService:
         position_id: UUID,
         talent_id: UUID,
         year: int,
+        authorized_position_ids: frozenset[UUID] | None = None,
     ) -> CalibrationDetailRead:
         position, talent, nominations = self._get_context(position_id, talent_id)
         assessment = self.session.get(TalentAssessment, talent_id)
         result = self._get_result(position_id, talent_id, year)
-        return self._detail_read(position, talent, nominations, assessment, result, year)
+        return self._detail_read(
+            position,
+            talent,
+            nominations,
+            assessment,
+            result,
+            year,
+            authorized_position_ids,
+        )
 
     def get_incumbent_card(
         self,
         position_id: UUID,
         talent_id: UUID,
         year: int,
+        authorized_position_ids: frozenset[UUID] | None = None,
     ) -> CalibrationDetailRead:
         position, talent, nominations = self._get_incumbent_context(
             position_id, talent_id
         )
         assessment = self.session.get(TalentAssessment, talent_id)
         result = self._get_result(position_id, talent_id, year)
-        return self._detail_read(position, talent, nominations, assessment, result, year)
+        return self._detail_read(
+            position,
+            talent,
+            nominations,
+            assessment,
+            result,
+            year,
+            authorized_position_ids,
+        )
 
     def save_incumbent_card(
         self,
@@ -159,7 +178,12 @@ class CalibrationService:
         except Exception:
             self.session.rollback()
             raise
-        return self.get_incumbent_card(position_id, talent_id, year)
+        return self.get_incumbent_card(
+            position_id,
+            talent_id,
+            year,
+            authorized_position_ids,
+        )
 
     def save_assessment(
         self,
@@ -532,7 +556,14 @@ class CalibrationService:
         position_statement = select(Position).where(
             Position.id == position_id,
             Position.is_active.is_(True),
-            Position.incumbent_talent_id == talent_id,
+            or_(
+                Position.incumbent_talent_id == talent_id,
+                exists().where(
+                    Nomination.position_id == Position.id,
+                    Nomination.talent_id == talent_id,
+                    Nomination.is_deleted.is_(False),
+                ),
+            ),
         )
         if for_update:
             position_statement = position_statement.with_for_update()
@@ -650,6 +681,7 @@ class CalibrationService:
         assessment: TalentAssessment | None,
         result: CalibrationResult | None,
         year: int,
+        authorized_position_ids: frozenset[UUID] | None = None,
     ) -> CalibrationDetailRead:
         return CalibrationDetailRead(
             position=CalibrationPosition.model_validate(position, from_attributes=True),
@@ -658,10 +690,46 @@ class CalibrationService:
                 CalibrationNomination.model_validate(item, from_attributes=True)
                 for item in nominations
             ],
+            talent_nominations=self._talent_nominations(
+                talent.id,
+                authorized_position_ids,
+            ),
             assessment=self._assessment_read(assessment),
             checks=RuleService(self.session).talent_checks(talent, nominations, assessment),
             meeting_result=self._draft_read(result, year, nominations),
         )
+
+    def _talent_nominations(
+        self,
+        talent_id: UUID,
+        authorized_position_ids: frozenset[UUID] | None,
+    ) -> list[TalentCardNomination]:
+        statement = (
+            select(Nomination, Position)
+            .join(Position, Nomination.position_id == Position.id)
+            .where(
+                Nomination.talent_id == talent_id,
+                Nomination.is_deleted.is_(False),
+                Position.is_active.is_(True),
+            )
+            .order_by(Position.position_code, Nomination.readiness, Nomination.created_at)
+        )
+        if authorized_position_ids is not None:
+            statement = statement.where(Position.id.in_(authorized_position_ids))
+        return [
+            TalentCardNomination(
+                id=nomination.id,
+                position_id=position.id,
+                position_code=position.position_code,
+                position_name=position.position_name,
+                division=position.division,
+                function_name=position.function_name,
+                location=position.location,
+                readiness=nomination.readiness,
+                version=nomination.version,
+            )
+            for nomination, position in self.session.execute(statement).all()
+        ]
 
     @staticmethod
     def _assessment_read(assessment: TalentAssessment | None) -> AssessmentRead:

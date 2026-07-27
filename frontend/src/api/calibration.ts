@@ -73,6 +73,17 @@ export interface CalibrationDetail {
     status: string
     version: number
   }>
+  talent_nominations: Array<{
+    id: string
+    position_id: string
+    position_code: string
+    position_name: string | null
+    division: string
+    function_name: string | null
+    location: string | null
+    readiness: ReadinessLevel
+    version: number
+  }>
   assessment: AssessmentRead
   checks: RuleResult[]
   meeting_result: CalibrationDraftRead

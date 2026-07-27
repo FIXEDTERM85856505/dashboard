@@ -35,6 +35,7 @@ export interface CreateNominationPayload {
 
 export interface UpdateNominationPayload {
   version: number
+  position_id?: string
   readiness?: ReadinessLevel
   manual_input?: string
   nomination_note?: string | null

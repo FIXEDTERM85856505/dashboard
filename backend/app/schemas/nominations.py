@@ -41,6 +41,7 @@ class NominationCreate(BaseModel):
 
 class NominationPatch(BaseModel):
     version: int = Field(ge=1)
+    position_id: UUID | None = None
     readiness: ReadinessLevel | None = None
     manual_input: str | None = Field(default=None, max_length=500)
     nomination_note: str | None = Field(default=None, max_length=2000)
