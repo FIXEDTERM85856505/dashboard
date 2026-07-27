@@ -222,6 +222,9 @@
   padding: 0.65rem;
   background: #fff;
   color: #fff;
+  font-family: Arial, "Microsoft YaHei", "PingFang SC", sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.35;
 }
 
 .profilePanel h2,
@@ -232,9 +235,9 @@
 }
 
 .profilePanel h2 {
-  font-size: 0.9rem;
+  font-size: 1rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.015em;
 }
 
 
@@ -302,7 +305,7 @@
 }
 
 .nameField > span {
-  font-size: 0.68rem !important;
+  font-size: 0.7rem !important;
 }
 
 .nameField input {
@@ -325,8 +328,8 @@
   background: #fff;
   color: #111;
   font: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.82rem;
+  font-weight: 700;
 }
 
 .genderTitle:enabled {
@@ -369,7 +372,7 @@
   padding-bottom: 0.5rem;
   border-bottom: 1px dotted #667780;
   color: #fff;
-  font-size: 0.67rem;
+  font-size: 0.7rem;
 }
 
 .protectedMeta span {
@@ -379,7 +382,8 @@
 
 .protectedMeta strong {
   color: #fff;
-  font-size: 0.76rem;
+  font-size: 0.84rem;
+  font-weight: 700;
 }
 
 .profileDivider {
@@ -389,18 +393,22 @@
 }
 
 .profilePanel h3 {
-  font-size: 0.83rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
 }
 
 .profileFields label > span {
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
 
 .profileFields input {
-  font-weight: 600;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.005em;
 }
 
 
