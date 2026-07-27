@@ -1445,9 +1445,8 @@
   padding: 0 0.7rem 0.65rem;
   color: #111;
   font-family: 'Microsoft YaHei', '微软雅黑', sans-serif;
-  font-weight: 700;
   font-size: 0.85rem;
-  font-weight: 700;
+  font-weight: 400;
   line-height: 1.2;
   text-align: left;
 }
@@ -1499,6 +1498,18 @@
   border-right: 1px solid #000;
 }
 
+.checkTable td[data-status='Warning'] {
+  color: #a66200;
+}
+
+.checkTable td[data-status='Meet'] {
+  color: #007c3c;
+}
+
+.checkTable td[data-status='Not meet'] {
+  color: #b42318;
+}
+
 .checkTable th:last-child,
 .checkTable td:last-child {
   border-right: 0;
@@ -1512,10 +1523,6 @@
   font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.2;
-  text-align: left;
-}
-
-.pageCard .checkTable th {
   text-align: center;
 }
 
@@ -1540,9 +1547,8 @@
   border-top: 1px solid #000;
   color: #111;
   font-family: 'Microsoft YaHei', '微软雅黑', sans-serif;
-  font-weight: 700;
   font-size: 0.85rem;
-  font-weight: 700;
+  font-weight: 400;
   line-height: 1.2;
   text-align: center;
 }

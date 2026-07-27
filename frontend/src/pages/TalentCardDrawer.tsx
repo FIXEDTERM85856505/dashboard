@@ -660,7 +660,7 @@ export function TalentCardDrawer({
                   <tbody>
                     <tr>
                       {talentCheckRows(detailQuery.data).map((check) => (
-                        <td key={check.code}>{check.value}</td>
+                        <td key={check.code} data-status={check.value}>{check.value}</td>
                       ))}
                     </tr>
                   </tbody>
