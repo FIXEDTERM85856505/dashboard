@@ -14,6 +14,8 @@ def get_dashboard_filters(
     location: Annotated[str | None, Query(max_length=80)] = None,
     vacancy_risk: bool | None = None,
     readiness: ReadinessLevel | None = None,
+    cross_gb: bool | None = None,
+    cross_function: bool | None = None,
 ) -> DashboardFilters:
     return DashboardFilters(
         q=q,
@@ -23,4 +25,6 @@ def get_dashboard_filters(
         location=location,
         vacancy_risk=vacancy_risk,
         readiness=readiness,
+        cross_gb=cross_gb,
+        cross_function=cross_function,
     )
