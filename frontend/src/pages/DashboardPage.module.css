@@ -223,12 +223,18 @@
   margin-top: 0.1rem;
   color: var(--color-text-muted);
   font-size: 0.6875rem;
-  font-family: SimSun, 'Songti SC', serif;
+  font-family: 'Microsoft YaHei', '微软雅黑', sans-serif;
   font-weight: 400;
   line-height: 1.2;
   white-space: normal;
   letter-spacing: 0;
   text-transform: none;
+}
+
+.metrics dt:has(.vacancyQualifier),
+.filters label:has(.vacancyQualifier) > span {
+  text-align: center;
+  white-space: nowrap;
 }
 
 .metrics dd {

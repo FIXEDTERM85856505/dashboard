@@ -1493,6 +1493,8 @@
 
 .checkTable th,
 .checkTable td {
+  width: calc(100% / 6);
+  box-sizing: border-box;
   min-width: 0;
   border-right: 1px solid #000;
 }
@@ -1516,15 +1518,17 @@
 .checkTable th > span,
 .checkTable th small {
   display: block;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  white-space: nowrap;
 }
 
 .checkTable th small {
   margin-top: 0.22rem;
   color: #33434d;
-  font-size: 0.66rem;
+  font-size: 0.62rem;
   font-weight: 400;
   line-height: 1.2;
+  text-align: center;
 }
 
 .checkTable td {
@@ -1536,7 +1540,7 @@
   font-size: 0.85rem;
   font-weight: 700;
   line-height: 1.2;
-  text-align: left;
+  text-align: center;
 }
 
 @media (max-width: 48rem) {
