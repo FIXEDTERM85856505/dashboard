@@ -94,9 +94,9 @@ describe('Talent Card drawer', () => {
       'Position Nomination2027 ready for 示例岗位DivisionAAAFunctionEngineering',
     )
     expect(screen.getByLabelText('Nomination sequence')).toBeEmptyDOMElement()
-    fireEvent.change(name, { target: { value: '虚构修改人员' } })
+    fireEvent.change(name, { target: { value: 'Ms. 虚构修改人员' } })
     fireEvent.change(screen.getByLabelText('Gender title'), { target: { value: 'female' } })
-    expect(name).toHaveValue('Mrs. 虚构修改人员')
+    expect(name).toHaveValue('Ms. 虚构修改人员')
     expect(screen.getByRole('img', { name: /female gender selected/ })).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Position name'), { target: { value: '虚构修改岗位' } })
     fireEvent.change(screen.getByLabelText('Position level'), { target: { value: 'L6' } })
@@ -135,7 +135,7 @@ describe('Talent Card drawer', () => {
     const saveCall = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT')
     const payload = JSON.parse(String(saveCall?.[1]?.body))
     expect(payload).toMatchObject({
-      talent: { version: 1, display_name: 'Mrs. 虚构修改人员' },
+      talent: { version: 1, display_name: 'Ms. 虚构修改人员' },
       position: {
         version: 1,
         position_name: '虚构修改岗位',

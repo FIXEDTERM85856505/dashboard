@@ -1510,6 +1510,37 @@
   color: #b42318;
 }
 
+/* Keep the left profile hierarchy calm and consistent with the card body. */
+.profilePanel {
+  font-family: var(--font-sans);
+}
+
+.profilePanel h2,
+.profilePanel h3 {
+  font-weight: 600;
+}
+
+.profilePanel label > span,
+.profileFields label > span,
+.workHistorySummary > span {
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.profilePanel input,
+.profileFields input,
+.protectedMeta strong,
+.retainField em,
+.workHistorySummary p,
+.genderTitle {
+  font-weight: 400;
+}
+
+.nameField input {
+  font-weight: 600 !important;
+}
+
 .checkTable th:last-child,
 .checkTable td:last-child {
   border-right: 0;

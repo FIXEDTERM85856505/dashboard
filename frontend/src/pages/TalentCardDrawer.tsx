@@ -82,15 +82,10 @@ function profileGenderFromName(displayName: string): ProfileGender {
 }
 
 function withGenderTitle(displayName: string, gender: ProfileGender): string {
-  const name = displayName.replace(/^(?:(?:mr|mrt|mrs|mrss|ms)\.?)\s+/i, '').trim()
-  if (gender === 'male') {
-    return name ? `Mr. ${name}` : ''
-  }
-  if (gender === 'female') {
-    return name ? `Mrs. ${name}` : ''
-  }
-  return name
+  void gender
+  return displayName.trim()
 }
+
 
 function readinessLabel(readiness: string | undefined): string {
   switch (readiness) {
