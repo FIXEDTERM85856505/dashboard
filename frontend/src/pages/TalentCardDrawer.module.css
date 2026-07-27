@@ -1515,6 +1515,10 @@
   text-align: left;
 }
 
+.pageCard .checkTable th {
+  text-align: center;
+}
+
 .checkTable th > span,
 .checkTable th small {
   display: block;
