@@ -120,6 +120,7 @@ class TalentAdminRead(BaseModel):
     key_to_retain: bool | None
     is_active: bool
     version: int
+    talent_card_available: bool = False
     nominations: list[TalentAdminNominationRead] = Field(default_factory=list)
 
 
@@ -129,3 +130,14 @@ class TalentAdminPage(BaseModel):
     page: int
     page_size: int
     total_pages: int
+
+
+class TalentCardPdfExportRequest(BaseModel):
+    talent_ids: list[UUID] = Field(min_length=1, max_length=100)
+    year: int = Field(ge=2000, le=2100)
+
+    @model_validator(mode="after")
+    def require_unique_talents(self) -> Self:
+        if len(set(self.talent_ids)) != len(self.talent_ids):
+            raise ValueError("talent_ids 不能重复。")
+        return self

@@ -47,3 +47,15 @@ export function exportLatestDashboardWorkbook() {
     },
   })
 }
+
+
+export function exportTalentCardPdfs(talentIds: string[], year = 2027) {
+  return apiFileRequest('/export/talent-cards/pdf', {
+    method: "POST",
+    headers: {
+      Accept: 'application/zip',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ talent_ids: talentIds, year }),
+  })
+}

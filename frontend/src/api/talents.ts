@@ -18,6 +18,7 @@ export interface ManagedTalent {
   key_to_retain: boolean | null
   is_active: boolean
   version: number
+  talent_card_available: boolean
   nominations: Array<{
     position_id: string
     position_code: string

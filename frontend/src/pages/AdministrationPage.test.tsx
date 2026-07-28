@@ -24,6 +24,7 @@ const managedTalent: ManagedTalent = {
   key_to_retain: true,
   is_active: true,
   version: 1,
+  talent_card_available: true,
   nominations: [
     {
       position_id: 'position-1',
@@ -65,6 +66,17 @@ function installAdministrationFetch() {
         update_count: 0,
         row_count: 1,
       }))
+    }
+    if (url.includes('/export/talent-cards/pdf')) {
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        headers: new Headers({
+          'Content-Disposition': 'attachment; filename="talent-cards-2027.zip"',
+        }),
+        blob: async () => new Blob(['pdf-archive']),
+        json: async () => ({}),
+      })
     }
     if (url.includes('/export/excel')) {
       return Promise.resolve({
@@ -224,5 +236,38 @@ describe('Administration', () => {
         String(input).endsWith('/talents/talent-created') && init?.method === 'DELETE',
       )).toBe(true)
     })
+  })
+  it("exports one PDF per selected person from the current page", async () => {
+    const fetchMock = installAdministrationFetch()
+    Object.defineProperty(URL, "createObjectURL", {
+      configurable: true,
+      value: vi.fn(() => "blob:talent-card-pdfs"),
+    })
+    Object.defineProperty(URL, "revokeObjectURL", {
+      configurable: true,
+      value: vi.fn(),
+    })
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined)
+    renderAdministration()
+
+    await screen.findByText("示例人员甲")
+    fireEvent.click(screen.getByRole("checkbox", {
+      name: "Select all available Talent Cards on this page",
+    }))
+    expect(screen.getByText("1 selected")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Export Talent Card PDFs" }))
+
+    await waitFor(() => {
+      const exportCall = fetchMock.mock.calls.find(([input]) =>
+        String(input).includes("/export/talent-cards/pdf"),
+      )
+      expect(exportCall?.[1]?.method).toBe("POST")
+      expect(JSON.parse(String(exportCall?.[1]?.body))).toEqual({
+        talent_ids: ["talent-1"],
+        year: 2027,
+      })
+    })
+    expect(URL.createObjectURL).toHaveBeenCalled()
+    expect(await screen.findByText(/one PDF for each selected person/)).toBeInTheDocument()
   })
 })

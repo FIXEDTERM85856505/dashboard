@@ -116,7 +116,10 @@ class TalentAdminService:
         talents = self.session.scalars(
             select(Talent)
             .where(*clauses)
-            .options(selectinload(Talent.nominations).joinedload(Nomination.position))
+            .options(
+                selectinload(Talent.incumbent_positions),
+                selectinload(Talent.nominations).joinedload(Nomination.position),
+            )
             .order_by(func.lower(Talent.display_name), Talent.id)
             .offset((page - 1) * page_size)
             .limit(page_size)
@@ -284,8 +287,18 @@ class TalentAdminService:
         payload = {
             field_name: getattr(talent, field_name)
             for field_name in TalentAdminRead.model_fields
-            if field_name != "nominations"
+            if field_name not in {"nominations", "talent_card_available"}
         }
         return TalentAdminRead.model_validate(
-            {**payload, "nominations": nominations}
+            {
+                **payload,
+                "talent_card_available": any(
+                    position.is_active for position in talent.incumbent_positions
+                )
+                or any(
+                    not item.is_deleted and item.position.is_active
+                    for item in talent.nominations
+                ),
+                "nominations": nominations,
+            }
         )

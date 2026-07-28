@@ -1,5 +1,6 @@
 from io import BytesIO
 from uuid import UUID, uuid4
+from zipfile import ZipFile
 
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
@@ -91,6 +92,7 @@ def test_hr_admin_talent_crud_is_versioned_audited_and_delete_safe(
             "key_to_retain": True,
             "is_active": True,
             "version": 1,
+            "talent_card_available": False,
             "nominations": [],
         }
         assert duplicate.status_code == 409
@@ -201,6 +203,7 @@ def test_talent_admin_list_includes_saved_position_nominations(
         )
 
     assert response.status_code == 200
+    assert response.json()["items"][0]["talent_card_available"] is True
     assert response.json()["items"][0]["nominations"] == [
         {
             "position_id": str(position_id),
@@ -234,6 +237,11 @@ def test_talent_admin_endpoints_reject_non_hr_roles_and_unauthenticated(
             {"headers": {"If-Match": '"1"'}},
         ),
         ("GET", "/api/v1/export/position-incumbent/excel", {}),
+        (
+            "POST",
+            "/api/v1/export/talent-cards/pdf",
+            {"json": {"talent_ids": [str(uuid4())], "year": 2027}},
+        ),
     )
 
     try:
@@ -266,6 +274,88 @@ def test_talent_admin_endpoints_reject_non_hr_roles_and_unauthenticated(
         assert response.json()["error"]["code"] == "AUTHENTICATION_REQUIRED"
     finally:
         app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_selected_talent_cards_export_as_individual_pdfs(
+    session_factory: sessionmaker[Session],
+) -> None:
+    with session_factory() as session:
+        incumbent = Talent(
+            employee_ref="PDF-INCUMBENT-001",
+            display_name="虚构 PDF 在职人员",
+            division="PDF",
+            function_name="Engineering",
+            location="Test Location",
+        )
+        successor = Talent(
+            employee_ref="PDF-SUCCESSOR-001",
+            display_name="虚构 PDF 提名人员",
+            division="PDF",
+            function_name="Engineering",
+            location="Test Location",
+        )
+        incumbent_position = Position(
+            position_code="PDF-POSITION-001",
+            position_name="虚构 PDF 在职岗位",
+            division="PDF",
+        )
+        successor_position = Position(
+            position_code="PDF-POSITION-002",
+            position_name="虚构 PDF 提名岗位",
+            division="PDF",
+        )
+        session.add_all([
+            incumbent, successor, incumbent_position, successor_position,
+        ])
+        session.flush()
+        incumbent_position.incumbent_talent_id = incumbent.id
+        session.add(
+            Nomination(
+                position_id=successor_position.id,
+                talent_id=successor.id,
+                readiness=ReadinessLevel.READY_NOW,
+                source_type=NominationSource.DROPDOWN,
+                created_by="test-user",
+                updated_by="test-user",
+            )
+        )
+        incumbent_id = incumbent.id
+        successor_id = successor.id
+        session.commit()
+
+    with TestClient(app) as client:
+        exported = client.post(
+            "/api/v1/export/talent-cards/pdf",
+            json={
+                "talent_ids": [str(incumbent_id), str(successor_id)],
+                "year": 2027,
+            },
+            headers={"X-Request-ID": "talent-card-pdf-export-test"},
+        )
+
+    assert exported.status_code == 200
+    assert exported.headers["content-type"].startswith("application/zip")
+    assert exported.headers["x-export-row-count"] == "2"
+    with ZipFile(BytesIO(exported.content)) as archive:
+        names = archive.namelist()
+        assert names == [
+            "001-PDF-POSITION-001-talent-card.pdf",
+            "002-PDF-POSITION-002-talent-card.pdf",
+        ]
+        assert all(archive.read(name).startswith(b"%PDF-") for name in names)
+
+    with session_factory() as session:
+        event = session.scalar(
+            select(ExportEvent).where(
+                ExportEvent.id == UUID(exported.headers["x-export-event-id"])
+            )
+        )
+        assert event is not None
+        assert event.filter_params == {
+            "format": "talent_card_pdf_zip",
+            "year": 2027,
+        }
+        assert event.row_count == 2
 
 
 def test_position_incumbent_export_is_safe_audited_and_reimportable(

@@ -14,9 +14,11 @@ from app.schemas.data_transfer import (
     ExcelCommitResponse,
     ExcelPreviewResponse,
 )
+from app.schemas.talents import TalentCardPdfExportRequest
 from app.services.dashboard_service import DashboardFilters
 from app.services.data_transfer_service import DataTransferService
 from app.services.auth_service import AuthContext
+from app.services.talent_card_pdf_service import TalentCardPdfExportService
 
 router = APIRouter(tags=["data-transfer"])
 
@@ -96,6 +98,32 @@ def export_position_incumbent_excel(
         headers={
             "Content-Disposition": (
                 'attachment; filename="position-incumbent-export.xlsx"'
+            ),
+            "X-Export-Row-Count": str(row_count),
+            "X-Export-Event-Id": str(event_id),
+        },
+    )
+
+
+@router.post("/export/talent-cards/pdf")
+def export_talent_card_pdfs(
+    payload: TalentCardPdfExportRequest,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[AuthContext, Depends(require_hr_admin)],
+    request_id: Annotated[str, Depends(get_request_id)],
+) -> StreamingResponse:
+    content, row_count, event_id = TalentCardPdfExportService(db).export(
+        payload.talent_ids,
+        payload.year,
+        current_user.actor,
+        request_id,
+    )
+    return StreamingResponse(
+        BytesIO(content),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="talent-cards-{payload.year}.zip"'
             ),
             "X-Export-Row-Count": str(row_count),
             "X-Export-Event-Id": str(event_id),

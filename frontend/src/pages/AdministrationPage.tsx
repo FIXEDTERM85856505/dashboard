@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/authState'
 import { StatusPanel } from '../components/feedback/StatusPanel'
 import {
+  exportTalentCardPdfs,
   exportLatestDashboardWorkbook,
   importPositionWorkbook,
 } from '../api/dataTransfer'
@@ -125,6 +126,7 @@ export function AdministrationPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [editingTalent, setEditingTalent] = useState<ManagedTalent | null>(null)
   const [draft, setDraft] = useState<TalentFormDraft>(EMPTY_DRAFT)
+  const [selectedTalentIds, setSelectedTalentIds] = useState<Set<string>>(new Set())
   const debouncedQuery = useDebouncedValue(query, 350)
 
   useEffect(() => {
@@ -167,6 +169,20 @@ export function AdministrationPage() {
       const link = document.createElement('a')
       link.href = objectUrl
       link.download = filename || 'spl-dashboard-export.xlsx'
+      document.body.append(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(objectUrl)
+    },
+  })
+
+  const talentCardExportMutation = useMutation({
+    mutationFn: () => exportTalentCardPdfs([...selectedTalentIds]),
+    onSuccess: ({ blob, filename }) => {
+      const objectUrl = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = objectUrl
+      link.download = filename || 'talent-cards-2027.zip'
       document.body.append(link)
       link.click()
       link.remove()
@@ -238,6 +254,19 @@ export function AdministrationPage() {
     }
   }
 
+  function toggleTalentCard(talentId: string, checked: boolean) {
+    setSelectedTalentIds((current) => {
+      const next = new Set(current)
+      if (checked) {
+        next.add(talentId)
+      } else {
+        next.delete(talentId)
+      }
+      return next
+    })
+    talentCardExportMutation.reset()
+  }
+
   if (!isHrAdmin) {
     return (
       <StatusPanel tone="error" label="Administration access denied">
@@ -248,6 +277,14 @@ export function AdministrationPage() {
 
   const canSave = Boolean(
     draft.display_name.trim() && (editingTalent || draft.employee_ref.trim()),
+  )
+  const selectableTalents = talentQuery.data?.items.filter(
+    (talent) => talent.talent_card_available,
+  ) ?? []
+  const allVisibleSelected = selectableTalents.length > 0
+    && selectableTalents.every((talent) => selectedTalentIds.has(talent.id))
+  const someVisibleSelected = selectableTalents.some((talent) =>
+    selectedTalentIds.has(talent.id),
   )
 
   return (
@@ -336,17 +373,39 @@ export function AdministrationPage() {
           <button type="button" onClick={startCreate}>Add person</button>
         </div>
 
-        <label className={styles.searchField}>
-          <span>Search people</span>
-          <input
-            type="search"
-            aria-label="Search people"
-            value={query}
-            maxLength={160}
-            placeholder="Enter a name or internal reference"
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
+        <div className={styles.peopleTools}>
+          <label className={styles.searchField}>
+            <span>Search people</span>
+            <input
+              type="search"
+              aria-label="Search people"
+              value={query}
+              maxLength={160}
+              placeholder="Enter a name or internal reference"
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+          <div className={styles.exportControls}>
+            <span>{selectedTalentIds.size} selected</span>
+            <button
+              type="button"
+              disabled={!selectedTalentIds.size || talentCardExportMutation.isPending}
+              onClick={() => talentCardExportMutation.mutate()}
+            >
+              {talentCardExportMutation.isPending ? 'Generating PDFs…' : 'Export Talent Card PDFs'}
+            </button>
+          </div>
+        </div>
+        {talentCardExportMutation.isError && (
+          <p className={styles.errorText} role="alert">
+            {mutationError(talentCardExportMutation.error, 'Talent Card PDFs could not be exported.')}
+          </p>
+        )}
+        {talentCardExportMutation.isSuccess && (
+          <p className={styles.successText} role="status">
+            Download started. The ZIP contains one PDF for each selected person.
+          </p>
+        )}
 
         {formOpen && (
           <form
@@ -420,6 +479,31 @@ export function AdministrationPage() {
                 <caption>People master data managed by HR Admins</caption>
                 <thead>
                   <tr>
+                    <th scope="col" className={styles.selectionCell}>
+                      <input
+                        type="checkbox"
+                        aria-label="Select all available Talent Cards on this page"
+                        checked={allVisibleSelected}
+                        disabled={!selectableTalents.length}
+                        ref={(element) => {
+                          if (element) {
+                            element.indeterminate = someVisibleSelected && !allVisibleSelected
+                          }
+                        }}
+                        onChange={(event) => {
+                          const checked = event.target.checked
+                          setSelectedTalentIds((current) => {
+                            const next = new Set(current)
+                            selectableTalents.forEach((talent) => {
+                              if (checked) next.add(talent.id)
+                              else next.delete(talent.id)
+                            })
+                            return next
+                          })
+                          talentCardExportMutation.reset()
+                        }}
+                      />
+                    </th>
                     <th scope="col">Employee reference</th>
                     <th scope="col">Name</th>
                     <th scope="col">Division / Function</th>
@@ -432,6 +516,16 @@ export function AdministrationPage() {
                 <tbody>
                   {talentQuery.data.items.map((talent) => (
                     <tr key={talent.id}>
+                      <td className={styles.selectionCell}>
+                        <input
+                          type="checkbox"
+                          aria-label={`Select Talent Card for ${talent.display_name}`}
+                          checked={selectedTalentIds.has(talent.id)}
+                          disabled={!talent.talent_card_available}
+                          title={talent.talent_card_available ? undefined : 'No active position is available for this Talent Card'}
+                          onChange={(event) => toggleTalentCard(talent.id, event.target.checked)}
+                        />
+                      </td>
                       <td className={styles.employeeRef}>{talent.employee_ref || 'Missing'}</td>
                       <td><strong>{talent.display_name}</strong><span>{talent.grade || '—'}</span></td>
                       <td>{[talent.division, talent.function_name].filter(Boolean).join(' / ') || '—'}</td>
