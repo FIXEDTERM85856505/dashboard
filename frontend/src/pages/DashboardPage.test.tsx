@@ -113,25 +113,48 @@ describe('Dashboard 交互', () => {
     })
   })
 
-  it('移除 Clear filters，并将 Readiness level 传给查询接口', async () => {
+  it('移除 Clear filters，并将三个 Readiness level 选项传给查询接口', async () => {
     const fetchMock = installDashboardFetch()
     renderDashboard()
     await screen.findByText('AAA/POSITION-001')
 
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Ready-Now' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Ready-now' })).toHaveValue('READY_NOW')
+    expect(screen.getByRole('option', { name: '2–3 years' })).toHaveValue('READY_2_3_YEARS')
+    expect(screen.getByRole('option', { name: '3 years+' })).toHaveValue('READY_3_PLUS_YEARS')
     expect(
       within(screen.getByRole('region', { name: 'Coverage metrics' }))
         .getByText('Potential Position Vacancy').parentElement,
     ).toHaveTextContent('within 2 years')
     fireEvent.change(screen.getByRole('combobox', { name: 'Readiness level' }), {
-      target: { value: 'READY_2_3_YEARS' },
+      target: { value: 'READY_NOW' },
     })
 
     await waitFor(() => {
       expect(fetchMock.mock.calls.some(([input]) =>
-        String(input).includes('readiness=READY_2_3_YEARS'),
+        String(input).includes('readiness=READY_NOW'),
       )).toBe(true)
+    })
+  })
+
+  it('Cross-GB 和 Cross-function 切片器传递筛选参数', async () => {
+    const fetchMock = installDashboardFetch()
+    renderDashboard()
+    await screen.findByText('AAA/POSITION-001')
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Cross-GB' }), {
+      target: { value: 'true' },
+    })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Cross-function' }), {
+      target: { value: 'false' },
+    })
+
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some(([input]) => {
+        const url = String(input)
+        return url.includes('cross_gb=true') && url.includes('cross_function=false')
+      })).toBe(true)
     })
   })
 
@@ -146,8 +169,8 @@ describe('Dashboard 交互', () => {
     expect(screen.getByRole('columnheader', {
       name: 'Potential Position Vacancy (within 2 years)',
     })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'Yes' })).toHaveValue('true')
-    expect(screen.getByRole('option', { name: 'No' })).toHaveValue('false')
+    expect(within(vacancyRiskFilter).getByRole('option', { name: 'Yes' })).toHaveValue('true')
+    expect(within(vacancyRiskFilter).getByRole('option', { name: 'No' })).toHaveValue('false')
     expect(within(screen.getByLabelText('Position overview table')).getByText('Yes')).toBeInTheDocument()
 
     fireEvent.change(vacancyRiskFilter, { target: { value: 'false' } })
@@ -243,6 +266,7 @@ describe('Dashboard 交互', () => {
         q: '示例现任甲', positionLevel: 'L1', division: 'AAA',
         functionName: 'Engineering', location: 'CN',
         vacancyRisk: 'false', readiness: 'READY_2_3_YEARS',
+        crossGb: 'true', crossFunction: 'false',
       },
       page: 2,
       scrollLeft: 120,
@@ -260,6 +284,8 @@ describe('Dashboard 交互', () => {
       expect(screen.getByRole('combobox', { name: 'Position level' })).toHaveValue('L1')
       expect(screen.getByRole('combobox', { name: 'Division' })).toHaveValue('AAA')
       expect(screen.getByRole('combobox', { name: 'Readiness level' })).toHaveValue('READY_2_3_YEARS')
+      expect(screen.getByRole('combobox', { name: 'Cross-GB' })).toHaveValue('true')
+      expect(screen.getByRole('combobox', { name: 'Cross-function' })).toHaveValue('false')
     })
     await waitFor(() => {
       expect(fetchMock.mock.calls.some(([input]) => String(input).includes('page=2'))).toBe(true)

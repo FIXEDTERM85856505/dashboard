@@ -21,6 +21,8 @@ const EMPTY_FILTERS: DashboardFilters = {
   location: '',
   vacancyRisk: '',
   readiness: '',
+  crossGb: '',
+  crossFunction: '',
 }
 
 const DASHBOARD_STATE_KEY = 'spl-dashboard-view-state'
@@ -50,6 +52,8 @@ function loadDashboardState(): DashboardViewState {
         location: typeof storedFilters?.location === 'string' ? storedFilters.location : '',
         vacancyRisk: storedFilters?.vacancyRisk ?? '',
         readiness: storedFilters?.readiness ?? '',
+        crossGb: storedFilters?.crossGb ?? '',
+        crossFunction: storedFilters?.crossFunction ?? '',
       },
       page: Number.isInteger(stored.page) && Number(stored.page) > 0 ? Number(stored.page) : 1,
       scrollLeft: typeof stored.scrollLeft === 'number' ? stored.scrollLeft : 0,
@@ -409,8 +413,41 @@ export function DashboardPage() {
               }
             >
               <option value="">All readiness levels</option>
+              <option value="READY_NOW">Ready-now</option>
               <option value="READY_2_3_YEARS">2–3 years</option>
               <option value="READY_3_PLUS_YEARS">3 years+</option>
+            </select>
+          </label>
+          <label>
+            <span>Cross-GB</span>
+            <select
+              value={filters.crossGb}
+              onChange={(event) =>
+                updateFilter(
+                  'crossGb',
+                  event.target.value as DashboardFilters['crossGb'],
+                )
+              }
+            >
+              <option value="">All</option>
+              <option value="true">Yes</option>
+              <option value="false">No</option>
+            </select>
+          </label>
+          <label>
+            <span>Cross-function</span>
+            <select
+              value={filters.crossFunction}
+              onChange={(event) =>
+                updateFilter(
+                  'crossFunction',
+                  event.target.value as DashboardFilters['crossFunction'],
+                )
+              }
+            >
+              <option value="">All</option>
+              <option value="true">Yes</option>
+              <option value="false">No</option>
             </select>
           </label>
         </fieldset>

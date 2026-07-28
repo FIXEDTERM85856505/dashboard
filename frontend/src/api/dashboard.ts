@@ -7,7 +7,9 @@ export interface DashboardFilters {
   functionName: string
   location: string
   vacancyRisk: '' | 'true' | 'false'
-  readiness: '' | 'READY_2_3_YEARS' | 'READY_3_PLUS_YEARS'
+  readiness: '' | ReadinessLevel
+  crossGb?: '' | 'true' | 'false'
+  crossFunction?: '' | 'true' | 'false'
 }
 
 export interface DashboardSummary {
@@ -85,6 +87,8 @@ function buildFilterParams(filters: DashboardFilters) {
     ['location', filters.location],
     ['vacancy_risk', filters.vacancyRisk],
     ['readiness', filters.readiness],
+    ['cross_gb', filters.crossGb ?? ''],
+    ['cross_function', filters.crossFunction ?? ''],
   ]
 
   for (const [key, value] of values) {
