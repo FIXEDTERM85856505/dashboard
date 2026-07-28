@@ -605,7 +605,7 @@ export function TalentCardDrawer({
                 <section className={styles.commentsPanel} aria-labelledby="comments-heading">
                   <div className={styles.sectionBanner}>
                     <h2 id="comments-heading">Comments from SPL form</h2>
-                    <span>{canWrite ? 'Editable draft' : 'Read-only'}</span>
+                    {!canWrite && <span>Read-only</span>}
                   </div>
                   <label><span>Competency &amp; Leadership</span><textarea aria-label="Competency & Leadership" disabled={!canWrite} rows={4} maxLength={5000} value={draft.assessment.competency_leadership || ''} onChange={(event) => updateAssessment('competency_leadership', nullableText(event.target.value))} /></label>
                   <label><span>Potential &amp; Willingness</span><textarea aria-label="Potential & Willingness" disabled={!canWrite} rows={4} maxLength={5000} value={draft.assessment.potential_willingness || ''} onChange={(event) => updateAssessment('potential_willingness', nullableText(event.target.value))} /></label>

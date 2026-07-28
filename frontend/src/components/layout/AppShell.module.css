@@ -120,7 +120,8 @@
   transition:
     border-color 160ms ease,
     background 160ms ease,
-    color 160ms ease;
+    color 160ms ease,
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .backButton .icon {
@@ -183,6 +184,11 @@
   background: var(--color-surface);
   color: var(--color-text);
   cursor: pointer;
+  transition:
+    border-color 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .navToggle {
@@ -225,6 +231,10 @@
   text-align: left;
   text-decoration: none;
   white-space: nowrap;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .navItem .icon,
@@ -250,6 +260,14 @@
   border-top: 1px solid var(--color-border);
   border-radius: 0;
   cursor: pointer;
+}
+
+.backButton:active,
+.signOut:active,
+.navToggle:active,
+.navItem:not([aria-disabled='true']):active,
+.collapseButton:active {
+  transform: scale(0.98);
 }
 
 .navigationCollapsed .navLabel {
@@ -321,7 +339,7 @@
   }
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .navItem:not(.activeNavItem):not([aria-disabled='true']):hover,
   .collapseButton:hover,
   .signOut:hover,
@@ -446,6 +464,14 @@
 
 @media (prefers-reduced-motion: reduce) {
   .app {
+    transition: none;
+  }
+
+  .backButton,
+  .signOut,
+  .navToggle,
+  .navItem,
+  .collapseButton {
     transition: none;
   }
 }

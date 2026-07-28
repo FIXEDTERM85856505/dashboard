@@ -1231,7 +1231,8 @@
   padding: 0.45rem;
   border-right: 1px solid #000;
   border-bottom: 1px solid #000;
-  vertical-align: top;
+  vertical-align: middle;
+  text-align: center;
 }
 
 .trackingTable tr > *:last-child {
@@ -1249,14 +1250,14 @@
   font-size: 0.75rem;
   font-weight: 800;
   line-height: 1.2;
-  text-align: left;
+  text-align: center;
 }
 
 .trackingTable tbody th {
   background: #f4f8fa;
   font-size: 0.82rem;
   font-weight: 800;
-  text-align: left;
+  text-align: center;
 }
 
 .trackingTable th:nth-child(1) { width: 9rem; }
@@ -1281,6 +1282,7 @@
   background: #fff;
   color: #000;
   font: inherit;
+  text-align: center;
 }
 
 .trackingTable textarea {
