@@ -392,16 +392,27 @@
   margin-inline: auto;
 }
 
-.filters > label:nth-of-type(2) > select {
-  width: min(11rem, 100%);
+.filters input::placeholder,
+.filters select:has(option[value='']:checked) {
+  color: var(--color-text-muted);
 }
 
-.filters > label:nth-of-type(2) {
-  transform: translateX(-0.25rem);
+.filters input::placeholder {
+  opacity: 1;
+  text-align: center;
 }
 
-.filters > label:nth-of-type(3) {
-  transform: translateX(0.25rem);
+.filters select:has(option[value='']:checked) {
+  text-align: center;
+  text-align-last: center;
+}
+
+.filters select option {
+  color: var(--color-text);
+}
+
+.filters select option[value=''] {
+  color: var(--color-text-muted);
 }
 
 .filters input:hover,

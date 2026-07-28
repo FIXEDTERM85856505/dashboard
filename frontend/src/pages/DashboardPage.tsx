@@ -340,7 +340,7 @@ export function DashboardPage() {
               value={filters.positionLevel}
               onChange={(event) => updateFilter('positionLevel', event.target.value)}
             >
-              <option value="">All position levels</option>
+              <option value="">All</option>
               {positionLevelOptions.map((option) => (
                 <option key={option} value={option}>{option}</option>
               ))}
@@ -352,7 +352,7 @@ export function DashboardPage() {
               value={filters.division}
               onChange={(event) => updateFilter('division', event.target.value)}
             >
-              <option value="">All divisions</option>
+              <option value="">All</option>
               {divisionOptions.map((option) => (
                 <option key={option} value={option}>{option}</option>
               ))}
@@ -364,7 +364,7 @@ export function DashboardPage() {
               value={filters.functionName}
               onChange={(event) => updateFilter('functionName', event.target.value)}
             >
-              <option value="">All functions</option>
+              <option value="">All</option>
               {functionOptions.map((option) => (
                 <option key={option} value={option}>{option}</option>
               ))}
@@ -376,7 +376,7 @@ export function DashboardPage() {
               value={filters.location}
               onChange={(event) => updateFilter('location', event.target.value)}
             >
-              <option value="">All locations</option>
+              <option value="">All</option>
               {locationOptions.map((option) => (
                 <option key={option} value={option}>{option}</option>
               ))}
@@ -412,7 +412,7 @@ export function DashboardPage() {
                 )
               }
             >
-              <option value="">All readiness levels</option>
+              <option value="">All</option>
               <option value="READY_NOW">Ready-now</option>
               <option value="READY_2_3_YEARS">2–3 years</option>
               <option value="READY_3_PLUS_YEARS">3 years+</option>
@@ -431,7 +431,6 @@ export function DashboardPage() {
             >
               <option value="">All</option>
               <option value="true">Yes</option>
-              <option value="false">No</option>
             </select>
           </label>
           <label>
@@ -447,7 +446,6 @@ export function DashboardPage() {
             >
               <option value="">All</option>
               <option value="true">Yes</option>
-              <option value="false">No</option>
             </select>
           </label>
         </fieldset>
