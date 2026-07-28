@@ -192,7 +192,10 @@
 
 .metrics {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns:
+    repeat(4, minmax(0, 0.94fr))
+    minmax(15rem, 1.25fr)
+    minmax(10rem, 0.95fr);
   margin: 0;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
@@ -237,6 +240,12 @@
   white-space: nowrap;
 }
 
+.metrics div:nth-child(5) dt,
+.filters > label:nth-of-type(6) > span {
+  font-size: 0.75rem;
+  letter-spacing: 0;
+}
+
 .metrics dd {
   margin: 0.2rem 0 0;
   font-size: clamp(1.6rem, 2.2vw, 2rem);
@@ -252,8 +261,8 @@
 .filters {
   display: grid;
   grid-template-columns:
-    0.9fr 1.15fr 1fr 0.8fr 0.8fr
-    1.6fr 1.3fr 1fr 1.1fr;
+    0.8fr 1.15fr 1fr 0.8fr 0.8fr
+    1.85fr 1.15fr 1fr 1.1fr;
   gap: var(--space-2);
   margin: 0;
   padding: var(--space-3);
