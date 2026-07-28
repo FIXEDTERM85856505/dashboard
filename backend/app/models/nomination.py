@@ -64,6 +64,11 @@ class Nomination(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         default=False,
         server_default=text("false"),
     )
+    cross_function: Mapped[bool] = mapped_column(
+        nullable=False,
+        default=False,
+        server_default=text("false"),
+    )
     sort_order: Mapped[int] = mapped_column(
         Integer,
         nullable=False,

@@ -829,6 +829,8 @@ class CalibrationService:
                 function_name=position.function_name,
                 location=position.location,
                 readiness=nomination.readiness,
+                cross_gb=nomination.cross_gb,
+                cross_function=nomination.cross_function,
                 version=nomination.version,
             )
             for nomination, position in self.session.execute(statement).all()

@@ -159,6 +159,8 @@ def test_manual_nomination_update_move_note_and_delete(
                 "readiness": "READY_3_PLUS_YEARS",
                 "manual_input": "  示例手工人才更新  ",
                 "nomination_note": "  示例备注  ",
+                "cross_gb": True,
+                "cross_function": True,
                 "sort_order": 2,
             },
         )
@@ -177,6 +179,8 @@ def test_manual_nomination_update_move_note_and_delete(
     assert updated.json()["readiness"] == "READY_3_PLUS_YEARS"
     assert updated.json()["manual_input"] == "示例手工人才更新"
     assert updated.json()["nomination_note"] == "示例备注"
+    assert updated.json()["cross_gb"] is True
+    assert updated.json()["cross_function"] is True
     assert deleted.status_code == 204
     assert missing.status_code == 404
     with session_factory() as session:

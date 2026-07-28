@@ -45,6 +45,8 @@ class NominationPatch(BaseModel):
     readiness: ReadinessLevel | None = None
     manual_input: str | None = Field(default=None, max_length=500)
     nomination_note: str | None = Field(default=None, max_length=2000)
+    cross_gb: bool = False
+    cross_function: bool = False
     sort_order: int | None = Field(default=None, ge=1)
     calibration_year: int | None = Field(default=None, ge=2000, le=2100)
 
@@ -70,6 +72,7 @@ class NominationMutationRead(BaseModel):
     manual_input: str | None
     nomination_note: str | None
     cross_gb: bool
+    cross_function: bool
     sort_order: int
     version: int
     reminders: list[RuleResult] = Field(default_factory=list)

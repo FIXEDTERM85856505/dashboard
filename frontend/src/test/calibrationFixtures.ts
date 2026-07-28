@@ -22,7 +22,7 @@ export const calibrationDetail: CalibrationDetail = {
   talent_nominations: [{
     id: 'nomination-1', position_id: 'position-1', position_code: 'AAA/POSITION-001',
     position_name: '示例岗位', division: 'AAA', function_name: 'Engineering', location: 'CN',
-    readiness: 'READY_NOW', version: 1,
+    readiness: 'READY_NOW', cross_gb: false, cross_function: false, version: 1,
   }],
   assessment: {
     version: 1,

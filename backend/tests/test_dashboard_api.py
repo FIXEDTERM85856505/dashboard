@@ -76,6 +76,7 @@ def seed_dashboard(session_factory: sessionmaker[Session]) -> dict[str, str]:
                 readiness=ReadinessLevel.READY_NOW,
                 source_type=NominationSource.DROPDOWN,
                 cross_gb=True,
+                cross_function=True,
                 created_by="test-user",
                 updated_by="test-user",
             )
@@ -175,6 +176,24 @@ def test_readiness_filter_returns_positions_with_saved_horizon_nominations(
     assert [item["position_code"] for item in long_term.json()["items"]] == [
         "BBB/POSITION-002"
     ]
+
+def test_cross_flag_filters_use_each_position_nomination(
+    session_factory: sessionmaker[Session],
+) -> None:
+    seed_dashboard(session_factory)
+
+    with TestClient(app) as client:
+        cross_gb = client.get("/api/v1/positions", params={"cross_gb": "true"})
+        cross_function = client.get("/api/v1/positions", params={"cross_function": "true"})
+
+    assert cross_gb.status_code == cross_function.status_code == 200
+    assert [item["position_code"] for item in cross_gb.json()["items"]] == [
+        "AAA/POSITION-001"
+    ]
+    assert [item["position_code"] for item in cross_function.json()["items"]] == [
+        "AAA/POSITION-001"
+    ]
+
 
 def test_summary_matches_filtered_position_set(
     session_factory: sessionmaker[Session],

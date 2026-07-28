@@ -121,6 +121,8 @@ class TalentCardNomination(BaseModel):
     function_name: str | None
     location: str | None
     readiness: ReadinessLevel
+    cross_gb: bool
+    cross_function: bool
     version: int
 
 

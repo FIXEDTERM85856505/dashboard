@@ -97,6 +97,8 @@ export interface CalibrationDetail {
     function_name: string | null
     location: string | null
     readiness: ReadinessLevel
+    cross_gb: boolean
+    cross_function: boolean
     version: number
   }>
   assessment: AssessmentRead

@@ -52,6 +52,8 @@ def test_core_migration_can_downgrade_and_upgrade_again() -> None:
     talent_columns = {item["name"] for item in inspect(engine).get_columns("talent")}
     position_columns = {item["name"] for item in inspect(engine).get_columns("position")}
     assert {"version", "key_to_retain"}.issubset(talent_columns)
+    nomination_columns = {item["name"] for item in inspect(engine).get_columns("nomination")}
+    assert "cross_function" in nomination_columns
     assert {"span_of_control", "position_level"}.issubset(position_columns)
     tracking_columns = {
         item["name"]

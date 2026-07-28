@@ -20,6 +20,7 @@ export interface NominationMutationRead {
   manual_input: string | null
   nomination_note: string | null
   cross_gb: boolean
+  cross_function: boolean
   sort_order: number
   version: number
   reminders: RuleResult[]
@@ -39,6 +40,8 @@ export interface UpdateNominationPayload {
   readiness?: ReadinessLevel
   manual_input?: string
   nomination_note?: string | null
+  cross_gb?: boolean
+  cross_function?: boolean
   sort_order?: number
   calibration_year?: number
 }

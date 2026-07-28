@@ -104,21 +104,17 @@ describe('Talent Card drawer', () => {
     fireEvent.change(screen.getByLabelText('Position function'), { target: { value: 'LOG' } })
     fireEvent.change(screen.getByLabelText('Position location'), { target: { value: 'Suzhou' } })
     fireEvent.change(screen.getByLabelText('Competency & Leadership'), { target: { value: '虚构更新评估' } })
-    fireEvent.change(screen.getByLabelText('Ready-Now for position meeting note'), { target: { value: 'Ready now' } })
     const trackingPanel = screen.getByRole('heading', { name: 'Succession readiness tracking' }).closest('section')
     expect(trackingPanel).not.toBeNull()
     expect(within(trackingPanel as HTMLElement).getAllByRole('columnheader')).toHaveLength(10)
     expect(screen.getByRole('rowheader', { name: 'Ready-Now' })).toBeInTheDocument()
-    expect(screen.getByRole('rowheader', { name: '2–3 yrs' })).toBeInTheDocument()
-    expect(screen.getByRole('rowheader', { name: '3–5 yrs' })).toBeInTheDocument()
+    expect(screen.getByRole('rowheader', { name: '2–3 yrs ready' })).toBeInTheDocument()
+    expect(screen.getByRole('rowheader', { name: '3–5 yrs ready' })).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Ready-Now next step development'), { target: { value: 'Prepare for target role' } })
     const crossGb = screen.getByRole('checkbox', { name: 'Ready-Now Cross-GB' })
     const crossFunction = screen.getByRole('checkbox', { name: 'Ready-Now Cross-function' })
     expect(crossGb).not.toBeChecked()
     expect(crossFunction).not.toBeChecked()
-    fireEvent.click(crossGb)
-    fireEvent.click(crossFunction)
-    fireEvent.click(crossFunction)
     fireEvent.change(screen.getByLabelText('Ready-Now position mapping'), { target: { value: 'position-1' } })
     fireEvent.change(screen.getByLabelText('Ready-Now year of movement'), { target: { value: '2028' } })
     fireEvent.change(screen.getByLabelText('Ready-Now follow up action'), { target: { value: 'Quarterly review' } })
@@ -147,13 +143,13 @@ describe('Talent Card drawer', () => {
       assessment: { version: 1, competency_leadership: '虚构更新评估' },
       meeting_result: {
         version: 0,
-        ready_now_result: 'Ready now',
+        ready_now_result: null,
         readiness_tracking: expect.arrayContaining([
           {
             readiness: 'READY_NOW',
             next_step_development: 'Prepare for target role',
-            cross_gb: true,
-            cross_function: false,
+            cross_gb: null,
+            cross_function: null,
             position_mapping_id: 'position-1',
             movement_year: '2028',
             follow_up_action: 'Quarterly review',
@@ -167,6 +163,21 @@ describe('Talent Card drawer', () => {
     await waitFor(() => {
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['managed-talents'] })
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['talent-review-cards'] })
+    })
+  })
+
+  it('independently saves Cross-GB for the selected successor position', async () => {
+    const fetchMock = installTalentCardFetch()
+    renderDrawer()
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Ready-Now Cross-GB' }))
+
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some(([input, init]) =>
+        String(input).endsWith('/nominations/nomination-1')
+        && init?.method === 'PATCH'
+        && String(init.body).includes('"cross_gb":true'),
+      )).toBe(true)
     })
   })
 
@@ -232,7 +243,7 @@ describe('Talent Card drawer', () => {
         const nomination = {
           id: 'nomination-2', position_id: 'position-2', position_code: 'BBB/POSITION-002',
           position_name: '目标岗位', division: 'BBB', function_name: 'Operations', location: 'DE',
-          readiness: 'READY_2_3_YEARS' as const, version: 1,
+          readiness: 'READY_2_3_YEARS' as const, cross_gb: false, cross_function: false, version: 1,
         }
         detail = { ...detail, talent_nominations: [...detail.talent_nominations, nomination] }
         return Promise.resolve({ ok: true, status: 201, json: async () => nomination })
@@ -257,9 +268,8 @@ describe('Talent Card drawer', () => {
     const confirmMock = vi.spyOn(window, 'confirm').mockReturnValue(true)
     renderDrawer()
 
-    const addPosition = await screen.findByLabelText('Add position for 2–3 yrs ready for position')
+    const addPosition = await screen.findByLabelText('Add successor position for 2–3 yrs ready')
     fireEvent.change(addPosition, { target: { value: 'position-2' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add 2–3 yrs ready for position' }))
 
     await waitFor(() => {
       const call = fetchMock.mock.calls.find(([input, init]) =>
@@ -269,7 +279,7 @@ describe('Talent Card drawer', () => {
         talent_id: 'talent-2', readiness: 'READY_2_3_YEARS', source_type: 'DROPDOWN',
       })
     })
-    const readinessSelect = await screen.findByLabelText('Change readiness for BBB/POSITION-002')
+    const readinessSelect = await screen.findByLabelText('Move BBB/POSITION-002 to readiness')
     fireEvent.change(readinessSelect, { target: { value: 'READY_3_PLUS_YEARS' } })
     await waitFor(() => {
       const call = fetchMock.mock.calls.find(([input, init]) =>
@@ -277,7 +287,7 @@ describe('Talent Card drawer', () => {
       )
       expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({ version: 1, readiness: 'READY_3_PLUS_YEARS' })
     })
-    fireEvent.click(await screen.findByRole('button', { name: 'Remove BBB/POSITION-002' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Remove BBB\/POSITION-002/ }))
     await waitFor(() => {
       expect(fetchMock.mock.calls.some(([input, init]) =>
         String(input).endsWith('/nominations/nomination-2') && init?.method === 'DELETE',
@@ -315,7 +325,7 @@ describe('Talent Card drawer', () => {
     expect(screen.getByRole('img', { name: /Profile avatar placeholder/ })).toBeInTheDocument()
     expect(screen.queryByText('Mobility Check')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Competency & Leadership')).toBeDisabled()
-    expect(screen.getByLabelText('Ready-Now for position meeting note')).toBeDisabled()
+    expect(screen.getByLabelText('Ready-Now next step development')).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
     expect(screen.getByText('Your current role has read-only access.')).toBeInTheDocument()
   })

@@ -6,8 +6,6 @@ from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.domain_errors import DomainNotFound
-from app.models.calibration_readiness_tracking import CalibrationReadinessTracking
-from app.models.calibration_result import CalibrationResult
 from app.models.enums import ReadinessLevel
 from app.models.nomination import Nomination
 from app.models.position import Position
@@ -158,15 +156,15 @@ class DashboardService:
             )
         if filters.cross_gb is not None:
             clauses.append(
-                self._tracking_flag_clause(
-                    CalibrationReadinessTracking.cross_gb,
+                self._nomination_flag_clause(
+                    Nomination.cross_gb,
                     filters.cross_gb,
                 )
             )
         if filters.cross_function is not None:
             clauses.append(
-                self._tracking_flag_clause(
-                    CalibrationReadinessTracking.cross_function,
+                self._nomination_flag_clause(
+                    Nomination.cross_function,
                     filters.cross_function,
                 )
             )
@@ -174,24 +172,20 @@ class DashboardService:
         return clauses
 
     
-    def _tracking_flag_clause(
+    def _nomination_flag_clause(
         field: ColumnElement[bool | None],
         value: bool,
     ) -> ColumnElement[bool]:
-        has_enabled_tracking = (
-            select(CalibrationReadinessTracking.id)
-            .join(
-                CalibrationResult,
-                CalibrationReadinessTracking.calibration_result_id
-                == CalibrationResult.id,
-            )
+        has_enabled_nomination = (
+            select(Nomination.id)
             .where(
-                CalibrationResult.position_id == Position.id,
+                Nomination.position_id == Position.id,
+                Nomination.is_deleted.is_(False),
                 field.is_(True),
             )
             .exists()
         )
-        return has_enabled_tracking if value else ~has_enabled_tracking
+        return has_enabled_nomination if value else ~has_enabled_nomination
 
     @staticmethod
     def _clean(value: str | None) -> str | None:

@@ -147,13 +147,13 @@ describe('Dashboard 交互', () => {
       target: { value: 'true' },
     })
     fireEvent.change(screen.getByRole('combobox', { name: 'Cross-function' }), {
-      target: { value: 'false' },
+      target: { value: 'true' },
     })
 
     await waitFor(() => {
       expect(fetchMock.mock.calls.some(([input]) => {
         const url = String(input)
-        return url.includes('cross_gb=true') && url.includes('cross_function=false')
+        return url.includes('cross_gb=true') && url.includes('cross_function=true')
       })).toBe(true)
     })
   })

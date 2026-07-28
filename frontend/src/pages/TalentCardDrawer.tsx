@@ -55,9 +55,9 @@ function toDraft(detail: CalibrationDetail): TalentCardUpdate {
       ready_3_5_result: detail.meeting_result.ready_3_5_result,
       development_action: detail.meeting_result.development_action,
       readiness_tracking: detail.meeting_result.readiness_tracking ?? [
-        { readiness: 'READY_NOW', trackingLabel: 'Ready-Now' },
-        { readiness: 'READY_2_3_YEARS', trackingLabel: '2–3 yrs ready' },
-        { readiness: 'READY_3_PLUS_YEARS', trackingLabel: '3–5 yrs ready' },
+        { readiness: 'READY_NOW', next_step_development: null, cross_gb: null, cross_function: null, position_mapping_id: null, movement_year: null, follow_up_action: null, responsible: null, tracking_time: null },
+        { readiness: 'READY_2_3_YEARS', next_step_development: null, cross_gb: null, cross_function: null, position_mapping_id: null, movement_year: null, follow_up_action: null, responsible: null, tracking_time: null },
+        { readiness: 'READY_3_PLUS_YEARS', next_step_development: null, cross_gb: null, cross_function: null, position_mapping_id: null, movement_year: null, follow_up_action: null, responsible: null, tracking_time: null },
       ],
     },
   }
@@ -269,7 +269,7 @@ export function TalentCardDrawer({
   const nominationMutation = useMutation({
     mutationFn: async (command:
       | { type: 'add'; positionId: string; readiness: ReadinessLevel }
-      | { type: 'update'; nominationId: string; version: number; positionId?: string; readiness?: ReadinessLevel }
+      | { type: 'update'; nominationId: string; version: number; positionId?: string; readiness?: ReadinessLevel; crossGb?: boolean; crossFunction?: boolean }
       | { type: 'delete'; nominationId: string; version: number }) => {
       if (command.type === 'add') {
         return createNomination(command.positionId, {
@@ -285,6 +285,8 @@ export function TalentCardDrawer({
         version: command.version,
         ...(command.positionId ? { position_id: command.positionId } : {}),
         ...(command.readiness ? { readiness: command.readiness } : {}),
+        ...(command.crossGb !== undefined ? { cross_gb: command.crossGb } : {}),
+        ...(command.crossFunction !== undefined ? { cross_function: command.crossFunction } : {}),
       })
     },
     onSuccess: async () => {
@@ -384,7 +386,7 @@ export function TalentCardDrawer({
   function updatePositionAssignment(
     nominationId: string,
     version: number,
-    change: { positionId?: string; readiness?: ReadinessLevel },
+    change: { positionId?: string; readiness?: ReadinessLevel; crossGb?: boolean; crossFunction?: boolean },
   ) {
     if (!canChangePositionAssignments()) {
       return
@@ -765,9 +767,13 @@ export function TalentCardDrawer({
                                     key={assignment.id}
                                     aria-label={`${rowLabel} Cross-GB${assignments.length > 1 ? ` for ${assignment.position_code}` : ''}`}
                                     type="checkbox"
-                                    disabled={!canWrite}
-                                    checked={trackingRow.cross_gb === true}
-                                    onChange={(event) => updateTracking(trackingRow.readiness, 'cross_gb', event.target.checked)}
+                                    disabled={!canWrite || nominationMutation.isPending}
+                                    checked={assignment.cross_gb}
+                                    onChange={(event) => updatePositionAssignment(
+                                      assignment.id,
+                                      assignment.version,
+                                      { crossGb: event.target.checked },
+                                    )}
                                   />
                                 ))}
                               </div>
@@ -779,9 +785,13 @@ export function TalentCardDrawer({
                                     key={assignment.id}
                                     aria-label={`${rowLabel} Cross-function${assignments.length > 1 ? ` for ${assignment.position_code}` : ''}`}
                                     type="checkbox"
-                                    disabled={!canWrite}
-                                    checked={trackingRow.cross_function === true}
-                                    onChange={(event) => updateTracking(trackingRow.readiness, 'cross_function', event.target.checked)}
+                                    disabled={!canWrite || nominationMutation.isPending}
+                                    checked={assignment.cross_function}
+                                    onChange={(event) => updatePositionAssignment(
+                                      assignment.id,
+                                      assignment.version,
+                                      { crossFunction: event.target.checked },
+                                    )}
                                   />
                                 ))}
                               </div>
