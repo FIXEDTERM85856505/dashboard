@@ -55,9 +55,9 @@ function toDraft(detail: CalibrationDetail): TalentCardUpdate {
       ready_3_5_result: detail.meeting_result.ready_3_5_result,
       development_action: detail.meeting_result.development_action,
       readiness_tracking: detail.meeting_result.readiness_tracking ?? [
-        { readiness: 'READY_NOW', next_step_development: null, cross_gb: null, cross_function: null, position_mapping_id: null, movement_year: null, follow_up_action: null, responsible: null, tracking_time: null },
-        { readiness: 'READY_2_3_YEARS', next_step_development: null, cross_gb: null, cross_function: null, position_mapping_id: null, movement_year: null, follow_up_action: null, responsible: null, tracking_time: null },
-        { readiness: 'READY_3_PLUS_YEARS', next_step_development: null, cross_gb: null, cross_function: null, position_mapping_id: null, movement_year: null, follow_up_action: null, responsible: null, tracking_time: null },
+        { readiness: 'READY_NOW', trackingLabel: 'Ready-Now' },
+        { readiness: 'READY_2_3_YEARS', trackingLabel: '2–3 yrs ready' },
+        { readiness: 'READY_3_PLUS_YEARS', trackingLabel: '3–5 yrs ready' },
       ],
     },
   }
@@ -100,20 +100,13 @@ function readinessLabel(readiness: string | undefined): string {
   }
 }
 
-type MeetingResultField =
-  | 'ready_now_result'
-  | 'ready_2_3_result'
-  | 'ready_3_5_result'
-
 const READINESS_POSITION_ROWS: Array<{
   readiness: ReadinessLevel
-  label: string
   trackingLabel: string
-  noteField: MeetingResultField
 }> = [
-  { readiness: 'READY_NOW', label: 'Ready-Now for position', trackingLabel: 'Ready-Now', noteField: 'ready_now_result' },
-  { readiness: 'READY_2_3_YEARS', label: '2–3 yrs ready for position', trackingLabel: '2–3 yrs ready', noteField: 'ready_2_3_result' },
-  { readiness: 'READY_3_PLUS_YEARS', label: '3–5 yrs ready for position', trackingLabel: '3–5 yrs ready', noteField: 'ready_3_5_result' },
+  { readiness: 'READY_NOW', trackingLabel: 'Ready-Now' },
+  { readiness: 'READY_2_3_YEARS', trackingLabel: '2–3 yrs ready' },
+  { readiness: 'READY_3_PLUS_YEARS', trackingLabel: '3–5 yrs ready' },
 ]
 
 function positionLabel(position: Pick<PositionListItem, 'position_code' | 'position_name'>) {
@@ -236,11 +229,6 @@ export function TalentCardDrawer({
     [detailQuery.data],
   )
   const [draft, setDraft] = useState<TalentCardUpdate | null>(null)
-  const [newPositionIds, setNewPositionIds] = useState<Record<ReadinessLevel, string>>({
-    READY_NOW: '',
-    READY_2_3_YEARS: '',
-    READY_3_PLUS_YEARS: '',
-  })
 
   useEffect(() => {
     if (baseDraft) {
@@ -363,14 +351,6 @@ export function TalentCardDrawer({
     updateAssessment(field, checked)
   }
 
-  function updateResult(field: string, value: string | null) {
-    setDraft((current) =>
-      current
-        ? { ...current, meeting_result: { ...current.meeting_result, [field]: value } }
-        : current,
-    )
-  }
-
   function updateTracking(
     readiness: ReadinessLevel,
     field: Exclude<keyof CalibrationReadinessTrackingData, 'readiness'>,
@@ -392,17 +372,6 @@ export function TalentCardDrawer({
       return false
     }
     return !isDirty || window.confirm('Save or discard the current Talent Card changes before updating position assignments. Continue and discard the unsaved changes?')
-  }
-
-  function addPositionAssignment(readiness: ReadinessLevel) {
-    const selectedPositionId = newPositionIds[readiness]
-    if (!selectedPositionId || !canChangePositionAssignments()) {
-      return
-    }
-    nominationMutation.mutate(
-      { type: 'add', positionId: selectedPositionId, readiness },
-      { onSuccess: () => setNewPositionIds((current) => ({ ...current, [readiness]: '' })) },
-    )
   }
 
   function addPositionAssignmentFromTracking(readiness: ReadinessLevel, positionId: string) {
@@ -457,7 +426,7 @@ export function TalentCardDrawer({
 
   return (
     <div
-      className={[styles.overlay, isPage ? styles.pageOverlay : ''].filter(Boolean).join(' ')}
+      className={[styles.overlay, isPage ? styles.pageOverlay : '', isExpanded ? styles.expandedOverlay : ''].filter(Boolean).join(' ')}
       role={isPage ? undefined : 'presentation'}
       onMouseDown={(event) => {
         if (!isPage && !isExpanded && event.target === event.currentTarget) {
@@ -675,97 +644,11 @@ export function TalentCardDrawer({
                 </table>
               </aside>
 
-              <section className={styles.meetingPanel} aria-labelledby="meeting-heading">
-                <div className={styles.meetingBanner}>
-                  <div><h2 id="meeting-heading">Calibration Meeting Result</h2></div>
-                  {isSubmitted && <strong>Submitted — read-only</strong>}
-                </div>
-                <div className={styles.resultRows}>
-                  {READINESS_POSITION_ROWS.map(({ readiness, label, noteField }) => {
-                    const assignments = (detailQuery.data.talent_nominations ?? []).filter(
-                      (nomination) => nomination.readiness === readiness,
-                    )
-                    const selectedPositionIds = new Set(assignments.map((item) => item.position_id))
-                    return (
-                      <section key={readiness} className={styles.positionAssignmentRow} aria-label={label}>
-                        <h3>{label}</h3>
-                        <div className={styles.positionAssignmentContent}>
-                          <div className={styles.assignmentList}>
-                            {assignments.map((assignment) => (
-                              <article key={assignment.id} className={styles.assignmentItem}>
-                                <strong>{assignment.position_name || assignment.position_code}</strong>
-                                <span>{assignment.position_code} · {assignment.division}{assignment.function_name ? ` / ${assignment.function_name}` : ''} · {assignment.location || '—'}</span>
-                                {canWrite && <div className={styles.assignmentActions}>
-                                  <label>
-                                    <span className={styles.visuallyHidden}>Change position for {assignment.position_code}</span>
-                                    <select
-                                      aria-label={`Change position for ${assignment.position_code}`}
-                                      disabled={nominationMutation.isPending}
-                                      value={assignment.position_id}
-                                      onChange={(event) => updatePositionAssignment(
-                                        assignment.id,
-                                        assignment.version,
-                                        { positionId: event.target.value },
-                                      )}
-                                    >
-                                      {(positionOptionsQuery.data?.items ?? []).map((position) => (
-                                        <option key={position.id} value={position.id}>{positionLabel(position)} · {position.position_code}</option>
-                                      ))}
-                                    </select>
-                                  </label>
-                                  <label>
-                                    <span className={styles.visuallyHidden}>Change readiness for {assignment.position_code}</span>
-                                    <select
-                                      aria-label={`Change readiness for ${assignment.position_code}`}
-                                      disabled={nominationMutation.isPending}
-                                      value={assignment.readiness}
-                                      onChange={(event) => updatePositionAssignment(
-                                        assignment.id,
-                                        assignment.version,
-                                        { readiness: event.target.value as ReadinessLevel },
-                                      )}
-                                    >
-                                      {READINESS_POSITION_ROWS.map((option) => (
-                                        <option key={option.readiness} value={option.readiness}>{option.label}</option>
-                                      ))}
-                                    </select>
-                                  </label>
-                                  <button type="button" aria-label={`Remove ${assignment.position_code}`} disabled={nominationMutation.isPending} onClick={() => deletePositionAssignment(assignment.id, assignment.version, assignment.position_code)}>Remove</button>
-                                </div>}
-                              </article>
-                            ))}
-                          </div>
-                          {canWrite && <div className={styles.addPositionAssignment}>
-                            <label>
-                              <span>Add position</span>
-                              <select
-                                aria-label={`Add position for ${label}`}
-                                disabled={nominationMutation.isPending || positionOptionsQuery.isPending}
-                                value={newPositionIds[readiness]}
-                                onChange={(event) => setNewPositionIds((current) => ({ ...current, [readiness]: event.target.value }))}
-                              >
-                                <option value="">Select a position</option>
-                                {(positionOptionsQuery.data?.items ?? []).map((position) => (
-                                  <option key={position.id} value={position.id} disabled={selectedPositionIds.has(position.id)}>{positionLabel(position)} · {position.position_code}</option>
-                                ))}
-                              </select>
-                            </label>
-                            <button type="button" aria-label={`Add ${label}`} disabled={!newPositionIds[readiness] || nominationMutation.isPending} onClick={() => addPositionAssignment(readiness)}>Add</button>
-                          </div>}
-                          <label className={styles.resultNote}>
-                            <span>Meeting note</span>
-                            <textarea aria-label={`${label} meeting note`} disabled={!canWrite} rows={3} maxLength={5000} value={draft.meeting_result[noteField] || ''} onChange={(event) => updateResult(noteField, nullableText(event.target.value))} />
-                          </label>
-                        </div>
-                      </section>
-                    )
-                  })}
-                </div>
-                {nominationError && <p className={styles.assignmentError} role="alert">{nominationError}</p>}
-              </section>
 
               <section className={styles.trackingPanel} aria-labelledby="tracking-heading">
                 <h2 id="tracking-heading" className={styles.visuallyHidden}>Succession readiness tracking</h2>
+                {nominationError && <p className={styles.assignmentError} role="alert">{nominationError}</p>}
+
                 <div className={styles.trackingViewport}>
                   <table className={styles.trackingTable}>
                     <thead>

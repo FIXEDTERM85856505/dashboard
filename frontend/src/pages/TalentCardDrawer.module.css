@@ -21,9 +21,16 @@
   color: #111;
 }
 
-.expandedDrawer {
+.drawer.expandedDrawer {
   width: 100%;
   min-width: 0;
+  height: 100dvh;
+  border-left: 0;
+  box-shadow: none;
+}
+
+.expandedOverlay {
+  position: fixed;
 }
 
 .drawerHeader {
@@ -1244,7 +1251,7 @@
 
 
 .trackingPanel {
-  margin-top: 0.75rem;
+  margin-top: 0;
   border: 1px solid #000;
   background: #fff;
 }
@@ -1376,7 +1383,6 @@
 }
 
 .trackingBooleanCell .trackingLinkedFields {
-  grid-auto-rows: 3.875rem;
   align-items: center;
   justify-items: center;
 }
