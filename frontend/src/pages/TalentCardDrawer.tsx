@@ -579,72 +579,77 @@ export function TalentCardDrawer({
                     <label className={styles.positionSinceField}><span>Position since</span><input aria-label="Position since" disabled={!canWrite} type="date" value={draft.talent.current_position_since || ''} onChange={(event) => updateTalent('current_position_since', event.target.value || null)} /></label>
                     <label><span>Span of control</span><input aria-label="Span of control" disabled={!canWrite} inputMode="numeric" min="0" max="100000" type="number" value={draft.position.span_of_control ?? ''} onChange={(event) => updatePosition('span_of_control', event.target.value === '' ? null : Number(event.target.value))} /></label>
                     <label><span>Seniority</span><input aria-label="Seniority" disabled={!canWrite} maxLength={30} value={draft.talent.tenure_count || ''} onChange={(event) => updateTalent('tenure_count', nullableText(event.target.value))} /></label>
-                    <div className={styles.workHistorySummary}>
-                      <span>Work history</span>
-                      <p>{workHistorySummary(draft)}</p>
-                    </div>
                   </div>
                 </section>
 
-                <section className={styles.commentsPanel} aria-labelledby="comments-heading">
-                  <div className={styles.sectionBanner}>
-                    <h2 id="comments-heading">Comments from SPL form</h2>
-                    {!canWrite && <span>Read-only</span>}
-                  </div>
-                  <label><span>Competency &amp; Leadership</span><textarea aria-label="Competency & Leadership" disabled={!canWrite} rows={4} maxLength={5000} value={draft.assessment.competency_leadership || ''} onChange={(event) => updateAssessment('competency_leadership', nullableText(event.target.value))} /></label>
-                  <label><span>Potential &amp; Willingness</span><textarea aria-label="Potential & Willingness" disabled={!canWrite} rows={4} maxLength={5000} value={draft.assessment.potential_willingness || ''} onChange={(event) => updateAssessment('potential_willingness', nullableText(event.target.value))} /></label>
-                  <fieldset className={styles.careerElements}>
-                    <legend>Career Elements</legend>
-                    {([
-                      ['cross_division', 'Cross-Division'],
-                      ['cross_function', 'Cross-Function'],
-                      ['international_experience', 'International'],
-                      ['leadership_experience', 'Leadership'],
-                      ['project_experience', 'Project'],
-                    ] as const).map(([field, label]) => (
-                      <label key={field}>
-                        <input
-                          aria-label={label}
-                          type="checkbox"
-                          disabled={!canWrite}
-                          checked={draft.assessment[field] === true}
-                          onChange={(event) =>
-                            confirmCareerElementChange(field, label, event.target.checked)
-                          }
-                        />
-                        <span>{label}</span>
-                      </label>
-                    ))}
-                  </fieldset>
-                  <label><span>Movement notes</span><textarea aria-label="Movement notes" disabled={!canWrite} rows={3} maxLength={5000} value={draft.assessment.movement_notes || ''} onChange={(event) => updateAssessment('movement_notes', nullableText(event.target.value))} /></label>
-                </section>
+                <div className={styles.detailStack}>
+                  <section className={styles.workHistorySummary} aria-labelledby="working-history-heading">
+                    <div className={styles.sectionBanner}>
+                      <h2 id="working-history-heading">Working history</h2>
+                    </div>
+                    <p>{workHistorySummary(draft)}</p>
+                  </section>
+
+                  <section className={styles.commentsPanel} aria-labelledby="comments-heading">
+                    <div className={styles.sectionBanner}>
+                      <h2 id="comments-heading">Comments from SPL form</h2>
+                      {!canWrite && <span>Read-only</span>}
+                    </div>
+                    <label><span>Competency &amp; Leadership</span><textarea aria-label="Competency & Leadership" disabled={!canWrite} rows={4} maxLength={5000} value={draft.assessment.competency_leadership || ''} onChange={(event) => updateAssessment('competency_leadership', nullableText(event.target.value))} /></label>
+                    <label><span>Potential &amp; Willingness</span><textarea aria-label="Potential & Willingness" disabled={!canWrite} rows={4} maxLength={5000} value={draft.assessment.potential_willingness || ''} onChange={(event) => updateAssessment('potential_willingness', nullableText(event.target.value))} /></label>
+                    <fieldset className={styles.careerElements}>
+                      <legend>Career Elements</legend>
+                      {([
+                        ['cross_division', 'Cross-Division'],
+                        ['cross_function', 'Cross-Function'],
+                        ['international_experience', 'International'],
+                        ['leadership_experience', 'Leadership'],
+                        ['project_experience', 'Project'],
+                      ] as const).map(([field, label]) => (
+                        <label key={field}>
+                          <input
+                            aria-label={label}
+                            type="checkbox"
+                            disabled={!canWrite}
+                            checked={draft.assessment[field] === true}
+                            onChange={(event) =>
+                              confirmCareerElementChange(field, label, event.target.checked)
+                            }
+                          />
+                          <span>{label}</span>
+                        </label>
+                      ))}
+                    </fieldset>
+                    <label><span>Movement notes</span><textarea aria-label="Movement notes" disabled={!canWrite} rows={3} maxLength={5000} value={draft.assessment.movement_notes || ''} onChange={(event) => updateAssessment('movement_notes', nullableText(event.target.value))} /></label>
+                  </section>
+
+                  <aside className={styles.checkPanel} aria-labelledby="talent-checks-heading">
+                    <div className={styles.checkBanner}>
+                      <h2 id="talent-checks-heading">Talent checks</h2>
+                    </div>
+                    <table className={styles.checkTable} aria-label="Talent check results">
+                      <thead>
+                        <tr>
+                          {talentCheckRows(detailQuery.data).map((check) => (
+                            <th key={check.code} scope="col">
+                              <span>{check.label}</span>
+                              {check.message && <small>{check.message}</small>}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          {talentCheckRows(detailQuery.data).map((check) => (
+                            <td key={check.code} data-status={check.value}>{check.value}</td>
+                          ))}
+                        </tr>
+                      </tbody>
+                    </table>
+                  </aside>
+                </div>
 
               </div>
-
-              <aside className={styles.checkPanel} aria-labelledby="talent-checks-heading">
-                <div className={styles.checkBanner}>
-                  <h2 id="talent-checks-heading">Talent checks</h2>
-                </div>
-                <table className={styles.checkTable} aria-label="Talent check results">
-                  <thead>
-                    <tr>
-                      {talentCheckRows(detailQuery.data).map((check) => (
-                        <th key={check.code} scope="col">
-                          <span>{check.label}</span>
-                          {check.message && <small>{check.message}</small>}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      {talentCheckRows(detailQuery.data).map((check) => (
-                        <td key={check.code} data-status={check.value}>{check.value}</td>
-                      ))}
-                    </tr>
-                  </tbody>
-                </table>
-              </aside>
 
 
               <section className={styles.trackingPanel} aria-labelledby="tracking-heading">

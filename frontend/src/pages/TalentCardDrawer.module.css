@@ -233,7 +233,7 @@
   grid-template-columns: minmax(13rem, 0.72fr) minmax(24rem, 1.9fr) minmax(13rem, 0.85fr);
   gap: 0.75rem;
   margin-top: 0.55rem;
-  align-items: stretch;
+  align-items: start;
 }
 
 
@@ -550,6 +550,13 @@
   display: grid;
   align-content: start;
   background: #fff;
+}
+
+.detailStack {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 0.75rem;
 }
 
 .sectionBanner,
@@ -1433,31 +1440,38 @@
 
 .workHistorySummary {
   display: grid;
-  grid-column: 1 / -1;
-  gap: 0.25rem;
-  padding-bottom: 0.35rem;
-  border-bottom: 1px dotted #667780;
+  min-width: 0;
+  border: 1px solid #002b49;
+  background: #fff;
 }
 
-.workHistorySummary > span {
-  color: #000;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+.workHistorySummary .sectionBanner h2 {
+  margin: 0;
+  font-size: 0.95rem;
 }
 
 .workHistorySummary p {
   margin: 0;
-  color: #000;
-  font-size: 0.82rem;
-  font-weight: 600;
-  line-height: 1.35;
+  min-height: 4.5rem;
+  padding: 0.7rem 0.75rem;
+  color: #182f40;
+  font-size: 0.9rem;
+  line-height: 1.45;
 }
 
 .checkPanel {
   margin-top: 0.75rem;
   border: 1px solid #000;
+}
+
+.detailStack .checkPanel {
+  margin-top: 0;
+}
+
+.detailStack .checkTable th > span,
+.detailStack .checkTable th small {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .checkBanner {
@@ -1591,8 +1605,7 @@
 }
 
 .profilePanel label > span,
-.profileFields label > span,
-.workHistorySummary > span {
+.profileFields label > span {
   font-weight: 400;
   letter-spacing: normal;
   text-transform: none;
@@ -1602,7 +1615,6 @@
 .profileFields input,
 .protectedMeta strong,
 .retainField em,
-.workHistorySummary p,
 .genderTitle {
   font-weight: 400;
 }
