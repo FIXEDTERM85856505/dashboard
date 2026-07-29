@@ -132,6 +132,14 @@ class TalentAdminPage(BaseModel):
     total_pages: int
 
 
+class SuccessorPoolTalentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    successor_no: str
+    display_name: str
+
+
 class TalentCardPdfExportRequest(BaseModel):
     talent_ids: list[UUID] = Field(min_length=1, max_length=100)
     year: int = Field(ge=2000, le=2100)

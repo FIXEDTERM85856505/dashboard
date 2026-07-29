@@ -1,8 +1,9 @@
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/authState'
-import { exportSuccessorPoolTalentCardPdfs } from '../api/dataTransfer'
+import { exportSuccessorPoolTalentCardPdfs, importPositionWorkbook } from '../api/dataTransfer'
+import { getSuccessorPoolTalents } from '../api/talents'
 import {
   getPositions,
   type DashboardFilters,
@@ -14,13 +15,7 @@ const PAGE_SIZE = 100
 const TALENT_CARD_SELECTION_KEY = 'spl-dashboard.talent-card-selection'
 const TALENT_CARD_PAGE_KEY = 'spl-dashboard.talent-card-page'
 const EMPTY_FILTERS: DashboardFilters = {
-  q: '',
-  positionLevel: '',
-  division: '',
-  functionName: '',
-  location: '',
-  vacancyRisk: '',
-  readiness: '',
+  q: '', positionLevel: '', division: '', functionName: '', location: '', vacancyRisk: '', readiness: '',
 }
 
 type TalentCardSummary = PositionListItem & {
@@ -40,8 +35,8 @@ function storedValue(key: string, fallback = '') {
   }
 }
 
-function optionKey(position: TalentCardSummary) {
-  return `${position.id}:${position.incumbent_talent_id}`
+function optionKey(talent: TalentCardSummary) {
+  return talent.id
 }
 
 export function TalentReviewPage() {
@@ -53,12 +48,28 @@ export function TalentReviewPage() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
   const reviewQuery = useQuery({
-    queryKey: ['talent-review-cards', page],
-    queryFn: ({ signal }) => getPositions(EMPTY_FILTERS, page, PAGE_SIZE, signal),
-    placeholderData: keepPreviousData,
+    queryKey: ['successor-pool-talents'],
+    queryFn: async ({ signal }) => {
+      const talents = await getSuccessorPoolTalents(signal)
+      return {
+        items: talents.map((talent) => ({
+          id: talent.id,
+          position_code: talent.successor_no,
+          position_name: null,
+          division: '',
+          function_name: null,
+          location: null,
+          incumbent_name: talent.display_name,
+          incumbent_talent_id: talent.id,
+        })),
+        total: talents.length,
+        page: 1,
+        total_pages: 1,
+      }
+    },
   })
   const talentCardExportMutation = useMutation({
-    mutationFn: () => exportSuccessorPoolTalentCardPdfs(),
+    mutationFn: (talentIds?: string[]) => exportSuccessorPoolTalentCardPdfs(talentIds),
     onSuccess: ({ blob, filename }) => {
       const objectUrl = URL.createObjectURL(blob)
       const link = document.createElement('a')
@@ -130,7 +141,7 @@ export function TalentReviewPage() {
       return
     }
     navigate(
-      `/talent-review/positions/${selected.id}/talents/${selected.incumbent_talent_id}/talent-card?year=2027`,
+      `/talent-review/successors/${selected.incumbent_talent_id}/talent-card?year=2027`,
     )
   }
 
@@ -149,11 +160,20 @@ export function TalentReviewPage() {
         <div>
           <p className={styles.context}>Succession planning</p>
           <h1>Talent Pool</h1>
-          <p>Select an incumbent within your authorized scope to open the full Talent Card.</p>
+          <p>Select a Talent Card from the Successor Pool to view its imported information.</p>
         </div>
         <div className={styles.headerActions}>
           {isHrAdmin && (
-            <button
+            <>
+              <button
+                className={styles.exportAllButton}
+                type="button"
+                disabled={!selected || talentCardExportMutation.isPending}
+                onClick={() => selected && talentCardExportMutation.mutate([selected.incumbent_talent_id])}
+              >
+                Export selected Talent Card
+              </button>
+              <button
               className={styles.exportAllButton}
               type="button"
               disabled={talentCardExportMutation.isPending || reviewQuery.isPending}
@@ -161,8 +181,9 @@ export function TalentReviewPage() {
             >
               {talentCardExportMutation.isPending ? 'Preparing Talent Cards…' : 'Export all Talent Cards'}
             </button>
+            </>
           )}
-          <span className={styles.count}>{reviewQuery.data?.total ?? 0} positions in scope</span>
+          <span className={styles.count}>{reviewQuery.data?.total ?? 0} Talent Cards</span>
         </div>
       </header>
 
@@ -173,19 +194,19 @@ export function TalentReviewPage() {
       )}
 
       {reviewQuery.isPending ? (
-        <div className={styles.state} role="status">Loading incumbents…</div>
+        <div className={styles.state} role="status">Loading Talent Cards…</div>
       ) : reviewQuery.isError ? (
         <div className={styles.state} role="alert">
-          <p>Unable to load incumbents.</p>
+          <p>Unable to load Talent Cards.</p>
           <button type="button" onClick={() => void reviewQuery.refetch()}>Retry</button>
         </div>
       ) : options.length === 0 ? (
-        <div className={styles.state}>No incumbents are available within your authorized scope.</div>
+        <div className={styles.state}>No Successor Pool Talent Cards are available.</div>
       ) : (
         <>
           <section className={styles.selectorPanel} aria-labelledby="talent-selector-heading">
             <div className={styles.selectorIntro}>
-              <h2 id="talent-selector-heading">Select an incumbent</h2>
+              <h2 id="talent-selector-heading">Select Talent Card</h2>
               <p>Each option retains its position context; the same person is listed separately for multiple positions.</p>
             </div>
             <div className={styles.selectorControls}>
@@ -202,7 +223,7 @@ export function TalentReviewPage() {
                   <input
                     type="search"
                     role="combobox"
-                    aria-label="Select an incumbent"
+                    aria-label="Select Talent Card"
                     aria-autocomplete="list"
                     aria-expanded={menuOpen && visibleOptions.length > 0}
                     aria-controls={listboxId}
@@ -213,7 +234,7 @@ export function TalentReviewPage() {
                     }
                     value={searchText}
                     autoComplete="off"
-                    placeholder="Select an incumbent…"
+                    placeholder="Select Talent Card…"
                     onChange={(event) => {
                       window.sessionStorage.removeItem(TALENT_CARD_SELECTION_KEY)
                       setSelectedKey('')
@@ -249,7 +270,7 @@ export function TalentReviewPage() {
                       id={listboxId}
                       className={styles.options}
                       role="listbox"
-                      aria-label="Incumbent options"
+                      aria-label="Talent Card options"
                     >
                       {visibleOptions.map((position, index) => (
                         <li key={optionKey(position)}>

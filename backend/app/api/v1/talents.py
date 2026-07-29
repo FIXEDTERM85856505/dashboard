@@ -2,6 +2,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.dependencies.access import (
@@ -12,13 +13,15 @@ from app.api.dependencies.access import (
     require_if_match,
 )
 from app.db.session import get_db
-from app.schemas.calibration import AssessmentData, AssessmentRead
+from app.schemas.calibration import AssessmentData, AssessmentRead, CalibrationDetailRead
+from app.models.talent import Talent
 from app.schemas.nominations import TalentSearchItem
 from app.schemas.talents import (
     TalentAdminCreate,
     TalentAdminPage,
     TalentAdminPatch,
     TalentAdminRead,
+    SuccessorPoolTalentRead,
 )
 from app.services.auth_service import AuthContext
 from app.services.calibration_service import CalibrationService
@@ -74,6 +77,32 @@ def search_talents(
 ) -> list[TalentSearchItem]:
     authorize_position(current_user, position_id, write=True)
     return NominationService(db).search_talents(q or "", position_id, limit)
+
+
+@router.get("/successor-pool", response_model=list[SuccessorPoolTalentRead])
+def list_successor_pool_talents(
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[AuthContext, Depends(require_hr_admin)],
+) -> list[SuccessorPoolTalentRead]:
+    del current_user
+    return list(
+        db.scalars(
+            select(Talent)
+            .where(Talent.is_active.is_(True), Talent.successor_no.is_not(None))
+            .order_by(Talent.successor_no, Talent.id)
+        ).all()
+    )
+
+
+@router.get("/{talent_id}/successor-pool-card", response_model=CalibrationDetailRead)
+def get_successor_pool_talent_card(
+    talent_id: UUID,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[AuthContext, Depends(require_hr_admin)],
+    year: Annotated[int, Query(ge=2000, le=2100)],
+) -> CalibrationDetailRead:
+    del current_user
+    return CalibrationService(db).get_successor_pool_card(talent_id, year)
 
 
 @router.patch("/{talent_id}", response_model=TalentAdminRead)

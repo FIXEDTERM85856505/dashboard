@@ -4,6 +4,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/authState'
 import { ApiError } from '../api/client'
 import {
+  getSuccessorPoolTalentCard,
   getTalentCard,
   saveTalentCard,
   type CalibrationDetail,
@@ -279,11 +280,13 @@ function workHistorySummary(draft: TalentCardUpdate): string {
 interface TalentCardDrawerProps {
   presentation?: 'drawer' | 'page'
   closeTo?: string
+  source?: 'position' | 'successor-pool'
 }
 
 export function TalentCardDrawer({
   presentation = 'drawer',
   closeTo = '/',
+  source = 'position',
 }: TalentCardDrawerProps) {
   const isPage = presentation === 'page'
   const [isExpanded, setIsExpanded] = useState(false)
@@ -296,10 +299,13 @@ export function TalentCardDrawer({
   const priorFocusRef = useRef<HTMLElement | null>(null)
   const year = Number(searchParams.get('year') || '')
   const validYear = Number.isInteger(year) && year >= 2000 && year <= 2100
+  const isSuccessorPoolCard = source === 'successor-pool'
   const detailQuery = useQuery({
-    queryKey: ['talent-card-detail', positionId, talentId, year],
-    queryFn: ({ signal }) => getTalentCard(positionId, talentId, year, signal),
-    enabled: Boolean(positionId && talentId && validYear),
+    queryKey: ['talent-card-detail', source, positionId, talentId, year],
+    queryFn: ({ signal }) => isSuccessorPoolCard
+      ? getSuccessorPoolTalentCard(talentId, year, signal)
+      : getTalentCard(positionId, talentId, year, signal),
+    enabled: Boolean(talentId && validYear && (isSuccessorPoolCard || positionId)),
     retry: false,
   })
   const baseDraft = useMemo(
@@ -326,7 +332,7 @@ export function TalentCardDrawer({
     draft && baseDraft && JSON.stringify(draft) !== JSON.stringify(baseDraft),
   )
   const isSubmitted = detailQuery.data?.meeting_result.meeting_status === 'SUBMITTED'
-  const canWrite = canEdit && !isSubmitted
+  const canWrite = canEdit && !isSubmitted && !isSuccessorPoolCard
   const updateMutation = useMutation({
     mutationFn: (value: TalentCardUpdate) =>
       saveTalentCard(positionId, talentId, year, value),

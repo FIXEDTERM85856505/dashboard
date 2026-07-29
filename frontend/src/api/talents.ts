@@ -1,5 +1,11 @@
 import { apiRequest } from './client'
 
+export interface SuccessorPoolTalent {
+  id: string
+  successor_no: string
+  display_name: string
+}
+
 export interface ManagedTalent {
   id: string
   employee_ref: string | null
@@ -58,6 +64,10 @@ export interface ManagedTalentUpdate extends Omit<ManagedTalentCreate, 'employee
 }
 
 const jsonHeaders = { 'Content-Type': 'application/json' }
+
+export function getSuccessorPoolTalents(signal?: AbortSignal) {
+  return apiRequest<SuccessorPoolTalent[]>("/talents/successor-pool", { signal })
+}
 
 export function getManagedTalents(
   q: string,

@@ -60,11 +60,13 @@ export function exportTalentCardPdfs(talentIds: string[], year = 2027) {
   })
 }
 
-export function exportSuccessorPoolTalentCardPdfs(year = 2027) {
+export function exportSuccessorPoolTalentCardPdfs(talentIds?: string[], year = 2027) {
   return apiFileRequest(`/export/successor-pool/talent-cards/pdf?year=${year}`, {
     method: 'POST',
     headers: {
       Accept: 'application/zip',
+      ...(talentIds?.length ? { 'Content-Type': 'application/json' } : {}),
     },
+    body: talentIds?.length ? JSON.stringify({ talent_ids: talentIds, year }) : undefined,
   })
 }

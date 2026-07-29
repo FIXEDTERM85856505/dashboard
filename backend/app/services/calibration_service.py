@@ -1,4 +1,4 @@
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import exists, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -150,6 +150,39 @@ class CalibrationService:
             result,
             year,
             authorized_position_ids,
+        )
+
+    def get_successor_pool_card(
+        self,
+        talent_id: UUID,
+        year: int,
+    ) -> CalibrationDetailRead:
+        talent = self.session.scalar(
+            select(Talent).where(
+                Talent.id == talent_id,
+                Talent.is_active.is_(True),
+                Talent.successor_no.is_not(None),
+            )
+        )
+        if talent is None:
+            raise DomainNotFound("TALENT_NOT_FOUND", "Successor Pool 人才不存在。")
+        position_nomination = talent.position_nomination or "Talent Pool"
+        position = Position(
+            id=uuid4(),
+            position_code=position_nomination,
+            position_name=position_nomination,
+            division=talent.division or "—",
+            function_name=talent.function_name,
+            location=talent.location,
+            version=1,
+        )
+        return self._detail_read(
+            position,
+            talent,
+            [],
+            self.session.get(TalentAssessment, talent_id),
+            None,
+            year,
         )
 
     def save_incumbent_card(

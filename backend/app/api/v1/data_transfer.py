@@ -137,11 +137,15 @@ def export_successor_pool_talent_card_pdfs(
     current_user: Annotated[AuthContext, Depends(require_hr_admin)],
     request_id: Annotated[str, Depends(get_request_id)],
     year: Annotated[int, Query(ge=2000, le=2100)] = 2027,
+    payload: TalentCardPdfExportRequest | None = None,
 ) -> StreamingResponse:
+    if payload is not None:
+        year = payload.year
     content, row_count, event_id = TalentCardPdfExportService(db).export_successor_pool(
         year,
         current_user.actor,
         request_id,
+        payload.talent_ids if payload is not None else None,
     )
     return StreamingResponse(
         BytesIO(content),

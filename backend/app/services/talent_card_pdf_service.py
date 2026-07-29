@@ -120,19 +120,26 @@ class TalentCardPdfExportService:
         year: int,
         actor: str,
         request_id: str,
+        talent_ids: list[UUID] | None = None,
     ) -> tuple[bytes, int, UUID]:
-        talent_ids = list(
-            self.session.scalars(
-                select(Talent.id)
-                .where(
-                    Talent.is_active.is_(True),
-                    Talent.successor_no.is_not(None),
-                )
-                .order_by(Talent.successor_no, Talent.id)
-            ).all()
+        statement = (
+            select(Talent.id)
+            .where(
+                Talent.is_active.is_(True),
+                Talent.successor_no.is_not(None),
+            )
+            .order_by(Talent.successor_no, Talent.id)
         )
+        if talent_ids is not None:
+            statement = statement.where(Talent.id.in_(talent_ids))
+        selected_talent_ids = list(self.session.scalars(statement).all())
+        if talent_ids is not None and len(selected_talent_ids) != len(talent_ids):
+            raise DomainNotFound(
+                "SUCCESSOR_POOL_TALENT_NOT_FOUND",
+                "所选人员不属于当前 Successor Pool。",
+            )
         return self.export(
-            talent_ids,
+            selected_talent_ids,
             year,
             actor,
             request_id,

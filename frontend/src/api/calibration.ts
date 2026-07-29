@@ -175,6 +175,17 @@ export function getTalentCard(
   )
 }
 
+export function getSuccessorPoolTalentCard(
+  talentId: string,
+  year: number,
+  signal?: AbortSignal,
+) {
+  return apiRequest<CalibrationDetail>(
+    `/talents/${talentId}/successor-pool-card?year=${year}`,
+    { signal },
+  )
+}
+
 export function saveTalentCard(
   positionId: string,
   talentId: string,
