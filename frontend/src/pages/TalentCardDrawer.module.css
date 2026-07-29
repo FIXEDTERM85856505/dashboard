@@ -304,7 +304,8 @@
 
 .profilePanel {
   display: grid;
-  align-content: start;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  align-content: stretch;
   gap: 0.65rem;
   padding: 0.65rem;
   background: #fff;
@@ -508,6 +509,31 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.52rem;
+}
+
+.profileColumn {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.52rem;
+}
+
+.profileColumnBottom {
+  justify-content: flex-start;
+}
+
+.profileMetaField {
+  display: grid;
+  gap: 0.1rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px dotted #667780;
+  color: #000;
+  font-size: 0.7rem;
+}
+
+.profileMetaField strong {
+  font-size: 0.84rem;
+  font-weight: 400;
 }
 
 .profileFields label:last-child:nth-child(odd) {
@@ -1450,11 +1476,30 @@
 
 /* Talent Card information hierarchy: profile and comments above horizontal check results. */
 .topGrid {
-  grid-template-columns: minmax(13rem, 0.72fr) minmax(24rem, 1.9fr);
+  grid-template-columns: minmax(15rem, 16rem) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0;
+  margin-top: 0;
 }
 
 .pageCard .topGrid {
-  grid-template-columns: minmax(15rem, 0.82fr) minmax(28rem, 2fr);
+  grid-template-columns: minmax(15rem, 16rem) minmax(0, 1fr);
+}
+
+.profilePanel {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.profileFields {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+
+@media (max-width: 48rem) {
+  .topGrid,
+  .pageCard .topGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .workHistorySummary {
