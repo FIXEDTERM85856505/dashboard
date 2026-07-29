@@ -105,7 +105,8 @@ def source_workbook_bytes() -> bytes:
         "Cross-division", "Cross-function", "International", "Project",
         "Leadership", "Career Elements Note",
         "Comments - Competency & Leadership",
-        "Comments - Potential & Willingness", "Working History", "Performance",
+        "Comments - Potential & Willingness", "Working History",
+        "Position Nomination", "Recommand for", "Performance",
     ]
     successors.append(successor_headers)
     for cell in successors[1][:-1]:
@@ -116,7 +117,8 @@ def source_workbook_bytes() -> bytes:
         "TP2", "Y", "TEST/UNIT", "TEST", "Engineering", "L3",
         date(2025, 1, 2), "Y", "N", "Y", "N", "Y",
         "Fictional career note", "Fictional competency",
-        "Fictional potential", "Fictional working history", "=1+1",
+        "Fictional potential", "Fictional working history",
+        "2027 ready for Fictional Source Role", "2-3 yrs ready", "=1+1",
     ])
 
     overview = workbook.create_sheet("SPL Overview")
@@ -675,6 +677,14 @@ def test_position_successor_workbook_imports_only_blue_fields(
         assert talent.retirement_check is False
         assert talent.career_element_check is True
         assert talent.working_history == "Fictional working history"
+        assert (
+            talent.position_nomination
+            == "2027 ready for Fictional Source Role"
+        )
+        assert (
+            talent.readiness_recommendation
+            == ReadinessLevel.READY_2_3_YEARS.value
+        )
         assert talent.performance is None
         assessment = session.get(TalentAssessment, talent.id)
         assert assessment is not None
@@ -691,6 +701,15 @@ def test_position_successor_workbook_imports_only_blue_fields(
         assert nomination.cross_function is False
         assert nomination.position_mapping == "Fictional Source Role"
         assert nomination.movement_year == "2026"
+        talent_audit = session.scalar(
+            select(AuditLog).where(
+                AuditLog.entity_type == "TALENT",
+                AuditLog.entity_id == talent.id,
+            )
+        )
+        assert talent_audit is not None
+        assert talent_audit.changes["position_nomination"] == {"changed": True}
+        assert talent_audit.changes["readiness_recommendation"] == {"changed": True}
         sources = set(
             session.scalars(
                 select(ImportRowSource.sheet_name).where(

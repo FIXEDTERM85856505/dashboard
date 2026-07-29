@@ -121,10 +121,6 @@
   min-width: 2.75rem !important;
 }
 
-.nominationSequence::before {
-  content: 'No. ';
-}
-
 .closeButton {
   display: grid;
   width: 2.75rem;
@@ -560,7 +556,7 @@
   display: grid;
   min-width: 0;
   align-content: start;
-  gap: 0.75rem;
+  gap: 0;
 }
 
 .sectionBanner,
@@ -587,8 +583,8 @@
 
 .commentsPanel > label {
   display: grid;
-  gap: 0.3rem;
-  padding: 0.55rem 0.75rem;
+  gap: 0.2rem;
+  padding: 0.35rem 0.6rem;
   border-bottom: 1px solid #aebbc2;
   color: #182f40;
 }
@@ -596,8 +592,8 @@
 .commentsPanel textarea,
 .meetingPanel textarea {
   width: 100%;
-  min-height: 3rem;
-  padding: 0.4rem 0.5rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.45rem;
   resize: vertical;
   border: 1px solid transparent;
   border-radius: 0;
@@ -645,17 +641,17 @@
 
 .careerElements legend {
   width: 100%;
-  padding: 0.4rem 0.75rem;
+  padding: 0.5rem 0.75rem;
   background: var(--talent-card-blue);
   color: #fff;
-  font-size: 0.78rem;
+  font-size: 0.95rem;
   font-weight: 700;
-  text-align: center;
+  text-align: left;
 }
 
 .careerElements label {
   display: grid;
-  min-height: 4.1rem;
+  min-height: 3.25rem;
   place-items: center;
   gap: 0.25rem;
   padding: 0.35rem;
@@ -1260,7 +1256,7 @@
 
 
 .trackingPanel {
-  margin-top: 0;
+  margin-top: 0.75rem;
   border: 1px solid #000;
   background: #fff;
 }
@@ -1475,11 +1471,14 @@
 
 .workHistorySummary p {
   margin: 0;
-  min-height: 4.5rem;
-  padding: 0.7rem 0.75rem;
+  min-height: 2.25rem;
+  padding: 0.45rem 0.6rem;
+  overflow: hidden;
   color: #182f40;
   font-size: 0.9rem;
-  line-height: 1.45;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .checkPanel {

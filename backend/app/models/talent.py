@@ -43,6 +43,10 @@ class Talent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     retirement_check: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     career_element_check: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     working_history: Mapped[str | None] = mapped_column(Text, nullable=True)
+    position_nomination: Mapped[str | None] = mapped_column(Text, nullable=True)
+    readiness_recommendation: Mapped[str | None] = mapped_column(
+        String(30), nullable=True
+    )
     is_active: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,

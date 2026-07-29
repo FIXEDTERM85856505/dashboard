@@ -248,6 +248,10 @@ class ExcelImportParser:
                 "career_elements_note": "movement_notes",
                 "comments_competency_leadership": "competency_leadership",
                 "comments_potential_willingness": "potential_willingness",
+                "recommend": "readiness_recommendation",
+                "recommand": "readiness_recommendation",
+                "recommend_for": "readiness_recommendation",
+                "recommand_for": "readiness_recommendation",
             },
         )
         if not self._require_headers(
@@ -298,6 +302,17 @@ class ExcelImportParser:
                     "SUCCESSOR_VALUE_INVALID", str(error),
                 )
                 continue
+            readiness_recommendation: str | None = None
+            readiness_value = self._text(values.get("readiness_recommendation"))
+            if readiness_value:
+                try:
+                    readiness_recommendation = self._readiness(readiness_value)
+                except ValueError as error:
+                    self._row_error(
+                        parsed, SUCCESSOR_POOL_SHEET, row_number,
+                        "SUCCESSOR_VALUE_INVALID", str(error),
+                    )
+                    continue
 
             normalized: dict[str, object] = {
                 "successor_no": successor_no,
@@ -320,6 +335,8 @@ class ExcelImportParser:
                     normalized[target_name] = value
             if current_position_since is not None:
                 normalized["current_position_since"] = current_position_since.isoformat()
+            if readiness_recommendation is not None:
+                normalized["readiness_recommendation"] = readiness_recommendation
             assessment_mapping = {
                 "cross_division": "cross_division",
                 "cross_function": "cross_function",

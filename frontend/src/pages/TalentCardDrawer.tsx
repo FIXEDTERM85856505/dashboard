@@ -250,7 +250,9 @@ function talentCheckRows(detail: CalibrationDetail) {
     {
       code: 'READINESS_POOL',
       label: 'Recommend for...',
-      value: readinessLabel(detail.nominations[0]?.readiness),
+      value: readinessLabel(
+        detail.talent.readiness_recommendation ?? detail.nominations[0]?.readiness,
+      ),
     },
   ]
 }
@@ -562,9 +564,10 @@ export function TalentCardDrawer({
               <section className={styles.nominationHeader} aria-label="Position nomination">
                 <span className={styles.nominationLabel}>Position Nomination</span>
                 <strong className={styles.nominationContext}>
-                  {detailQuery.data.position.position_name
-                    ? `2027 ready for ${detailQuery.data.position.position_name}`
-                    : ''}
+                  {detailQuery.data.talent.position_nomination
+                    || (detailQuery.data.position.position_name
+                      ? `2027 ready for ${detailQuery.data.position.position_name}`
+                      : '')}
                 </strong>
                 <span className={styles.nominationLabel}>Division</span>
                 <strong>{detailQuery.data.position.division}</strong>
@@ -577,7 +580,7 @@ export function TalentCardDrawer({
 
               <div className={styles.topGrid}>
                 <section className={styles.profilePanel} aria-labelledby="talent-profile-heading">
-                  <h2 id="talent-profile-heading">Talent profile</h2>
+                  <h2 id="talent-profile-heading">Talent Card</h2>
                   <label className={styles.nameField}>
                     <span>Name</span>
                     <input
@@ -603,7 +606,7 @@ export function TalentCardDrawer({
                 <div className={styles.detailStack}>
                   <section className={styles.workHistorySummary} aria-labelledby="working-history-heading">
                     <div className={styles.sectionBanner}>
-                      <h2 id="working-history-heading">Working history</h2>
+                      <h2 id="working-history-heading">Working History</h2>
                     </div>
                     <p>{detailQuery.data.talent.working_history || workHistorySummary(draft)}</p>
                   </section>
@@ -613,8 +616,8 @@ export function TalentCardDrawer({
                       <h2 id="comments-heading">SPL Comment</h2>
                       {!canWrite && <span>Read-only</span>}
                     </div>
-                    <label><span>Competency &amp; Leadership</span><textarea aria-label="Competency & Leadership" disabled={!canWrite} rows={4} maxLength={5000} value={draft.assessment.competency_leadership || ''} onChange={(event) => updateAssessment('competency_leadership', nullableText(event.target.value))} /></label>
-                    <label><span>Potential &amp; Willingness</span><textarea aria-label="Potential & Willingness" disabled={!canWrite} rows={4} maxLength={5000} value={draft.assessment.potential_willingness || ''} onChange={(event) => updateAssessment('potential_willingness', nullableText(event.target.value))} /></label>
+                    <label><span>Competency &amp; Leadership</span><textarea aria-label="Competency & Leadership" disabled={!canWrite} rows={1} maxLength={5000} value={draft.assessment.competency_leadership || ''} onChange={(event) => updateAssessment('competency_leadership', nullableText(event.target.value))} /></label>
+                    <label><span>Potential &amp; Willingness</span><textarea aria-label="Potential & Willingness" disabled={!canWrite} rows={1} maxLength={5000} value={draft.assessment.potential_willingness || ''} onChange={(event) => updateAssessment('potential_willingness', nullableText(event.target.value))} /></label>
                     <fieldset className={styles.careerElements}>
                       <legend>Career Elements</legend>
                       {([
@@ -638,7 +641,7 @@ export function TalentCardDrawer({
                         </label>
                       ))}
                     </fieldset>
-                    <label><span>Career Element Notes</span><textarea aria-label="Career Element Notes" disabled={!canWrite} rows={3} maxLength={5000} value={draft.assessment.movement_notes || ''} onChange={(event) => updateAssessment('movement_notes', nullableText(event.target.value))} /></label>
+                    <label><span>Career Element Notes</span><textarea aria-label="Career Element Notes" disabled={!canWrite} rows={1} maxLength={5000} value={draft.assessment.movement_notes || ''} onChange={(event) => updateAssessment('movement_notes', nullableText(event.target.value))} /></label>
                   </section>
 
                   <aside className={styles.checkPanel} aria-labelledby="talent-readiness-check-heading">

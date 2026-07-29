@@ -8,7 +8,9 @@ export const calibrationDetail: CalibrationDetail = {
     span_of_control: 6, version: 1,
   },
   talent: {
-    id: 'talent-2', successor_no: 'S1', display_name: '示例校准人才',
+    id: 'talent-2', successor_no: 'S1',
+    position_nomination: '2027 ready for 示例岗位',
+    readiness_recommendation: 'READY_NOW', display_name: '示例校准人才',
     org_unit: 'AAA/UNIT', grade: 'G7', division: 'AAA',
     function_name: 'Engineering', location: 'CN', performance: 'Strong', tp_info: 'TP2',
     tp_year: 2026, current_position_since: '2023-01-01', retirement_countdown: '10+ years',

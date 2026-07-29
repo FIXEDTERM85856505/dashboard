@@ -333,7 +333,7 @@ function NominationTag({
   })
 
   return (
-    <li className={styles.nominationTag}>
+    <li className={[styles.nominationTag, nomination.source_type === 'DROPDOWN' ? styles.dropdownTag : ''].filter(Boolean).join(' ')}>
       <div className={styles.tagHeading}>
         {nomination.source_type === 'DROPDOWN' && nomination.talent_id ? (
           <Link

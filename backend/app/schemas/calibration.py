@@ -42,6 +42,8 @@ class CalibrationTalent(BaseModel):
     retirement_check: bool | None
     career_element_check: bool | None
     working_history: str | None
+    position_nomination: str | None
+    readiness_recommendation: ReadinessLevel | None
     version: int
 
 

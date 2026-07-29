@@ -100,8 +100,12 @@ describe('Talent Card drawer', () => {
     expect(screen.queryByRole('img', { name: /Profile avatar placeholder/ })).not.toBeInTheDocument()
     expect(screen.queryByText('Organizational Information')).not.toBeInTheDocument()
     expect(screen.queryByText('Position Information')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Talent Card', level: 2 })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Working History' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'SPL Comment' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Career Element Notes')).toBeInTheDocument()
+    expect(screen.getByLabelText('Competency & Leadership')).toHaveAttribute('rows', '1')
+    expect(screen.getByLabelText('Potential & Willingness')).toHaveAttribute('rows', '1')
+    expect(screen.getByLabelText('Career Element Notes')).toHaveAttribute('rows', '1')
     fireEvent.change(name, { target: { value: 'Ms. 虚构修改人员' } })
     expect(name).toHaveValue('Ms. 虚构修改人员')
     fireEvent.change(screen.getByLabelText('Org Unit'), { target: { value: 'VM' } })
@@ -420,7 +424,7 @@ describe('Talent Card drawer', () => {
     installTalentCardFetch()
     renderDrawer(false, 'page')
 
-    expect(await screen.findByText('Talent Card')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Talent Card', level: 2 })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(document.querySelector('[data-layout="page"]')).not.toBeNull()
 

@@ -61,6 +61,8 @@ def test_core_migration_can_downgrade_and_upgrade_again() -> None:
         "retirement_check",
         "career_element_check",
         "working_history",
+        "position_nomination",
+        "readiness_recommendation",
     }.issubset(talent_columns)
     nomination_columns = {item["name"] for item in inspect(engine).get_columns("nomination")}
     assert {"cross_function", "position_mapping", "movement_year"}.issubset(

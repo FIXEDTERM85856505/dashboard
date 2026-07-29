@@ -32,6 +32,8 @@ def seed_calibration_context(
                 location="CN",
                 performance="Strong",
                 retirement_countdown="10+ years",
+                position_nomination="2027 ready for 第一校准岗位",
+                readiness_recommendation=ReadinessLevel.READY_2_3_YEARS.value,
             )
         )
         unrelated = unit_of_work.talents.add(
@@ -92,6 +94,14 @@ def test_calibration_detail_aggregates_minimized_context(
     payload = response.json()
     assert payload["position"]["position_code"] == "AAA/CALIBRATION-001"
     assert payload["talent"]["display_name"] == "示例校准人才"
+    assert (
+        payload["talent"]["position_nomination"]
+        == "2027 ready for 第一校准岗位"
+    )
+    assert (
+        payload["talent"]["readiness_recommendation"]
+        == "READY_2_3_YEARS"
+    )
     assert payload["nominations"][0]["readiness"] == "READY_NOW"
     assert payload["meeting_result"]["calibration_year"] == 2027
     assert [row["readiness"] for row in payload["meeting_result"]["readiness_tracking"]] == [

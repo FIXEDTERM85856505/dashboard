@@ -42,6 +42,8 @@ SENSITIVE_FIELDS = {
     "tp_year",
     "retirement_countdown",
     "tenure_count",
+    "position_nomination",
+    "readiness_recommendation",
     "is_unstable",
     "key_to_retain",
     "span_of_control",

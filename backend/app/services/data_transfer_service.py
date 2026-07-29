@@ -88,6 +88,8 @@ TALENT_AUDIT_FIELDS = (
     "retirement_check",
     "career_element_check",
     "working_history",
+    "position_nomination",
+    "readiness_recommendation",
     "version",
 )
 
@@ -1038,6 +1040,8 @@ class DataTransferService:
                 "retirement_check",
                 "career_element_check",
                 "working_history",
+                "position_nomination",
+                "readiness_recommendation",
             ):
                 if field_name in data:
                     setattr(talent, field_name, data[field_name])
@@ -1282,6 +1286,8 @@ class DataTransferService:
             "retirement_check": "retirement_check",
             "career_element_check": "career_element_check",
             "working_history": "working_history",
+            "position_nomination": "position_nomination",
+            "readiness_recommendation": "readiness_recommendation",
             "cross_division": "cross_division",
             "cross_function": "cross_function",
             "international_experience": "international_experience",
