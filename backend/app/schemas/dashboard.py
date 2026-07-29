@@ -7,12 +7,11 @@ from app.schemas.rules import RuleResult
 
 
 class DashboardSummary(BaseModel):
+    total_successors: int
     total_positions: int
-    ready_now_covered: int
-    ready_2_3_covered: int
-    ready_3_plus_covered: int
-    risk_positions: int
-    cross_gb_covered: int
+    positions_with_two_successors: int
+    positions_with_ready_now_successor: int
+    positions_with_cross_gb_successor: int
 
 
 class NominationSummary(BaseModel):

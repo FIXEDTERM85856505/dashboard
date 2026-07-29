@@ -1,6 +1,8 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth/authState'
+import { exportSuccessorPoolTalentCardPdfs } from '../api/dataTransfer'
 import {
   getPositions,
   type DashboardFilters,
@@ -44,6 +46,7 @@ function optionKey(position: TalentCardSummary) {
 
 export function TalentReviewPage() {
   const navigate = useNavigate()
+  const { isHrAdmin } = useAuth()
   const [page, setPage] = useState(() => Number(storedValue(TALENT_CARD_PAGE_KEY, '1')) || 1)
   const [selectedKey, setSelectedKey] = useState(() => storedValue(TALENT_CARD_SELECTION_KEY))
   const [searchText, setSearchText] = useState('')
@@ -54,6 +57,20 @@ export function TalentReviewPage() {
     queryFn: ({ signal }) => getPositions(EMPTY_FILTERS, page, PAGE_SIZE, signal),
     placeholderData: keepPreviousData,
   })
+  const talentCardExportMutation = useMutation({
+    mutationFn: () => exportSuccessorPoolTalentCardPdfs(),
+    onSuccess: ({ blob, filename }) => {
+      const objectUrl = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = objectUrl
+      link.download = filename || 'successor-pool-talent-cards-2027.zip'
+      document.body.append(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(objectUrl)
+    },
+  })
+
   const options = useMemo(
     () => (reviewQuery.data?.items.filter(hasIncumbent) ?? []).sort((left, right) =>
       left.incumbent_name.localeCompare(right.incumbent_name),
@@ -134,8 +151,26 @@ export function TalentReviewPage() {
           <h1>Talent Pool</h1>
           <p>Select an incumbent within your authorized scope to open the full Talent Card.</p>
         </div>
-        <span className={styles.count}>{reviewQuery.data?.total ?? 0} positions in scope</span>
+        <div className={styles.headerActions}>
+          {isHrAdmin && (
+            <button
+              className={styles.exportAllButton}
+              type="button"
+              disabled={talentCardExportMutation.isPending || reviewQuery.isPending}
+              onClick={() => talentCardExportMutation.mutate()}
+            >
+              {talentCardExportMutation.isPending ? 'Preparing Talent Cards…' : 'Export all Talent Cards'}
+            </button>
+          )}
+          <span className={styles.count}>{reviewQuery.data?.total ?? 0} positions in scope</span>
+        </div>
       </header>
+
+      {talentCardExportMutation.isError && (
+        <p className={styles.exportError} role="alert">
+          Unable to export Talent Cards. Please try again.
+        </p>
+      )}
 
       {reviewQuery.isPending ? (
         <div className={styles.state} role="status">Loading incumbents…</div>

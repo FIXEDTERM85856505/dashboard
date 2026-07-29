@@ -76,7 +76,8 @@ describe('Dashboard 交互', () => {
     renderDashboard()
     await screen.findByText('AAA/POSITION-001')
 
-    fireEvent.change(screen.getByLabelText('Division'), { target: { value: 'AAA' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Division' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'AAA' }))
 
     await waitFor(
       () => {
@@ -98,11 +99,11 @@ describe('Dashboard 交互', () => {
     renderDashboard()
     await screen.findByText('AAA/POSITION-001')
 
-    expect(screen.getByRole('combobox', { name: 'Division' })).toHaveValue('')
-    expect(screen.getByRole('option', { name: 'AAA' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Division' })).toHaveTextContent('All')
+    expect(screen.getByRole('checkbox', { name: 'AAA' })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Engineering' })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'CN' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'L1' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'Engineering' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'CN' })).toBeInTheDocument()
     fireEvent.change(screen.getByRole('combobox', { name: 'Position level' }), {
       target: { value: 'L1' },
     })
@@ -269,7 +270,7 @@ describe('Dashboard 交互', () => {
     await waitFor(() => {
       expect(screen.getByRole('combobox', { name: 'Free Search' })).toHaveValue('示例现任甲')
       expect(screen.getByRole('combobox', { name: 'Position level' })).toHaveValue('L1')
-      expect(screen.getByRole('combobox', { name: 'Division' })).toHaveValue('AAA')
+      expect(screen.getByRole('button', { name: 'Division' })).toHaveTextContent('1 selected')
       expect(screen.queryByRole('combobox', { name: 'Readiness level' })).not.toBeInTheDocument()
       expect(screen.queryByRole('combobox', { name: 'Cross-GB' })).not.toBeInTheDocument()
       expect(screen.queryByRole('combobox', { name: 'Cross-function' })).not.toBeInTheDocument()

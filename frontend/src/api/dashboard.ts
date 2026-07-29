@@ -6,6 +6,9 @@ export interface DashboardFilters {
   division: string
   functionName: string
   location: string
+  divisionValues?: string[]
+  functionValues?: string[]
+  locationValues?: string[]
   vacancyRisk: '' | 'true' | 'false'
   readiness: '' | ReadinessLevel
   crossGb?: '' | 'true' | 'false'
@@ -83,9 +86,6 @@ function buildFilterParams(filters: DashboardFilters) {
   const values: Array<[string, string]> = [
     ['q', filters.q],
     ['position_level', filters.positionLevel],
-    ['division', filters.division],
-    ['function_name', filters.functionName],
-    ['location', filters.location],
     ['vacancy_risk', filters.vacancyRisk],
     ['readiness', filters.readiness],
     ['cross_gb', filters.crossGb ?? ''],
@@ -96,6 +96,20 @@ function buildFilterParams(filters: DashboardFilters) {
     const normalized = value.trim()
     if (normalized) {
       params.set(key, normalized)
+    }
+  }
+
+  const multiValueFilters: Array<[string, string[]]> = [
+    ['division', filters.divisionValues ?? (filters.division ? [filters.division] : [])],
+    ['function_name', filters.functionValues ?? (filters.functionName ? [filters.functionName] : [])],
+    ['location', filters.locationValues ?? (filters.location ? [filters.location] : [])],
+  ]
+  for (const [key, selectedValues] of multiValueFilters) {
+    for (const value of selectedValues) {
+      const normalized = value.trim()
+      if (normalized) {
+        params.append(key, normalized)
+      }
     }
   }
 

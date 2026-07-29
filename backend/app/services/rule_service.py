@@ -19,19 +19,18 @@ class RuleService:
         self.session = session
 
     def get_dashboard_summary(self, clauses: list[object]) -> DashboardSummary:
+        successor_count = (
+            select(func.count(Nomination.id))
+            .where(
+                Nomination.position_id == Position.id,
+                Nomination.is_deleted.is_(False),
+            )
+            .correlate(Position)
+            .scalar_subquery()
+        )
         ready_now = exists().where(
             Nomination.position_id == Position.id,
             Nomination.readiness == ReadinessLevel.READY_NOW,
-            Nomination.is_deleted.is_(False),
-        )
-        ready_2_3 = exists().where(
-            Nomination.position_id == Position.id,
-            Nomination.readiness == ReadinessLevel.READY_2_3_YEARS,
-            Nomination.is_deleted.is_(False),
-        )
-        ready_3_plus = exists().where(
-            Nomination.position_id == Position.id,
-            Nomination.readiness == ReadinessLevel.READY_3_PLUS_YEARS,
             Nomination.is_deleted.is_(False),
         )
         cross_coverage = exists().where(
@@ -41,13 +40,23 @@ class RuleService:
         )
         row = self.session.execute(
             select(
+                func.count(Nomination.id)
+                .filter(Nomination.is_deleted.is_(False))
+                .label("total_successors"),
                 func.count(Position.id).label("total_positions"),
-                func.count(Position.id).filter(ready_now).label("ready_now_covered"),
-                func.count(Position.id).filter(ready_2_3).label("ready_2_3_covered"),
-                func.count(Position.id).filter(ready_3_plus).label("ready_3_plus_covered"),
-                func.count(Position.id).filter(Position.vacancy_risk.is_(True)).label("risk_positions"),
-                func.count(Position.id).filter(cross_coverage).label("cross_gb_covered"),
-            ).where(*clauses)
+                func.count(Position.id)
+                .filter(successor_count >= 2)
+                .label("positions_with_two_successors"),
+                func.count(Position.id)
+                .filter(ready_now)
+                .label("positions_with_ready_now_successor"),
+                func.count(Position.id)
+                .filter(cross_coverage)
+                .label("positions_with_cross_gb_successor"),
+            )
+            .select_from(Position)
+            .outerjoin(Nomination, Nomination.position_id == Position.id)
+            .where(*clauses)
         ).one()
         return DashboardSummary(**row._mapping)
 

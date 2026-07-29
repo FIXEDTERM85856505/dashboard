@@ -20,6 +20,9 @@ const EMPTY_FILTERS: DashboardFilters = {
   division: '',
   functionName: '',
   location: '',
+  divisionValues: [],
+  functionValues: [],
+  locationValues: [],
   vacancyRisk: '',
   readiness: '',
   crossGb: '',
@@ -51,6 +54,15 @@ function loadDashboardState(): DashboardViewState {
         division: typeof storedFilters?.division === 'string' ? storedFilters.division : '',
         functionName: typeof storedFilters?.functionName === 'string' ? storedFilters.functionName : '',
         location: typeof storedFilters?.location === 'string' ? storedFilters.location : '',
+        divisionValues: Array.isArray(storedFilters?.divisionValues)
+          ? storedFilters.divisionValues.filter((value): value is string => typeof value === 'string')
+          : typeof storedFilters?.division === 'string' && storedFilters.division ? [storedFilters.division] : [],
+        functionValues: Array.isArray(storedFilters?.functionValues)
+          ? storedFilters.functionValues.filter((value): value is string => typeof value === 'string')
+          : typeof storedFilters?.functionName === 'string' && storedFilters.functionName ? [storedFilters.functionName] : [],
+        locationValues: Array.isArray(storedFilters?.locationValues)
+          ? storedFilters.locationValues.filter((value): value is string => typeof value === 'string')
+          : typeof storedFilters?.location === 'string' && storedFilters.location ? [storedFilters.location] : [],
         vacancyRisk: storedFilters?.vacancyRisk ?? '',
         readiness: '',
         crossGb: '',
@@ -69,6 +81,51 @@ function uniqueFilterOptions(values: Array<string | null | undefined>) {
   return Array.from(
     new Set(values.filter((value): value is string => Boolean(value?.trim()))),
   ).sort((left, right) => left.localeCompare(right))
+}
+
+interface MultiSelectFilterProps {
+  label: string
+  options: string[]
+  selectedValues: string[]
+  onChange: (values: string[]) => void
+}
+
+function MultiSelectFilter({
+  label,
+  options,
+  selectedValues,
+  onChange,
+}: MultiSelectFilterProps) {
+  function toggle(value: string) {
+    onChange(
+      selectedValues.includes(value)
+        ? selectedValues.filter((selected) => selected !== value)
+        : [...selectedValues, value],
+    )
+  }
+
+  return (
+    <div className={styles.multiSelectFilter}>
+      <span>{label}</span>
+      <details>
+        <summary role="button" aria-label={label}>
+          {selectedValues.length ? String(selectedValues.length) + ' selected' : 'All'}
+        </summary>
+        <div className={styles.multiSelectOptions} role="group" aria-label={label + ' options'}>
+          {options.map((option) => (
+            <label className={styles.multiSelectOption} key={option}>
+              <input
+                type="checkbox"
+                checked={selectedValues.includes(option)}
+                onChange={() => toggle(option)}
+              />
+              <span>{option}</span>
+            </label>
+          ))}
+        </div>
+      </details>
+    </div>
+  )
 }
 
 export function DashboardPage() {
@@ -364,42 +421,24 @@ export function DashboardPage() {
               ))}
             </select>
           </label>
-          <label>
-            <span>Division</span>
-            <select
-              value={filters.division}
-              onChange={(event) => updateFilter('division', event.target.value)}
-            >
-              <option value="">All</option>
-              {divisionOptions.map((option) => (
-                <option key={option} value={option}>{option}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>Function</span>
-            <select
-              value={filters.functionName}
-              onChange={(event) => updateFilter('functionName', event.target.value)}
-            >
-              <option value="">All</option>
-              {functionOptions.map((option) => (
-                <option key={option} value={option}>{option}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>Location</span>
-            <select
-              value={filters.location}
-              onChange={(event) => updateFilter('location', event.target.value)}
-            >
-              <option value="">All</option>
-              {locationOptions.map((option) => (
-                <option key={option} value={option}>{option}</option>
-              ))}
-            </select>
-          </label>
+          <MultiSelectFilter
+            label="Division"
+            options={divisionOptions}
+            selectedValues={filters.divisionValues ?? []}
+            onChange={(values) => updateFilter('divisionValues', values)}
+          />
+          <MultiSelectFilter
+            label="Function"
+            options={functionOptions}
+            selectedValues={filters.functionValues ?? []}
+            onChange={(values) => updateFilter('functionValues', values)}
+          />
+          <MultiSelectFilter
+            label="Location"
+            options={locationOptions}
+            selectedValues={filters.locationValues ?? []}
+            onChange={(values) => updateFilter('locationValues', values)}
+          />
           <div className={styles.filterField}>
             <div className={styles.filterLabel}>
               <label htmlFor="flag-position-filter">Flag Position</label>

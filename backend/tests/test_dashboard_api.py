@@ -196,6 +196,33 @@ def test_cross_flag_filters_use_each_position_nomination(
     ]
 
 
+def test_repeated_dimension_filters_match_any_selected_value(
+    session_factory: sessionmaker[Session],
+) -> None:
+    seed_dashboard(session_factory)
+
+    with TestClient(app) as client:
+        response = client.get(
+            "/api/v1/positions",
+            params=[
+                ("division", "AAA"),
+                ("division", "BBB"),
+                ("function_name", "Engineering"),
+                ("function_name", "Sales"),
+                ("location", "CN"),
+                ("location", "DE"),
+            ],
+        )
+        summary = client.get(
+            "/api/v1/dashboard/summary",
+            params=[("division", "AAA"), ("division", "BBB")],
+        )
+
+    assert response.status_code == summary.status_code == 200
+    assert response.json()["total"] == 2
+    assert summary.json()["total_positions"] == 2
+
+
 def test_summary_matches_filtered_position_set(
     session_factory: sessionmaker[Session],
 ) -> None:

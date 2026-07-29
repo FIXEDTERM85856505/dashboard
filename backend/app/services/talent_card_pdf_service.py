@@ -3,7 +3,7 @@ from __future__ import annotations
 from html import escape
 from io import BytesIO
 import re
-from uuid import UUID
+from uuid import UUID, uuid4
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from reportlab.lib import colors
@@ -22,6 +22,7 @@ from app.models.data_transfer import ExportEvent
 from app.models.nomination import Nomination
 from app.models.position import Position
 from app.models.talent import Talent
+from app.models.talent_assessment import TalentAssessment
 from app.schemas.calibration import CalibrationDetailRead
 from app.services.audit_service import AuditService
 from app.services.calibration_service import CalibrationService
@@ -45,13 +46,15 @@ class TalentCardPdfExportService:
         year: int,
         actor: str,
         request_id: str,
+        *,
+        allow_unlinked: bool = False,
     ) -> tuple[bytes, int, UUID]:
         contexts = [
             (talent_id, self._primary_position(talent_id))
             for talent_id in talent_ids
         ]
         missing = [talent_id for talent_id, position in contexts if position is None]
-        if missing:
+        if missing and not allow_unlinked:
             raise DomainNotFound(
                 "TALENT_CARD_CONTEXT_NOT_FOUND",
                 "所选人员中存在没有有效岗位上下文的 Talent Card。",
@@ -61,16 +64,25 @@ class TalentCardPdfExportService:
         calibration_service = CalibrationService(self.session)
         with ZipFile(archive_buffer, "w", compression=ZIP_DEFLATED) as archive:
             for index, (talent_id, position) in enumerate(contexts, start=1):
-                assert position is not None
-                detail = calibration_service.get_incumbent_card(
-                    position.id,
-                    talent_id,
-                    year,
+                detail = (
+                    calibration_service.get_incumbent_card(
+                        position.id,
+                        talent_id,
+                        year,
+                    )
+                    if position is not None
+                    else self._successor_pool_detail(
+                        talent_id,
+                        calibration_service,
+                        year,
+                    )
                 )
                 safe_code = re.sub(
                     r"[^A-Za-z0-9._-]+",
                     "-",
-                    position.position_code,
+                    position.position_code if position is not None else (
+                        detail.talent.successor_no or "successor"
+                    ),
                 ).strip("-") or "position"
                 archive.writestr(
                     f"{index:03d}-{safe_code}-talent-card.pdf",
@@ -102,6 +114,63 @@ class TalentCardPdfExportService:
             self.session.rollback()
             raise
         return archive_buffer.getvalue(), len(contexts), event.id
+
+    def export_successor_pool(
+        self,
+        year: int,
+        actor: str,
+        request_id: str,
+    ) -> tuple[bytes, int, UUID]:
+        talent_ids = list(
+            self.session.scalars(
+                select(Talent.id)
+                .where(
+                    Talent.is_active.is_(True),
+                    Talent.successor_no.is_not(None),
+                )
+                .order_by(Talent.successor_no, Talent.id)
+            ).all()
+        )
+        return self.export(
+            talent_ids,
+            year,
+            actor,
+            request_id,
+            allow_unlinked=True,
+        )
+
+    def _successor_pool_detail(
+        self,
+        talent_id: UUID,
+        calibration_service: CalibrationService,
+        year: int,
+    ) -> CalibrationDetailRead:
+        talent = self.session.scalar(
+            select(Talent).where(
+                Talent.id == talent_id,
+                Talent.is_active.is_(True),
+            )
+        )
+        if talent is None:
+            raise DomainNotFound("TALENT_NOT_FOUND", "人才不存在。")
+        position_nomination = talent.position_nomination or "Talent Pool"
+        position = Position(
+            id=uuid4(),
+            position_code=position_nomination,
+            position_name=position_nomination,
+            division=talent.division or "—",
+            function_name=talent.function_name,
+            location=talent.location,
+            version=1,
+        )
+        return calibration_service._detail_read(
+            position,
+            talent,
+            [],
+            self.session.get(TalentAssessment, talent_id),
+            None,
+            year,
+        )
 
     def _primary_position(self, talent_id: UUID) -> Position | None:
         talent_exists = self.session.scalar(
@@ -174,9 +243,10 @@ class TalentCardPdfExportService:
                         detail.position.division,
                         "Function",
                         detail.position.function_name or "—",
+                        detail.talent.successor_no or "—",
                     ]
                 ],
-                [34 * mm, 66 * mm, 25 * mm, 32 * mm, 25 * mm, 38 * mm],
+                [38 * mm, 70 * mm, 30 * mm, 35 * mm, 28 * mm, 43 * mm, 24 * mm],
                 styles,
                 header_columns={0, 2, 4},
             )
@@ -199,11 +269,20 @@ class TalentCardPdfExportService:
             ["Span of control", str(detail.position.span_of_control if detail.position.span_of_control is not None else "—")],
             ["Seniority", detail.talent.tenure_count or "—"],
         ]
+        working_history = TalentCardPdfExportService._table(
+            [
+                ["Working History"],
+                [detail.talent.working_history or "—"],
+            ],
+            [163 * mm],
+            styles,
+            banner_rows={0},
+        )
         comments_rows = [
-            ["Comments from SPL form", ""],
+            ["SPL Comment", ""],
             ["Competency & Leadership", detail.assessment.competency_leadership or "—"],
             ["Potential & Willingness", detail.assessment.potential_willingness or "—"],
-            ["Movement notes", detail.assessment.movement_notes or "—"],
+            ["Career Element Notes", detail.assessment.movement_notes or "—"],
         ]
         profile = TalentCardPdfExportService._table(
             profile_rows,
@@ -217,9 +296,19 @@ class TalentCardPdfExportService:
             styles,
             banner_rows={0},
         )
+        detail_stack = Table(
+            [[working_history], [Spacer(1, 2 * mm)], [comments]],
+            colWidths=[163 * mm],
+            style=TableStyle([
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                ("TOPPADDING", (0, 0), (-1, -1), 0),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+            ]),
+        )
         story.append(
             Table(
-                [[profile, comments]],
+                [[profile, detail_stack]],
                 colWidths=[101 * mm, 167 * mm],
                 style=TableStyle([
                     ("VALIGN", (0, 0), (-1, -1), "TOP"),

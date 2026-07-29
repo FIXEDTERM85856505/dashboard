@@ -1,7 +1,7 @@
 from io import BytesIO
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi import APIRouter, Depends, File, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
@@ -124,6 +124,31 @@ def export_talent_card_pdfs(
         headers={
             "Content-Disposition": (
                 f'attachment; filename="talent-cards-{payload.year}.zip"'
+            ),
+            "X-Export-Row-Count": str(row_count),
+            "X-Export-Event-Id": str(event_id),
+        },
+    )
+
+
+@router.post("/export/successor-pool/talent-cards/pdf")
+def export_successor_pool_talent_card_pdfs(
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[AuthContext, Depends(require_hr_admin)],
+    request_id: Annotated[str, Depends(get_request_id)],
+    year: Annotated[int, Query(ge=2000, le=2100)] = 2027,
+) -> StreamingResponse:
+    content, row_count, event_id = TalentCardPdfExportService(db).export_successor_pool(
+        year,
+        current_user.actor,
+        request_id,
+    )
+    return StreamingResponse(
+        BytesIO(content),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="successor-pool-talent-cards-{year}.zip"'
             ),
             "X-Export-Row-Count": str(row_count),
             "X-Export-Event-Id": str(event_id),

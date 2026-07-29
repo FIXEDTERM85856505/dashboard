@@ -28,9 +28,9 @@ POSITION_FLAG_AUDIT_FIELDS = ("vacancy_risk", "version")
 class DashboardFilters:
     q: str | None = None
     position_level: str | None = None
-    division: str | None = None
-    function_name: str | None = None
-    location: str | None = None
+    division: tuple[str, ...] = ()
+    function_name: tuple[str, ...] = ()
+    location: tuple[str, ...] = ()
     vacancy_risk: bool | None = None
     readiness: ReadinessLevel | None = None
     cross_gb: bool | None = None
@@ -173,12 +173,12 @@ class DashboardService:
             clauses.append(
                 func.lower(Position.position_level) == position_level.lower()
             )
-        if division := self._clean(filters.division):
-            clauses.append(func.lower(Position.division) == division.lower())
-        if function_name := self._clean(filters.function_name):
-            clauses.append(func.lower(Position.function_name) == function_name.lower())
-        if location := self._clean(filters.location):
-            clauses.append(func.lower(Position.location) == location.lower())
+        if divisions := self._clean_values(filters.division):
+            clauses.append(func.lower(Position.division).in_(divisions))
+        if function_names := self._clean_values(filters.function_name):
+            clauses.append(func.lower(Position.function_name).in_(function_names))
+        if locations := self._clean_values(filters.location):
+            clauses.append(func.lower(Position.location).in_(locations))
         if filters.vacancy_risk is not None:
             clauses.append(Position.vacancy_risk.is_(filters.vacancy_risk))
         if filters.readiness is not None:
@@ -222,6 +222,14 @@ class DashboardService:
             .exists()
         )
         return has_enabled_nomination if value else ~has_enabled_nomination
+
+    @staticmethod
+    def _clean_values(values: tuple[str, ...]) -> tuple[str, ...]:
+        return tuple(dict.fromkeys(
+            value.strip().lower()
+            for value in values
+            if value.strip()
+        ))
 
     @staticmethod
     def _clean(value: str | None) -> str | None:
