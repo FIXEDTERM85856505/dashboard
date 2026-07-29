@@ -23,6 +23,7 @@ class Talent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
 
     employee_ref: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    age: Mapped[str | None] = mapped_column(String(30), nullable=True)
     successor_no: Mapped[str | None] = mapped_column(String(20), nullable=True)
     display_name: Mapped[str] = mapped_column(String(160), nullable=False)
     org_unit: Mapped[str | None] = mapped_column(String(160), nullable=True)

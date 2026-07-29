@@ -101,7 +101,7 @@ def source_workbook_bytes() -> bytes:
     successor_headers = [
         "No.", "Local ID", "Name", "Performance Check", "Tenure Check",
         "Retirement Check", "TP info", "TP2 Career Element Check",
-        "Org. Unit", "Division", "Function", "Salary Grade", "Position Since",
+        "Org. Unit", "Division", "Function", "Working Location", "Age", "Salary Grade", "Position Since",
         "Cross-division", "Cross-function", "International", "Project",
         "Leadership", "Career Elements Note",
         "Comments - Competency & Leadership",
@@ -114,7 +114,7 @@ def source_workbook_bytes() -> bytes:
     successors[1][-1].fill = gray
     successors.append([
         "S1", "FICTIONAL-001", "Fictional Successor", "Y", "Y", "N",
-        "TP2", "Y", "TEST/UNIT", "TEST", "Engineering", "L3",
+        "TP2", "Y", "TEST/UNIT", "TEST", "Engineering", "Example City", "42", "L3",
         date(2025, 1, 2), "Y", "N", "Y", "N", "Y",
         "Fictional career note", "Fictional competency",
         "Fictional potential", "Fictional working history",
@@ -674,6 +674,8 @@ def test_position_successor_workbook_imports_only_blue_fields(
         assert talent.successor_no == "S1"
         assert talent.org_unit == "TEST/UNIT"
         assert talent.grade == "L3"
+        assert talent.location == "Example City"
+        assert talent.age == "42"
         assert talent.performance_check is True
         assert talent.tenure_check is True
         assert talent.retirement_check is False

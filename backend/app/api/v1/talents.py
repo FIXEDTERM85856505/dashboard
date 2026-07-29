@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Path, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -116,7 +116,7 @@ def get_successor_pool_talent_card(
 )
 def save_successor_pool_talent_card(
     talent_id: UUID,
-    year: int,
+    year: Annotated[int, Path(ge=2000, le=2100)],
     payload: TalentCardSaveData,
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[AuthContext, Depends(require_hr_admin)],

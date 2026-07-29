@@ -68,6 +68,8 @@ export interface CalibrationDetail {
   talent: {
     id: string
     successor_no?: string | null
+    local_id?: string | null
+    age?: string | null
     position_nomination?: string | null
     readiness_recommendation?: ReadinessLevel | null
     display_name: string

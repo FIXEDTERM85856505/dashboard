@@ -85,7 +85,12 @@ export function TalentReviewPage() {
       setSelectedKey('')
       setSearchText('')
       setMenuOpen(false)
-      await queryClient.invalidateQueries({ queryKey: ['successor-pool-talents'] })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['successor-pool-talents'] }),
+        queryClient.invalidateQueries({ queryKey: ['positions'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] }),
+        queryClient.invalidateQueries({ queryKey: ['talent-card-detail'] }),
+      ])
     },
   })
 

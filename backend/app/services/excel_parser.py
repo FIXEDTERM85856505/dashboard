@@ -242,6 +242,7 @@ class ExcelImportParser:
                 "no": "successor_no",
                 "local_id": "talent_employee_ref",
                 "name": "talent_name",
+                "working_location": "talent_location",
                 "function": "talent_function",
                 "division": "talent_division",
                 "salary_grade": "grade",
@@ -323,7 +324,9 @@ class ExcelImportParser:
             }
             for source_name, target_name in {
                 "org_unit": "org_unit",
+                "age": "age",
                 "talent_division": "talent_division",
+                "talent_location": "talent_location",
                 "talent_function": "talent_function",
                 "grade": "grade",
                 "tp_info": "tp_info",

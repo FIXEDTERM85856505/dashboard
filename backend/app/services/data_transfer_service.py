@@ -69,6 +69,7 @@ NOMINATION_AUDIT_FIELDS = (
 )
 TALENT_AUDIT_FIELDS = (
     "employee_ref",
+    "age",
     "successor_no",
     "display_name",
     "org_unit",
@@ -1023,6 +1024,7 @@ class DataTransferService:
                 talent.version += 1
             for field_name in (
                 "display_name",
+                "age",
                 "successor_no",
                 "org_unit",
                 "grade",
@@ -1296,6 +1298,7 @@ class DataTransferService:
         result: dict[str, object] = {"employee_ref": employee_ref}
         mapping = {
             "talent_name": "display_name",
+            "age": "age",
             "successor_no": "successor_no",
             "org_unit": "org_unit",
             "talent_division": "division",

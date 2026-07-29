@@ -176,7 +176,7 @@ class CalibrationService:
             location=talent.location,
             version=1,
         )
-        return self._detail_read(
+        detail = self._detail_read(
             position,
             talent,
             [],
@@ -184,6 +184,8 @@ class CalibrationService:
             None,
             year,
         )
+        detail.talent.local_id = talent.employee_ref
+        return detail
 
     def save_incumbent_card(
         self,

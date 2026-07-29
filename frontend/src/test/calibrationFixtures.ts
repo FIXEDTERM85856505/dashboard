@@ -8,7 +8,7 @@ export const calibrationDetail: CalibrationDetail = {
     span_of_control: 6, version: 1,
   },
   talent: {
-    id: 'talent-2', successor_no: 'S1',
+    id: 'talent-2', successor_no: 'S1', local_id: 'FIXTURE-LOCAL-ID', age: '42',
     position_nomination: '2027 ready for 示例岗位',
     readiness_recommendation: 'READY_NOW', display_name: '示例校准人才',
     org_unit: 'AAA/UNIT', grade: 'G7', division: 'AAA',

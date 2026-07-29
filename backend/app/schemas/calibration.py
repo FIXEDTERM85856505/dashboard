@@ -23,6 +23,8 @@ class CalibrationPosition(BaseModel):
 class CalibrationTalent(BaseModel):
     id: UUID
     successor_no: str | None
+    local_id: str | None = None
+    age: str | None = None
     display_name: str
     org_unit: str | None
     grade: str | None

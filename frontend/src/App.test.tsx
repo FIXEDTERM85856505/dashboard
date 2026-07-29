@@ -166,11 +166,14 @@ describe('应用路由', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: 'Talent Card' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Expand Talent Card to full screen' })).toBeEnabled()
+    expect(await screen.findByText('FIXTURE-LOCAL-ID')).toBeInTheDocument()
+    expect(await screen.findByText('42')).toBeInTheDocument()
+    expect(screen.getByLabelText('Working Location')).toHaveValue('CN')
     expect(screen.getByRole('complementary', { name: 'Main navigation' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Talent Pool' }).className).toContain(
       'activeNavItem',
     )
-    fireEvent.change(screen.getByLabelText('Name'), { target: { value: '已更新的示例人才' } })
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: '已更新的示例人才' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => {
       expect(fetchMock.mock.calls.some(([input, init]) =>
@@ -185,6 +188,7 @@ describe('应用路由', () => {
   })
 
   it('HR 管理员可从 Talent Pool 刷新 Excel 并更新列表', async () => {
+    const invalidateSpy = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
     const fetchMock = installAppFetch()
     renderRoute('/talent-review')
 
@@ -204,6 +208,9 @@ describe('应用路由', () => {
     expect(fetchMock.mock.calls.some(([input]) =>
       String(input).includes('/import/excel/commit'),
     )).toBe(true)
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['positions'] })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['dashboard-summary'] })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['talent-card-detail'] })
   })
 
   it('为未知地址显示 404 页面', () => {
