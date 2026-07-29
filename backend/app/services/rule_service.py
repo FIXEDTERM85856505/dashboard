@@ -32,25 +32,25 @@ class RuleService:
             Nomination.position_id == Position.id,
             Nomination.readiness == ReadinessLevel.READY_NOW,
             Nomination.is_deleted.is_(False),
-        )
+        ).correlate(Position)
         cross_coverage = exists().where(
             Nomination.position_id == Position.id,
             Nomination.cross_gb.is_(True),
             Nomination.is_deleted.is_(False),
-        )
+        ).correlate(Position)
         row = self.session.execute(
             select(
                 func.count(Nomination.id)
                 .filter(Nomination.is_deleted.is_(False))
                 .label("total_successors"),
-                func.count(Position.id).label("total_positions"),
-                func.count(Position.id)
+                func.count(func.distinct(Position.id)).label("total_positions"),
+                func.count(func.distinct(Position.id))
                 .filter(successor_count >= 2)
                 .label("positions_with_two_successors"),
-                func.count(Position.id)
+                func.count(func.distinct(Position.id))
                 .filter(ready_now)
                 .label("positions_with_ready_now_successor"),
-                func.count(Position.id)
+                func.count(func.distinct(Position.id))
                 .filter(cross_coverage)
                 .label("positions_with_cross_gb_successor"),
             )

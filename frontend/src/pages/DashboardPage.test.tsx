@@ -124,10 +124,12 @@ describe('Dashboard 交互', () => {
     expect(screen.queryByRole('combobox', { name: 'Readiness level' })).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Cross-GB' })).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Cross-function' })).not.toBeInTheDocument()
-    expect(
-      within(screen.getByRole('region', { name: 'Coverage metrics' }))
-        .getByText('Potential Position Vacancy').parentElement,
-    ).toHaveTextContent('within 2 years')
+    const metrics = within(screen.getByRole('region', { name: 'Coverage metrics' }))
+    expect(metrics.getByText('Total successor')).toBeInTheDocument()
+    expect(metrics.getByText('Position with 2 successors')).toBeInTheDocument()
+    expect(metrics.getByText('Position with 1 Ready-Now successor')).toBeInTheDocument()
+    expect(metrics.getByText('Position with 1 Cross-GB successor')).toBeInTheDocument()
+    expect(metrics.queryByText('Potential Position Vacancy')).not.toBeInTheDocument()
   })
 
   it('将岗位空缺筛选显示为 Flag Position，并保留定义提示和 Yes / No 语义', async () => {

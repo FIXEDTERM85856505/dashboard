@@ -2,12 +2,11 @@ import { vi } from 'vitest'
 import type { DashboardSummary, PositionPage } from '../api/dashboard'
 
 export const dashboardSummary: DashboardSummary = {
+  total_successors: 2,
   total_positions: 1,
-  ready_now_covered: 1,
-  ready_2_3_covered: 0,
-  ready_3_plus_covered: 0,
-  risk_positions: 1,
-  cross_gb_covered: 1,
+  positions_with_two_successors: 1,
+  positions_with_ready_now_successor: 1,
+  positions_with_cross_gb_successor: 1,
 }
 
 export const positionPage: PositionPage = {
