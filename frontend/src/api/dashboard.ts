@@ -56,6 +56,7 @@ export interface PositionListItem {
   incumbent_talent_id: string | null
   incumbent_name: string | null
   vacancy_risk: boolean
+  version: number
   nominations: ReadinessGroups
   reminders: RuleResult[]
 }
@@ -117,4 +118,16 @@ export function getPositions(
   params.set('page', String(page))
   params.set('page_size', String(pageSize))
   return apiRequest<PositionPage>(`/positions?${params.toString()}`, { signal })
+}
+
+export function updatePositionFlag(
+  positionId: string,
+  vacancyRisk: boolean,
+  version: number,
+) {
+  return apiRequest<PositionListItem>(`/positions/${positionId}/flag`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ vacancy_risk: vacancyRisk, version }),
+  })
 }

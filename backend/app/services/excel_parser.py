@@ -198,6 +198,7 @@ class ExcelImportParser:
                 "function": "function_name",
                 "incumbent": "incumbent_name",
                 "flag": "vacancy_risk",
+                "flag_position": "vacancy_risk",
             },
         )
         if not self._require_headers(

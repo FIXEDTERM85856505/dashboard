@@ -13,7 +13,7 @@ from app.api.dependencies.access import (
     require_explicit_hr_admin,
 )
 from app.db.session import get_db
-from app.schemas.dashboard import PositionListItem, PositionPage
+from app.schemas.dashboard import PositionFlagUpdate, PositionListItem, PositionPage
 from app.schemas.calibration import (
     CalibrationDetailRead,
     CalibrationDraftData,
@@ -52,6 +52,23 @@ def get_position(
 ) -> PositionListItem:
     authorize_position(current_user, position_id)
     return DashboardService(db).get_position(position_id)
+
+
+@router.patch("/{position_id}/flag", response_model=PositionListItem)
+def update_position_flag(
+    position_id: UUID,
+    payload: PositionFlagUpdate,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[AuthContext, Depends(require_calibration_editor)],
+    request_id: Annotated[str, Depends(get_request_id)],
+) -> PositionListItem:
+    authorize_position(current_user, position_id, write=True)
+    return DashboardService(db).update_flag(
+        position_id,
+        payload,
+        current_user.actor,
+        request_id,
+    )
 
 
 @router.post(

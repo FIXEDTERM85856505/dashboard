@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi.testclient import TestClient
 from sqlalchemy import event
@@ -123,6 +123,7 @@ def test_position_list_is_stable_paginated_and_minimized(
     assert payload["total_pages"] == 2
     assert payload["items"][0]["position_code"] == "AAA/POSITION-001"
     assert payload["items"][0]["position_level"] == "L1"
+    assert payload["items"][0]["version"] == 1
     assert payload["items"][0]["incumbent_talent_id"] == context["incumbent_id"]
     assert payload["items"][0]["incumbent_name"] == "示例现任甲"
     assert payload["items"][0]["nominations"]["ready_now"][0]["display_name"] == "示例人才乙"
@@ -226,6 +227,43 @@ def test_position_list_returns_empty_page_for_no_match(
     assert response.json()["items"] == []
     assert response.json()["total"] == 0
     assert response.json()["total_pages"] == 0
+
+
+def test_position_flag_can_be_toggled_and_rejects_a_stale_version(
+    session_factory: sessionmaker[Session],
+) -> None:
+    context = seed_dashboard(session_factory)
+
+    with TestClient(app) as client:
+        initial = client.get(f"/api/v1/positions/{context['first_id']}")
+        initial_payload = initial.json()
+        updated = client.patch(
+            f"/api/v1/positions/{context['first_id']}/flag",
+            json={
+                "vacancy_risk": False,
+                "version": initial_payload["version"],
+            },
+        )
+        stale = client.patch(
+            f"/api/v1/positions/{context['first_id']}/flag",
+            json={
+                "vacancy_risk": True,
+                "version": initial_payload["version"],
+            },
+        )
+        refreshed = client.get(f"/api/v1/positions/{context['first_id']}")
+
+    assert initial.status_code == 200
+    assert updated.status_code == 200
+    assert updated.json()["vacancy_risk"] is False
+    assert updated.json()["version"] == initial_payload["version"] + 1
+    assert stale.status_code == 409
+    assert stale.json()["error"]["code"] == "VERSION_CONFLICT"
+    assert refreshed.json()["vacancy_risk"] is False
+    with session_factory() as session:
+        position = session.get(Position, UUID(context["first_id"]))
+        assert position is not None
+        assert position.vacancy_risk is False
 
 
 def test_position_detail_returns_stable_not_found_error(

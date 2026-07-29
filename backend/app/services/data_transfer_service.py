@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import secrets
 from datetime import date, datetime, timedelta, timezone
 from io import BytesIO
@@ -1101,20 +1102,48 @@ class DataTransferService:
         positions: dict[str, Position],
         talents: dict[str, Talent],
     ) -> None:
+        talent_by_name: dict[str, Talent | None] = {}
+        for talent in self.session.scalars(
+            select(Talent).where(Talent.display_name.is_not(None))
+        ).all():
+            key = self._person_name_key(talent.display_name)
+            if not key:
+                continue
+            talent_by_name[key] = talent if key not in talent_by_name else None
+
         for operation in operations:
             data = operation["data"]
+            position = positions[str(data["position_code"])]
             employee_ref = data.get("incumbent_employee_ref")
-            if not employee_ref:
+            if employee_ref:
+                employee_ref = str(employee_ref)
+                talent = talents.get(employee_ref)
+                if talent is None:
+                    talent = self.session.scalar(
+                        select(Talent).where(
+                            func.upper(Talent.employee_ref) == employee_ref
+                        )
+                    )
+                if talent is None:
+                    raise DomainConflict(
+                        "IMPORT_PREVIEW_STALE",
+                        "Incumbent 人才已不存在，请重新预览。",
+                    )
+                position.incumbent_talent_id = talent.id
                 continue
-            employee_ref = str(employee_ref)
-            talent = talents.get(employee_ref)
-            if talent is None:
-                talent = self.session.scalar(
-                    select(Talent).where(func.upper(Talent.employee_ref) == employee_ref)
-                )
-            if talent is None:
-                raise DomainConflict("IMPORT_PREVIEW_STALE", "Incumbent 人才已不存在，请重新预览。")
-            positions[str(data["position_code"])].incumbent_talent_id = talent.id
+
+            if "incumbent_name" in data:
+                incumbent_name = data.get("incumbent_name")
+                matched = talent_by_name.get(self._person_name_key(incumbent_name))
+                position.incumbent_talent_id = matched.id if matched is not None else None
+
+
+    @staticmethod
+    def _person_name_key(value: object) -> str:
+        if not isinstance(value, str):
+            return ""
+        normalized = " ".join(value.strip().casefold().split())
+        return re.sub(r"^(?:mr|mrs|ms|miss|dr)\.?\s+", "", normalized)
 
     def _record_position_audits(
         self,

@@ -45,8 +45,14 @@ class PositionListItem(BaseModel):
     incumbent_talent_id: UUID | None
     incumbent_name: str | None
     vacancy_risk: bool
+    version: int
     nominations: ReadinessGroups
     reminders: list[RuleResult] = Field(default_factory=list)
+
+
+class PositionFlagUpdate(BaseModel):
+    vacancy_risk: bool
+    version: int = Field(ge=1)
 
 
 class PositionPage(BaseModel):

@@ -159,6 +159,24 @@ describe('Dashboard 交互', () => {
     })
   })
 
+  it('可单独切换 Flag Position 并提交当前版本', async () => {
+    const fetchMock = installDashboardFetch()
+    renderDashboard()
+    await screen.findByText('AAA/POSITION-001')
+
+    fireEvent.click(screen.getByRole('button', {
+      name: 'Set Flag Position to No for Alpha Engineering Lead',
+    }))
+
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some(([input, init]) =>
+        String(input).endsWith('/positions/position-1/flag')
+        && init?.method === 'PATCH'
+        && init.body === JSON.stringify({ vacancy_risk: false, version: 1 }),
+      )).toBe(true)
+    })
+  })
+
   it('分页时请求下一页并保留工作台结构', async () => {
     const fetchMock = installDashboardFetch({
       ...positionPage,

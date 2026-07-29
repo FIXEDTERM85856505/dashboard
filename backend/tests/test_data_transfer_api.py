@@ -83,18 +83,18 @@ def source_workbook_bytes() -> bytes:
     workbook = Workbook()
 
     positions = workbook.active
-    positions.title = "Position Pool"
+    positions.title = "pOsItIoN pOoL"
     positions.append([None, None, "Data for Dashboard"])
     positions.append([
         "Division", "Function", "Position", "Grade", "Location",
-        "Incumbent", "Flag", "Vacancy Triggers",
+        "Incumbent", "Flag Position", "Vacancy Triggers",
     ])
     for cell in positions[2][:7]:
         cell.fill = blue
     positions[2][7].fill = gray
     positions.append([
         "TEST", "Engineering", "Fictional Source Role", "L4",
-        "Test City", None, "Y", "=1+1",
+        "Test City", "Fictional Successor", "Y", "=1+1",
     ])
 
     successors = workbook.create_sheet("Successor Pool")
@@ -669,6 +669,7 @@ def test_position_successor_workbook_imports_only_blue_fields(
         assert talent is not None
         assert position.position_level == "L4"
         assert position.vacancy_risk is True
+        assert position.incumbent_talent_id == talent.id
         assert position.vacancy_triggers is None
         assert talent.successor_no == "S1"
         assert talent.org_unit == "TEST/UNIT"

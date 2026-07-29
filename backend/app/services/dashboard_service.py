@@ -13,11 +13,15 @@ from app.models.talent import Talent
 from app.schemas.dashboard import (
     DashboardSummary,
     NominationSummary,
+    PositionFlagUpdate,
     PositionListItem,
     PositionPage,
     ReadinessGroups,
 )
+from app.services.audit_service import AuditService
 from app.services.rule_service import RuleService
+
+POSITION_FLAG_AUDIT_FIELDS = ("vacancy_risk", "version")
 
 
 @dataclass(frozen=True)
@@ -98,6 +102,38 @@ class DashboardService:
         if position is None:
             raise DomainNotFound("POSITION_NOT_FOUND", "岗位不存在。")
         return self._to_list_item(position)
+
+    def update_flag(
+        self,
+        position_id: UUID,
+        payload: PositionFlagUpdate,
+        actor: str,
+        request_id: str,
+    ) -> PositionListItem:
+        position = self.session.scalar(
+            select(Position)
+            .where(Position.id == position_id, Position.is_active.is_(True))
+            .with_for_update()
+        )
+        if position is None:
+            raise DomainNotFound("POSITION_NOT_FOUND", "岗位不存在。")
+
+        audit_service = AuditService(self.session)
+        audit_service.ensure_version(position, payload.version)
+        before = audit_service.snapshot(position, POSITION_FLAG_AUDIT_FIELDS)
+        position.vacancy_risk = payload.vacancy_risk
+        position.version += 1
+        audit_service.record(
+            "POSITION",
+            position.id,
+            "UPDATE",
+            actor,
+            request_id,
+            before,
+            audit_service.snapshot(position, POSITION_FLAG_AUDIT_FIELDS),
+        )
+        self.session.commit()
+        return self.get_position(position.id)
 
     def list_positions_for_export(self, filters: DashboardFilters) -> list[Position]:
         """复用 Dashboard 筛选语义，导出不额外维护一套过滤规则。"""
@@ -244,11 +280,15 @@ class DashboardService:
             location=position.location,
             incumbent_talent_id=position.incumbent_talent_id,
             incumbent_name=(
-                position.incumbent.display_name
-                if position.incumbent is not None
-                else position.incumbent_name_snapshot
+                position.incumbent_name_snapshot
+                or (
+                    position.incumbent.display_name
+                    if position.incumbent is not None
+                    else None
+                )
             ),
             vacancy_risk=position.vacancy_risk,
+            version=position.version,
             nominations=groups,
             reminders=RuleService(self.session).active_reminders_for_loaded(position),
         )

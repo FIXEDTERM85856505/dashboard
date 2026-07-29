@@ -23,6 +23,7 @@ export const positionPage: PositionPage = {
       incumbent_name: '示例现任甲',
       incumbent_talent_id: 'talent-incumbent-1',
       vacancy_risk: true,
+      version: 1,
       nominations: {
         ready_now: [
           {
@@ -52,9 +53,10 @@ export const positionPage: PositionPage = {
 
 export function installDashboardFetch(page: PositionPage = positionPage) {
   const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
-    void init
     const url = String(input)
-    const payload = url.includes('/dashboard/summary') ? dashboardSummary : page
+    const payload = init?.method === 'PATCH'
+      ? { ...page.items[0], vacancy_risk: false, version: 2 }
+      : url.includes('/dashboard/summary') ? dashboardSummary : page
     return Promise.resolve({
       ok: true,
       status: 200,

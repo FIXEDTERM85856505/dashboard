@@ -1,9 +1,10 @@
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   getDashboardSummary,
   getPositions,
+  updatePositionFlag,
   type DashboardFilters,
 } from '../api/dashboard'
 import { NominationEditor } from '../components/nomination/NominationEditor'
@@ -109,6 +110,23 @@ export function DashboardPage() {
     queryKey: ['positions', debouncedFilters, page],
     queryFn: ({ signal }) => getPositions(debouncedFilters, page, PAGE_SIZE, signal),
     placeholderData: keepPreviousData,
+  })
+  const flagMutation = useMutation({
+    mutationFn: ({
+      positionId,
+      vacancyRisk,
+      version,
+    }: {
+      positionId: string
+      vacancyRisk: boolean
+      version: number
+    }) => updatePositionFlag(positionId, vacancyRisk, version),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['positions'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] }),
+      ])
+    },
   })
 
   const hasError = summaryQuery.isError || positionsQuery.isError
@@ -519,13 +537,33 @@ export function DashboardPage() {
                       )}
                     </td>
                     <td>
-                      <span
+                      <button
+                        type="button"
                         className={
                           position.vacancy_risk ? styles.riskBadge : styles.normalBadge
                         }
+                        aria-label={`Set Flag Position to ${
+                          position.vacancy_risk ? 'No' : 'Yes'
+                        } for ${position.position_name || position.position_code}`}
+                        aria-pressed={position.vacancy_risk}
+                        disabled={
+                          !canEdit
+                          || (
+                            flagMutation.isPending
+                            && flagMutation.variables?.positionId === position.id
+                          )
+                        }
+                        onClick={() => flagMutation.mutate({
+                          positionId: position.id,
+                          vacancyRisk: !position.vacancy_risk,
+                          version: position.version,
+                        })}
                       >
-                        {position.vacancy_risk ? 'Yes' : 'No'}
-                      </span>
+                        {flagMutation.isPending
+                          && flagMutation.variables?.positionId === position.id
+                          ? 'Saving…'
+                          : position.vacancy_risk ? 'Yes' : 'No'}
+                      </button>
                     </td>
                     <td>
                       <NominationEditor
