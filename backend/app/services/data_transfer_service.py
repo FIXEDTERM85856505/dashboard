@@ -29,7 +29,7 @@ from app.schemas.data_transfer import (
     ExcelPreviewResponse,
 )
 from app.services.dashboard_service import DashboardFilters, DashboardService
-from app.services.excel_parser import ExcelImportParser, ParsedWorkbook
+from app.services.excel_parser import ExcelImportParser, ParseIssue, ParsedWorkbook
 from app.services.rule_service import RuleService
 from app.services.audit_service import AuditService
 
@@ -58,6 +58,9 @@ NOMINATION_AUDIT_FIELDS = (
     "manual_input",
     "nomination_note",
     "cross_gb",
+    "cross_function",
+    "position_mapping",
+    "movement_year",
     "sort_order",
     "status",
     "version",
@@ -65,7 +68,9 @@ NOMINATION_AUDIT_FIELDS = (
 )
 TALENT_AUDIT_FIELDS = (
     "employee_ref",
+    "successor_no",
     "display_name",
+    "org_unit",
     "grade",
     "division",
     "function_name",
@@ -78,6 +83,11 @@ TALENT_AUDIT_FIELDS = (
     "tenure_count",
     "is_unstable",
     "key_to_retain",
+    "performance_check",
+    "tenure_check",
+    "retirement_check",
+    "career_element_check",
+    "working_history",
     "version",
 )
 
@@ -104,6 +114,7 @@ class DataTransferService:
             max_rows=self.settings.excel_max_rows,
             max_cell_length=self.settings.excel_max_cell_length,
         ).parse(content)
+        self._resolve_source_positions(parsed)
         payload = self._build_preview_payload(parsed)
         file_sha256 = hashlib.sha256(content).hexdigest()
         preview_token = secrets.token_urlsafe(32)
@@ -527,6 +538,76 @@ class DataTransferService:
         self.session.commit()
         return buffer.getvalue(), row_count, event.id
 
+    def _resolve_source_positions(self, parsed: ParsedWorkbook) -> None:
+        source_positions = [
+            item for item in parsed.positions if "position_code" not in item.data
+        ]
+        if not source_positions:
+            return
+
+        existing_positions = list(self.session.scalars(select(Position)).all())
+        existing_by_name: dict[str, list[Position]] = {}
+        used_codes = {position.position_code.upper() for position in existing_positions}
+        for position in existing_positions:
+            for value in (position.position_name, position.position_code):
+                if value:
+                    existing_by_name.setdefault(
+                        ExcelImportParser._source_key(value), []
+                    ).append(position)
+        next_number = max(
+            (
+                int(code[4:])
+                for code in used_codes
+                if code.startswith("POS-") and code[4:].isdigit()
+            ),
+            default=0,
+        )
+        code_by_source: dict[str, str] = {}
+        for item in source_positions:
+            source_name = str(item.data["position_source_name"])
+            source_key = ExcelImportParser._source_key(source_name)
+            matches = {position.id: position for position in existing_by_name.get(source_key, [])}
+            if len(matches) > 1:
+                parsed.issues.append(
+                    ParseIssue(
+                        sheet=item.sheet,
+                        row=item.row,
+                        code="POSITION_SOURCE_AMBIGUOUS",
+                        message="Position Pool 的 Position 匹配到多个现有岗位。",
+                    )
+                )
+                continue
+            if matches:
+                position_code = next(iter(matches.values())).position_code.upper()
+            else:
+                while True:
+                    next_number += 1
+                    position_code = f"POS-{next_number:04d}"
+                    if position_code not in used_codes:
+                        used_codes.add(position_code)
+                        break
+            item.data["position_code"] = position_code
+            code_by_source[source_key] = position_code
+
+        for item in parsed.details:
+            if "position_code" in item.data:
+                continue
+            source_name = str(item.data.get("position_source_name", ""))
+            position_code = code_by_source.get(
+                ExcelImportParser._source_key(source_name)
+            )
+            if position_code is None:
+                parsed.issues.append(
+                    ParseIssue(
+                        sheet=item.sheet,
+                        row=item.row,
+                        code="POSITION_SOURCE_NOT_RESOLVED",
+                        message="岗位来源无法解析，请修正 Position Pool 后重试。",
+                    )
+                )
+                continue
+            item.data["position_code"] = position_code
+
     def _build_preview_payload(self, parsed: ParsedWorkbook) -> dict[str, object]:
         rows: list[dict[str, object]] = [
             self._preview_row(
@@ -545,8 +626,16 @@ class DataTransferService:
         talent_operations: list[dict[str, object]] = []
         nomination_operations: list[dict[str, object]] = []
 
-        codes = {str(item.data["position_code"]) for item in parsed.positions}
-        codes.update(str(item.data["position_code"]) for item in parsed.details)
+        codes = {
+            str(item.data["position_code"])
+            for item in parsed.positions
+            if "position_code" in item.data
+        }
+        codes.update(
+            str(item.data["position_code"])
+            for item in parsed.details
+            if "position_code" in item.data
+        )
         codes.update(str(item.data["position_code"]) for item in parsed.incumbents)
         existing_positions = {
             position.position_code.upper(): position
@@ -557,6 +646,8 @@ class DataTransferService:
 
         seen_position_codes: set[str] = set()
         for item in parsed.positions:
+            if "position_code" not in item.data:
+                continue
             code = str(item.data["position_code"])
             if code in seen_position_codes:
                 rows.append(self._error_row(item.sheet, item.row, "POSITION", code, "EXCEL_POSITION_DUPLICATE", "工作簿中岗位编码重复。"))
@@ -579,6 +670,10 @@ class DataTransferService:
             for item in parsed.details
             if "talent_employee_ref" in item.data
         }
+        refs.update(
+            str(item.data["talent_employee_ref"])
+            for item in parsed.talents
+        )
         refs.update(
             str(item.data["incumbent_employee_ref"])
             for item in parsed.positions
@@ -617,6 +712,65 @@ class DataTransferService:
             str(operation["data"]["position_code"]): operation["data"]
             for operation in position_operations
         }
+
+        for item in parsed.talents:
+            data = item.data
+            employee_ref = str(data["talent_employee_ref"])
+            talent_data = self._talent_data(data, employee_ref)
+            existing_talent = existing_talents.get(employee_ref)
+            if existing_talent is None and not talent_data.get("display_name"):
+                rows.append(
+                    self._error_row(
+                        item.sheet, item.row, "TALENT", employee_ref,
+                        "TALENT_NAME_REQUIRED",
+                        "新增人才必须提供 Name。",
+                    )
+                )
+                continue
+            if employee_ref in seen_talent_data:
+                if self._has_conflicting_values(
+                    seen_talent_data[employee_ref], talent_data
+                ):
+                    rows.append(
+                        self._preview_row(
+                            item.sheet, item.row, "TALENT", employee_ref,
+                            "CONFLICT", talent_data, "TALENT_DATA_CONFLICT",
+                            "同一人才标识在工作簿中包含冲突字段。",
+                        )
+                    )
+                    continue
+                seen_talent_data[employee_ref].update(talent_data)
+                continue
+            seen_talent_data[employee_ref] = talent_data
+            talent_action = "UPDATE" if existing_talent is not None else "ADD"
+            talent_operation = self._operation(
+                item.sheet,
+                item.row,
+                talent_action,
+                talent_data,
+                existing_talent.version if existing_talent is not None else None,
+                existing_talent.id if existing_talent is not None else None,
+            )
+            existing_assessment = (
+                existing_assessments.get(existing_talent.id)
+                if existing_talent is not None
+                else None
+            )
+            talent_operation["expected_assessment_version"] = (
+                existing_assessment.version if existing_assessment is not None else 0
+            )
+            talent_operation["expected_assessment_entity_id"] = (
+                str(existing_assessment.talent_id)
+                if existing_assessment is not None
+                else None
+            )
+            talent_operations.append(talent_operation)
+            rows.append(
+                self._preview_row(
+                    item.sheet, item.row, "TALENT", employee_ref,
+                    talent_action, talent_data,
+                )
+            )
 
         for item in parsed.incumbents:
             data = item.data
@@ -667,6 +821,8 @@ class DataTransferService:
 
         for item in parsed.details:
             data = item.data
+            if "position_code" not in data:
+                continue
             position_code = str(data["position_code"])
             if position_code not in existing_positions and position_code not in seen_position_codes:
                 rows.append(self._error_row(item.sheet, item.row, "NOMINATION", position_code, "IMPORT_POSITION_NOT_FOUND", "岗位不在数据库或 overview 工作表中。"))
@@ -858,11 +1014,14 @@ class DataTransferService:
                     display_name=str(data["display_name"]),
                 )
                 self.session.add(talent)
+                self.session.flush()
             else:
                 self._validate_import_version(operation, talent)
                 talent.version += 1
             for field_name in (
                 "display_name",
+                "successor_no",
+                "org_unit",
                 "grade",
                 "division",
                 "function_name",
@@ -874,6 +1033,11 @@ class DataTransferService:
                 "tenure_count",
                 "is_unstable",
                 "key_to_retain",
+                "performance_check",
+                "tenure_check",
+                "retirement_check",
+                "career_element_check",
+                "working_history",
             ):
                 if field_name in data:
                     setattr(talent, field_name, data[field_name])
@@ -886,6 +1050,8 @@ class DataTransferService:
                 "leadership_experience",
                 "project_experience",
                 "movement_notes",
+                "competency_leadership",
+                "potential_willingness",
             )
             assessment_data = {
                 field_name: data[field_name]
@@ -1042,7 +1208,12 @@ class DataTransferService:
                 self._validate_import_version(operation, nomination)
                 nomination.version += 1
             nomination.cross_gb = bool(data.get("cross_gb", False))
+            nomination.cross_function = bool(data.get("cross_function", False))
             nomination.nomination_note = data.get("nomination_note")
+            nomination.position_mapping = data.get("position_mapping")
+            nomination.movement_year = data.get("movement_year")
+            if "sort_order" in data:
+                nomination.sort_order = int(data["sort_order"])
             nomination.updated_by = batch.created_by
             self.session.flush()
             audit.record(
@@ -1092,6 +1263,8 @@ class DataTransferService:
         result: dict[str, object] = {"employee_ref": employee_ref}
         mapping = {
             "talent_name": "display_name",
+            "successor_no": "successor_no",
+            "org_unit": "org_unit",
             "talent_division": "division",
             "talent_function": "function_name",
             "talent_location": "location",
@@ -1104,12 +1277,19 @@ class DataTransferService:
             "tenure_count": "tenure_count",
             "is_unstable": "is_unstable",
             "key_to_retain": "key_to_retain",
+            "performance_check": "performance_check",
+            "tenure_check": "tenure_check",
+            "retirement_check": "retirement_check",
+            "career_element_check": "career_element_check",
+            "working_history": "working_history",
             "cross_division": "cross_division",
             "cross_function": "cross_function",
             "international_experience": "international_experience",
             "leadership_experience": "leadership_experience",
             "project_experience": "project_experience",
             "movement_notes": "movement_notes",
+            "competency_leadership": "competency_leadership",
+            "potential_willingness": "potential_willingness",
         }
         for source, target in mapping.items():
             if source in data:

@@ -23,10 +23,12 @@ export type MovementYear = '2026' | '2027' | '2028' | '2029' | '2030' | '2030_ON
 
 export interface CalibrationReadinessTrackingData {
   readiness: ReadinessLevel
+  nomination_id: string | null
   next_step_development: string | null
   cross_gb: boolean | null
   cross_function: boolean | null
   position_mapping_id: string | null
+  position_mapping: string | null
   movement_year: MovementYear | null
   follow_up_action: string | null
   responsible: string | null
@@ -65,7 +67,9 @@ export interface CalibrationDetail {
   }
   talent: {
     id: string
+    successor_no?: string | null
     display_name: string
+    org_unit?: string | null
     grade: string | null
     division: string | null
     function_name: string | null
@@ -78,6 +82,11 @@ export interface CalibrationDetail {
     tenure_count: string | null
     is_unstable: boolean | null
     key_to_retain: boolean | null
+    performance_check?: boolean | null
+    tenure_check?: boolean | null
+    retirement_check?: boolean | null
+    career_element_check?: boolean | null
+    working_history?: string | null
     version: number
   }
   nominations: Array<{
@@ -99,6 +108,8 @@ export interface CalibrationDetail {
     readiness: ReadinessLevel
     cross_gb: boolean
     cross_function: boolean
+    position_mapping?: string | null
+    movement_year?: MovementYear | null
     version: number
   }>
   assessment: AssessmentRead
@@ -109,6 +120,7 @@ export interface CalibrationDetail {
 export interface TalentCardTalentUpdate {
   version: number
   display_name: string
+  org_unit: string | null
   grade: string | null
   division: string | null
   function_name: string | null

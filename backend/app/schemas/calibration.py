@@ -22,7 +22,9 @@ class CalibrationPosition(BaseModel):
 
 class CalibrationTalent(BaseModel):
     id: UUID
+    successor_no: str | None
     display_name: str
+    org_unit: str | None
     grade: str | None
     division: str | None
     function_name: str | None
@@ -35,12 +37,18 @@ class CalibrationTalent(BaseModel):
     tenure_count: str | None
     is_unstable: bool | None
     key_to_retain: bool | None
+    performance_check: bool | None
+    tenure_check: bool | None
+    retirement_check: bool | None
+    career_element_check: bool | None
+    working_history: str | None
     version: int
 
 
 class TalentCardTalentData(BaseModel):
     version: int = Field(ge=1)
     display_name: str | None = Field(default=None, max_length=160)
+    org_unit: str | None = Field(default=None, max_length=160)
     grade: str | None = Field(default=None, max_length=40)
     division: str | None = Field(default=None, max_length=50)
     function_name: str | None = Field(default=None, max_length=80)
@@ -58,6 +66,7 @@ class TalentCardTalentData(BaseModel):
     def normalize_text(self) -> Self:
         for field in (
             "display_name",
+            "org_unit",
             "grade",
             "division",
             "function_name",
@@ -123,6 +132,8 @@ class TalentCardNomination(BaseModel):
     readiness: ReadinessLevel
     cross_gb: bool
     cross_function: bool
+    position_mapping: str | None
+    movement_year: str | None
     version: int
 
 
@@ -163,10 +174,12 @@ MovementYear = Literal["2026", "2027", "2028", "2029", "2030", "2030_ONWARD"]
 
 class CalibrationReadinessTrackingData(BaseModel):
     readiness: ReadinessLevel
+    nomination_id: UUID | None = None
     next_step_development: str | None = Field(default=None, max_length=5000)
     cross_gb: bool | None = None
     cross_function: bool | None = None
     position_mapping_id: UUID | None = None
+    position_mapping: str | None = Field(default=None, max_length=5000)
     movement_year: MovementYear | None = None
     follow_up_action: str | None = Field(default=None, max_length=5000)
     responsible: str | None = Field(default=None, max_length=160)
@@ -176,6 +189,7 @@ class CalibrationReadinessTrackingData(BaseModel):
     def normalize_text(self) -> Self:
         for field in (
             "next_step_development",
+            "position_mapping",
             "follow_up_action",
             "responsible",
             "tracking_time",
@@ -213,11 +227,14 @@ class CalibrationDraftData(BaseModel):
             if value is not None:
                 setattr(self, field, value.strip() or None)
         if type(self) is CalibrationDraftData and self.readiness_tracking is not None:
-            readiness_values = [item.readiness for item in self.readiness_tracking]
-            if len(readiness_values) != len(ReadinessLevel) or set(
-                readiness_values
-            ) != set(ReadinessLevel):
-                raise ValueError("readiness_tracking 必须且只能包含三个成熟度阶段。")
+            row_keys = [
+                ("nomination", item.nomination_id)
+                if item.nomination_id is not None
+                else ("readiness", item.readiness)
+                for item in self.readiness_tracking
+            ]
+            if len(row_keys) != len(set(row_keys)):
+                raise ValueError("readiness_tracking 不能包含重复岗位行。")
         return self
 
 

@@ -4,6 +4,7 @@ from zipfile import ZipFile
 
 from fastapi.testclient import TestClient
 from openpyxl import Workbook, load_workbook
+from openpyxl.styles import PatternFill
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -15,6 +16,7 @@ from app.models.enums import NominationSource, ReadinessLevel
 from app.models.nomination import Nomination
 from app.models.position import Position
 from app.models.talent import Talent
+from app.models.talent_assessment import TalentAssessment
 
 
 OVERVIEW_HEADERS = [
@@ -69,6 +71,65 @@ def workbook_bytes(
         detail.append(DETAIL_HEADERS)
         for row in detail_rows:
             detail.append(row)
+    buffer = BytesIO()
+    workbook.save(buffer)
+    workbook.close()
+    return buffer.getvalue()
+
+
+def source_workbook_bytes() -> bytes:
+    blue = PatternFill(fill_type="solid", fgColor="0070C0")
+    gray = PatternFill(fill_type="solid", fgColor="D9E1F2")
+    workbook = Workbook()
+
+    positions = workbook.active
+    positions.title = "Position Pool"
+    positions.append([None, None, "Data for Dashboard"])
+    positions.append([
+        "Division", "Function", "Position", "Grade", "Location",
+        "Incumbent", "Flag", "Vacancy Triggers",
+    ])
+    for cell in positions[2][:7]:
+        cell.fill = blue
+    positions[2][7].fill = gray
+    positions.append([
+        "TEST", "Engineering", "Fictional Source Role", "L4",
+        "Test City", None, "Y", "=1+1",
+    ])
+
+    successors = workbook.create_sheet("Successor Pool")
+    successor_headers = [
+        "No.", "Local ID", "Name", "Performance Check", "Tenure Check",
+        "Retirement Check", "TP info", "TP2 Career Element Check",
+        "Org. Unit", "Division", "Function", "Grade", "Position Since",
+        "Cross-division", "Cross-function", "International", "Project",
+        "Leadership", "Career Elements Note",
+        "Comments - Competency & Leadership",
+        "Comments - Potential & Willingness", "Working History", "Performance",
+    ]
+    successors.append(successor_headers)
+    for cell in successors[1][:-1]:
+        cell.fill = blue
+    successors[1][-1].fill = gray
+    successors.append([
+        "S1", "FICTIONAL-001", "Fictional Successor", "Y", "Y", "N",
+        "TP2", "Y", "TEST/UNIT", "TEST", "Engineering", "L3",
+        date(2025, 1, 2), "Y", "N", "Y", "N", "Y",
+        "Fictional career note", "Fictional competency",
+        "Fictional potential", "Fictional working history", "=1+1",
+    ])
+
+    overview = workbook.create_sheet("SPL Overview")
+    overview.append([])
+    overview.append(["Position", None, None, None, None, None, "ready-now", None, "2-3 yrs ready", None, "3+ yrs ready"])
+    overview.append([None, None, None, None, None, None, 2026, 2027, 2028, 2029, 2030, 2031, 2032])
+    for cell in overview[2]:
+        if cell.value is not None:
+            cell.fill = blue
+    for cell in overview[3][6:13]:
+        cell.fill = blue
+    overview.append(["Fictional Source Role", None, None, None, None, None, "S1. Fictional Successor"])
+
     buffer = BytesIO()
     workbook.save(buffer)
     workbook.close()
@@ -571,3 +632,70 @@ def test_data_transfer_endpoints_are_blocked_outside_development(
     assert preview_response.status_code == 401
     assert preview_response.json()["error"]["code"] == "AUTHENTICATION_REQUIRED"
     assert export_response.status_code == 401
+
+
+def test_position_successor_workbook_imports_only_blue_fields(
+    session_factory: sessionmaker[Session],
+) -> None:
+    content = source_workbook_bytes()
+    with TestClient(app) as client:
+        preview_response = preview(client, content, "position-successor.xlsx")
+        assert preview_response.status_code == 200
+        preview_payload = preview_response.json()
+        assert preview_payload["add_count"] == 3
+        assert preview_payload["update_count"] == 0
+        assert preview_payload["conflict_count"] == 0
+        assert preview_payload["error_count"] == 0
+        committed = client.post(
+            "/api/v1/import/excel/commit",
+            json={
+                "preview_token": preview_payload["preview_token"],
+                "file_sha256": preview_payload["file_sha256"],
+            },
+        )
+
+    assert committed.status_code == 200
+    assert committed.json()["row_count"] == 3
+    with session_factory() as session:
+        position = session.scalar(
+            select(Position).where(Position.position_name == "Fictional Source Role")
+        )
+        talent = session.scalar(
+            select(Talent).where(Talent.employee_ref == "FICTIONAL-001")
+        )
+        assert position is not None
+        assert talent is not None
+        assert position.position_level == "L4"
+        assert position.vacancy_risk is True
+        assert position.vacancy_triggers is None
+        assert talent.successor_no == "S1"
+        assert talent.org_unit == "TEST/UNIT"
+        assert talent.performance_check is True
+        assert talent.tenure_check is True
+        assert talent.retirement_check is False
+        assert talent.career_element_check is True
+        assert talent.working_history == "Fictional working history"
+        assert talent.performance is None
+        assessment = session.get(TalentAssessment, talent.id)
+        assert assessment is not None
+        assert assessment.competency_leadership == "Fictional competency"
+        nomination = session.scalar(
+            select(Nomination).where(
+                Nomination.position_id == position.id,
+                Nomination.talent_id == talent.id,
+            )
+        )
+        assert nomination is not None
+        assert nomination.readiness == ReadinessLevel.READY_NOW
+        assert nomination.cross_gb is True
+        assert nomination.cross_function is False
+        assert nomination.position_mapping == "Fictional Source Role"
+        assert nomination.movement_year == "2026"
+        sources = set(
+            session.scalars(
+                select(ImportRowSource.sheet_name).where(
+                    ImportRowSource.batch_id == committed.json()["batch_id"]
+                )
+            ).all()
+        )
+        assert sources == {"Position Pool", "Successor Pool", "SPL Overview"}

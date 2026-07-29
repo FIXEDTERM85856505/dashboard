@@ -139,16 +139,40 @@ class RuleService:
         assessment: TalentAssessment | None,
     ) -> list[RuleResult]:
         return [
-            self._value_check("PERFORMANCE", "Performance Check", talent.performance),
-            self._duration_check("TENURE", "Tenure Check", talent.tenure_count, warning_at=2),
-            self._duration_check("RETIREMENT", "Retirement Check", talent.retirement_countdown, warning_at=3, inverse=True),
+            self._imported_check(
+                "PERFORMANCE", "Performance Check", talent.performance_check,
+                self._value_check("PERFORMANCE", "Performance Check", talent.performance),
+            ),
+            self._imported_check(
+                "TENURE", "Tenure Check", talent.tenure_check,
+                self._duration_check("TENURE", "Tenure Check", talent.tenure_count, warning_at=2),
+            ),
+            self._imported_check(
+                "RETIREMENT", "Retirement Check", talent.retirement_check,
+                self._duration_check("RETIREMENT", "Retirement Check", talent.retirement_countdown, warning_at=3, inverse=True),
+            ),
             self._tp_check(talent),
-            self._career_check(assessment),
+            self._imported_check(
+                "CAREER_ELEMENT", "TP2/TP3 Career Element",
+                talent.career_element_check, self._career_check(assessment),
+            ),
             self._result(
                 "READINESS_POOL", "Readiness Pool", bool(nominations),
                 "人才需要存在当前岗位的有效成熟度提名。", {"nomination_count": len(nominations)},
             ),
         ]
+
+    @classmethod
+    def _imported_check(
+        cls,
+        code: str,
+        label: str,
+        imported: bool | None,
+        fallback: RuleResult,
+    ) -> RuleResult:
+        if imported is None:
+            return fallback
+        return cls._result(code, label, imported, "当前结果未满足要求。", {})
 
     @staticmethod
     def _result(code: str, label: str, meet: bool, message: str, params: dict[str, object]) -> RuleResult:

@@ -121,6 +121,10 @@
   min-width: 2.75rem !important;
 }
 
+.nominationSequence::before {
+  content: 'No. ';
+}
+
 .closeButton {
   display: grid;
   width: 2.75rem;
@@ -1262,14 +1266,17 @@
 }
 
 .trackingViewport {
+  position: relative;
   max-width: 100%;
   overflow-x: auto;
+  isolation: isolate;
 }
 
 .trackingTable {
   width: 100%;
   min-width: 98rem;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   table-layout: fixed;
   color: #000;
   font-size: 0.76rem;
@@ -1307,6 +1314,33 @@
   font-size: 0.82rem;
   font-weight: 800;
   text-align: center;
+}
+
+.trackingTable thead th:first-child,
+.trackingTable tbody th {
+  position: sticky;
+  left: 0;
+}
+
+.trackingTable thead th:nth-child(2),
+.trackingTable tbody td:nth-child(2) {
+  position: sticky;
+  left: 9rem;
+}
+
+.trackingTable thead th:first-child,
+.trackingTable thead th:nth-child(2) {
+  z-index: 4;
+}
+
+.trackingTable tbody th {
+  z-index: 3;
+}
+
+.trackingTable tbody td:nth-child(2) {
+  z-index: 2;
+  background: #fff;
+  box-shadow: 0.45rem 0 0.55rem -0.55rem rgb(0 0 0 / 55%);
 }
 
 .trackingTable th:nth-child(1) { width: 9rem; }
@@ -1373,7 +1407,7 @@
 .trackingSuccessor,
 .trackingLinkedFields {
   display: grid;
-  grid-auto-rows: 2.75rem;
+  grid-auto-rows: minmax(2.75rem, auto);
   gap: 0.4rem;
 }
 
@@ -1381,9 +1415,7 @@
   min-height: 2.75rem;
 }
 
-.trackingTable tbody td:nth-child(3),
-.trackingTable tbody td:nth-child(4),
-.trackingTable tbody td:nth-child(5) {
+.trackingTable tbody td:nth-child(n + 3) {
   vertical-align: top;
 }
 
@@ -1394,15 +1426,8 @@
 
 .trackingAssignment {
   display: grid;
-  grid-template-columns: minmax(10rem, 1fr) minmax(7.5rem, 0.75fr) auto;
+  grid-template-columns: minmax(10rem, 1fr) auto;
   gap: 0.3rem;
-}
-
-.trackingReadiness {
-  border-color: #007bc0 !important;
-  background: #f4f9fc !important;
-  color: #005691 !important;
-  font-weight: 700;
 }
 
 .trackingRemove {
@@ -1420,10 +1445,10 @@
   opacity: 0.55;
 }
 
-.trackingAdd {
-  border-color: #007bc0 !important;
-  color: #005691 !important;
-  font-weight: 700 !important;
+.trackingSuccessor > input[placeholder='Add a position'] {
+  border-color: #007bc0;
+  color: #005691;
+  font-weight: 700;
 }
 
 

@@ -27,6 +27,7 @@ from app.schemas.calibration import (
     CalibrationNomination,
     CalibrationReadinessTrackingData,
     CalibrationPosition,
+    empty_readiness_tracking,
     CalibrationTalent,
     TalentCardNomination,
     TalentCardPositionData,
@@ -62,6 +63,7 @@ CALIBRATION_AUDIT_FIELDS = (
 )
 TALENT_PROFILE_AUDIT_FIELDS = (
     "display_name",
+    "org_unit",
     "grade",
     "division",
     "function_name",
@@ -91,10 +93,12 @@ NOMINATION_NOTE_AUDIT_FIELDS = (
 )
 TRACKING_AUDIT_FIELDS = (
     "readiness",
+    "nomination_id",
     "next_step_development",
     "cross_gb",
     "cross_function",
     "position_mapping_id",
+    "position_mapping",
     "movement_year",
     "follow_up_action",
     "responsible",
@@ -584,6 +588,40 @@ class CalibrationService:
                     "Position Mapping 岗位不存在或已停用。",
                 )
 
+        nomination_ids = frozenset(
+            row.nomination_id for row in rows if row.nomination_id is not None
+        )
+        nominations_by_id = {
+            nomination.id: nomination
+            for nomination in self.session.scalars(
+                select(Nomination).where(
+                    Nomination.id.in_(nomination_ids),
+                    Nomination.talent_id == result.talent_id,
+                    Nomination.is_deleted.is_(False),
+                )
+            ).all()
+        }
+        if set(nominations_by_id) != set(nomination_ids):
+            raise DomainNotFound(
+                "TRACKING_NOMINATION_NOT_FOUND",
+                "跟踪岗位不存在或已移除。",
+            )
+        if authorized_position_ids is not None and any(
+            nomination.position_id not in authorized_position_ids
+            for nomination in nominations_by_id.values()
+        ):
+            raise DomainForbidden(
+                "POSITION_ACCESS_DENIED",
+                "当前用户没有跟踪岗位权限。",
+            )
+        for row_payload in rows:
+            nomination = nominations_by_id.get(row_payload.nomination_id)
+            if nomination is not None and nomination.readiness != row_payload.readiness:
+                raise DomainConflict(
+                    "TRACKING_READINESS_MISMATCH",
+                    "跟踪行的 Readiness 与岗位提名不一致。",
+                )
+
         existing_rows = list(
             self.session.scalars(
                 select(CalibrationReadinessTracking)
@@ -593,9 +631,25 @@ class CalibrationService:
                 .with_for_update()
             ).all()
         )
-        by_readiness = {row.readiness: row for row in existing_rows}
+        by_nomination = {
+            row.nomination_id: row
+            for row in existing_rows
+            if row.nomination_id is not None
+        }
+        legacy_by_readiness = {
+            row.readiness: row
+            for row in existing_rows
+            if row.nomination_id is None
+        }
+        retained_ids: set[UUID] = set()
         for row_payload in rows:
-            row = by_readiness.get(row_payload.readiness)
+            row = (
+                by_nomination.get(row_payload.nomination_id)
+                if row_payload.nomination_id is not None
+                else legacy_by_readiness.get(row_payload.readiness)
+            )
+            if row is None and row_payload.nomination_id is not None:
+                row = legacy_by_readiness.pop(row_payload.readiness, None)
             if row is None:
                 row = CalibrationReadinessTracking(
                     calibration_result_id=result.id,
@@ -611,8 +665,10 @@ class CalibrationService:
                 exclude={"readiness"}
             ).items():
                 setattr(row, field, value)
+            row.readiness = row_payload.readiness
             row.updated_by = actor
             self.session.flush()
+            retained_ids.add(row.id)
             audit.record(
                 "CALIBRATION_READINESS_TRACKING",
                 row.id,
@@ -622,6 +678,21 @@ class CalibrationService:
                 before,
                 audit.snapshot(row, TRACKING_AUDIT_FIELDS),
             )
+
+        for row in existing_rows:
+            if row.id in retained_ids:
+                continue
+            audit.record(
+                "CALIBRATION_READINESS_TRACKING",
+                row.id,
+                "DELETE",
+                actor,
+                request_id,
+                audit.snapshot(row, TRACKING_AUDIT_FIELDS),
+                {},
+            )
+            self.session.delete(row)
+        self.session.flush()
         self.session.expire(result, ["readiness_tracking"])
 
     def _sync_nomination_notes(
@@ -831,6 +902,8 @@ class CalibrationService:
                 readiness=nomination.readiness,
                 cross_gb=nomination.cross_gb,
                 cross_function=nomination.cross_function,
+                position_mapping=nomination.position_mapping,
+                movement_year=nomination.movement_year,
                 version=nomination.version,
             )
             for nomination, position in self.session.execute(statement).all()
@@ -862,21 +935,19 @@ class CalibrationService:
                 development_action=fallback,
             )
         draft = CalibrationDraftRead.model_validate(result, from_attributes=True)
-        tracking_by_readiness = {
-            row.readiness: CalibrationReadinessTrackingData.model_validate(
-                row, from_attributes=True
+        tracking_rows = [
+            CalibrationReadinessTrackingData.model_validate(row, from_attributes=True)
+            for row in sorted(
+                result.readiness_tracking,
+                key=lambda item: (
+                    list(ReadinessLevel).index(item.readiness),
+                    str(item.nomination_id or ""),
+                ),
             )
-            for row in result.readiness_tracking
-        }
+        ]
         draft = draft.model_copy(
             update={
-                "readiness_tracking": [
-                    tracking_by_readiness.get(
-                        readiness,
-                        CalibrationReadinessTrackingData(readiness=readiness),
-                    )
-                    for readiness in ReadinessLevel
-                ]
+                "readiness_tracking": tracking_rows or empty_readiness_tracking()
             }
         )
         if draft.development_action is None and fallback is not None:

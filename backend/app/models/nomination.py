@@ -59,6 +59,8 @@ class Nomination(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     manual_input: Mapped[str | None] = mapped_column(Text, nullable=True)
     nomination_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    position_mapping: Mapped[str | None] = mapped_column(Text, nullable=True)
+    movement_year: Mapped[str | None] = mapped_column(String(20), nullable=True)
     cross_gb: Mapped[bool] = mapped_column(
         nullable=False,
         default=False,

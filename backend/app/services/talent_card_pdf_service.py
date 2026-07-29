@@ -279,12 +279,16 @@ class TalentCardPdfExportService:
         labels = {
             "READY_NOW": "Ready-Now",
             "READY_2_3_YEARS": "2–3 yrs ready",
-            "READY_3_PLUS_YEARS": "3–5 yrs ready",
+            "READY_3_PLUS_YEARS": "3yrs+ ready",
         }
         for row in detail.meeting_result.readiness_tracking:
             assignments = [
                 item for item in detail.talent_nominations
-                if item.readiness == row.readiness
+                if (
+                    item.id == row.nomination_id
+                    if row.nomination_id is not None
+                    else item.readiness == row.readiness
+                )
             ]
             tracking_rows.append([
                 labels[row.readiness.value],

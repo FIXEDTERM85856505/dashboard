@@ -317,10 +317,12 @@ def test_incumbent_talent_card_aggregate_save_updates_dashboard_and_is_atomic(
     saved_tracking = payload["meeting_result"]["readiness_tracking"]
     assert saved_tracking[0] == {
         "readiness": "READY_NOW",
+        "nomination_id": None,
         "next_step_development": "准备承担目标岗位",
         "cross_gb": True,
         "cross_function": False,
         "position_mapping_id": context["second_position_id"],
+        "position_mapping": None,
         "movement_year": "2028",
         "follow_up_action": "季度回顾",
         "responsible": "虚构负责人",
@@ -356,6 +358,68 @@ def test_incumbent_talent_card_aggregate_save_updates_dashboard_and_is_atomic(
     assert all("虚构更新现任" not in str(item) for item in changes)
     assert all("虚构评估更新" not in str(item) for item in changes)
     assert all("虚构发展行动" not in str(item) for item in changes)
+
+
+def test_talent_card_saves_independent_tracking_rows_for_each_position(
+    session_factory: sessionmaker[Session],
+) -> None:
+    context = seed_calibration_context(session_factory)
+    card_url = (
+        f"/api/v1/positions/{context['first_position_id']}/talents/"
+        f"{context['talent_id']}/talent-card"
+    )
+
+    with TestClient(app) as client:
+        initial = client.get(card_url, params={"year": 2027})
+        assert initial.status_code == 200
+        payload = initial.json()
+        nomination_ids = [item["id"] for item in payload["talent_nominations"]]
+        assert len(nomination_ids) == 2
+        saved = client.put(
+            f"{card_url}/2027",
+            json={
+                "meeting_result": {
+                    "version": payload["meeting_result"]["version"],
+                    "readiness_tracking": [
+                        {
+                            "readiness": "READY_NOW",
+                            "nomination_id": nomination_ids[0],
+                            "next_step_development": "第一岗位发展计划",
+                            "position_mapping": "第一岗位映射",
+                            "movement_year": "2027",
+                            "follow_up_action": "第一岗位跟进",
+                            "responsible": "负责人甲",
+                            "tracking_time": "2027-Q1",
+                        },
+                        {
+                            "readiness": "READY_NOW",
+                            "nomination_id": nomination_ids[1],
+                            "next_step_development": "第二岗位发展计划",
+                            "position_mapping": "第二岗位映射",
+                            "movement_year": "2028",
+                            "follow_up_action": "第二岗位跟进",
+                            "responsible": "负责人乙",
+                            "tracking_time": "2028-Q1",
+                        },
+                    ],
+                }
+            },
+        )
+
+    assert saved.status_code == 200
+    rows = {
+        row["nomination_id"]: row
+        for row in saved.json()["meeting_result"]["readiness_tracking"]
+    }
+    assert rows[nomination_ids[0]]["position_mapping"] == "第一岗位映射"
+    assert rows[nomination_ids[0]]["responsible"] == "负责人甲"
+    assert rows[nomination_ids[1]]["position_mapping"] == "第二岗位映射"
+    assert rows[nomination_ids[1]]["responsible"] == "负责人乙"
+
+    with session_factory() as session:
+        stored_rows = list(session.scalars(select(CalibrationReadinessTracking)).all())
+    assert len(stored_rows) == 2
+    assert {str(row.nomination_id) for row in stored_rows} == set(nomination_ids)
 
 
 def test_incumbent_talent_card_concurrent_profile_writes_allow_one_winner(

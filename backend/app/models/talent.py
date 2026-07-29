@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, Date, Integer, String, UniqueConstraint, text
+from sqlalchemy import Boolean, Date, Integer, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -23,7 +23,9 @@ class Talent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
 
     employee_ref: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    successor_no: Mapped[str | None] = mapped_column(String(20), nullable=True)
     display_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    org_unit: Mapped[str | None] = mapped_column(String(160), nullable=True)
     grade: Mapped[str | None] = mapped_column(String(40), nullable=True)
     division: Mapped[str | None] = mapped_column(String(50), nullable=True)
     function_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
@@ -36,6 +38,11 @@ class Talent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     tenure_count: Mapped[str | None] = mapped_column(String(30), nullable=True)
     is_unstable: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     key_to_retain: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    performance_check: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    tenure_check: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    retirement_check: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    career_element_check: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    working_history: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_active: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,

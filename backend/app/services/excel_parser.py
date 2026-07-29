@@ -16,6 +16,9 @@ from app.core.domain_errors import DomainInvalid
 
 OVERVIEW_SHEET = "position overview"
 DETAIL_SHEET = "position detail"
+POSITION_POOL_SHEET = "position pool"
+SUCCESSOR_POOL_SHEET = "successor pool"
+SPL_OVERVIEW_SHEET = "spl overview"
 
 
 @dataclass(frozen=True)
@@ -37,6 +40,7 @@ class ParsedRow:
 @dataclass
 class ParsedWorkbook:
     positions: list[ParsedRow] = field(default_factory=list)
+    talents: list[ParsedRow] = field(default_factory=list)
     incumbents: list[ParsedRow] = field(default_factory=list)
     details: list[ParsedRow] = field(default_factory=list)
     issues: list[ParseIssue] = field(default_factory=list)
@@ -137,6 +141,33 @@ class ExcelImportParser:
             self._normalize_sheet_name(name): workbook[name]
             for name in workbook.sheetnames
         }
+        source_sheets = (
+            POSITION_POOL_SHEET,
+            SUCCESSOR_POOL_SHEET,
+            SPL_OVERVIEW_SHEET,
+        )
+        if any(name in sheets for name in source_sheets):
+            for required in source_sheets:
+                if required not in sheets:
+                    parsed.issues.append(
+                        ParseIssue(
+                            sheet=required,
+                            row=0,
+                            code="EXCEL_SHEET_MISSING",
+                            message=f"缺少工作表：{required}。",
+                        )
+                    )
+            if all(name in sheets for name in source_sheets):
+                self._parse_position_pool(sheets[POSITION_POOL_SHEET], parsed)
+                successors = self._parse_successor_pool(
+                    sheets[SUCCESSOR_POOL_SHEET], parsed
+                )
+                self._parse_spl_overview(
+                    sheets[SPL_OVERVIEW_SHEET], parsed, successors
+                )
+            workbook.close()
+            return parsed
+
         for required in (OVERVIEW_SHEET, DETAIL_SHEET):
             if required not in sheets:
                 parsed.issues.append(
@@ -154,6 +185,311 @@ class ExcelImportParser:
             self._parse_detail(sheets[DETAIL_SHEET], parsed)
         workbook.close()
         return parsed
+
+    def _parse_position_pool(
+        self, worksheet: Worksheet, parsed: ParsedWorkbook
+    ) -> None:
+        headers = self._blue_headers(
+            worksheet,
+            2,
+            {
+                "position": "position_source_name",
+                "grade": "position_level",
+                "function": "function_name",
+                "incumbent": "incumbent_name",
+                "flag": "vacancy_risk",
+            },
+        )
+        if not self._require_headers(
+            headers,
+            ("position_source_name", "division"),
+            POSITION_POOL_SHEET,
+            parsed,
+        ):
+            return
+        for row_number, values in self._source_rows(worksheet, 3, headers, parsed):
+            position_name = self._text(values.get("position_source_name"))
+            division = self._text(values.get("division"))
+            if not position_name or not division:
+                self._row_error(
+                    parsed, POSITION_POOL_SHEET, row_number,
+                    "POSITION_SOURCE_REQUIRED", "Position 和 Division 不能为空。"
+                )
+                continue
+            normalized: dict[str, object] = {
+                "position_source_name": position_name,
+                "position_name": position_name,
+                "division": division,
+                "vacancy_risk": self._source_flag(values.get("vacancy_risk")),
+            }
+            for field_name in (
+                "position_level", "function_name", "location", "incumbent_name"
+            ):
+                if value := self._text(values.get(field_name)):
+                    normalized[field_name] = value
+            parsed.positions.append(
+                ParsedRow(worksheet.title, row_number, normalized)
+            )
+
+    def _parse_successor_pool(
+        self, worksheet: Worksheet, parsed: ParsedWorkbook
+    ) -> dict[str, dict[str, object]]:
+        headers = self._blue_headers(
+            worksheet,
+            1,
+            {
+                "no": "successor_no",
+                "local_id": "talent_employee_ref",
+                "name": "talent_name",
+                "function": "talent_function",
+                "division": "talent_division",
+                "position_since": "current_position_since",
+                "tp2_career_element_check": "career_element_check",
+                "career_elements_note": "movement_notes",
+                "comments_competency_leadership": "competency_leadership",
+                "comments_potential_willingness": "potential_willingness",
+            },
+        )
+        if not self._require_headers(
+            headers,
+            ("successor_no", "talent_employee_ref", "talent_name"),
+            SUCCESSOR_POOL_SHEET,
+            parsed,
+        ):
+            return {}
+
+        successors: dict[str, dict[str, object]] = {}
+        for row_number, values in self._source_rows(worksheet, 2, headers, parsed):
+            successor_no = self._text(values.get("successor_no")).upper()
+            employee_ref = self._text(values.get("talent_employee_ref")).upper()
+            talent_name = self._text(values.get("talent_name"))
+            if not successor_no or not employee_ref or not talent_name:
+                self._row_error(
+                    parsed, SUCCESSOR_POOL_SHEET, row_number,
+                    "SUCCESSOR_IDENTITY_REQUIRED",
+                    "No.、Local ID 和 Name 不能为空。",
+                )
+                continue
+            if successor_no in successors:
+                self._row_error(
+                    parsed, SUCCESSOR_POOL_SHEET, row_number,
+                    "SUCCESSOR_NO_DUPLICATE", "Successor Pool 中 No. 重复。",
+                )
+                continue
+            try:
+                current_position_since = self._date(
+                    values.get("current_position_since")
+                )
+            except ValueError:
+                current_position_since = None
+            try:
+                boolean_values = {
+                    field_name: self._source_optional_boolean(values.get(field_name))
+                    for field_name in (
+                        "performance_check", "tenure_check",
+                        "retirement_check", "career_element_check",
+                        "cross_division", "cross_function", "international",
+                        "project", "leadership",
+                    )
+                }
+            except ValueError as error:
+                self._row_error(
+                    parsed, SUCCESSOR_POOL_SHEET, row_number,
+                    "SUCCESSOR_VALUE_INVALID", str(error),
+                )
+                continue
+
+            normalized: dict[str, object] = {
+                "successor_no": successor_no,
+                "talent_employee_ref": employee_ref,
+                "talent_name": talent_name,
+            }
+            for source_name, target_name in {
+                "org_unit": "org_unit",
+                "talent_division": "talent_division",
+                "talent_function": "talent_function",
+                "grade": "grade",
+                "tp_info": "tp_info",
+                "working_history": "working_history",
+                "movement_notes": "movement_notes",
+                "competency_leadership": "competency_leadership",
+                "potential_willingness": "potential_willingness",
+                "position_nomination": "position_nomination",
+            }.items():
+                if value := self._text(values.get(source_name)):
+                    normalized[target_name] = value
+            if current_position_since is not None:
+                normalized["current_position_since"] = current_position_since.isoformat()
+            assessment_mapping = {
+                "cross_division": "cross_division",
+                "cross_function": "cross_function",
+                "international": "international_experience",
+                "project": "project_experience",
+                "leadership": "leadership_experience",
+            }
+            for source_name, value in boolean_values.items():
+                if value is not None:
+                    normalized[assessment_mapping.get(source_name, source_name)] = value
+            successors[successor_no] = normalized
+            parsed.talents.append(
+                ParsedRow(worksheet.title, row_number, normalized)
+            )
+        return successors
+
+    def _parse_spl_overview(
+        self,
+        worksheet: Worksheet,
+        parsed: ParsedWorkbook,
+        successors: dict[str, dict[str, object]],
+    ) -> None:
+        headers = self._blue_headers(
+            worksheet, 2, {"position": "position_source_name"}
+        )
+        if not self._require_headers(
+            headers, ("position_source_name",), SPL_OVERVIEW_SHEET, parsed
+        ):
+            return
+
+        readiness_by_column: dict[int, str] = {}
+        current_readiness: str | None = None
+        for column in range(7, 14):
+            value = self._text(worksheet.cell(row=2, column=column).value)
+            if value:
+                try:
+                    current_readiness = self._readiness(value)
+                except ValueError:
+                    current_readiness = None
+            if current_readiness is not None:
+                readiness_by_column[column] = current_readiness
+
+        position_names = {
+            self._source_key(str(item.data["position_source_name"])): str(
+                item.data["position_source_name"]
+            )
+            for item in parsed.positions
+        }
+        seen: set[tuple[str, str, str]] = set()
+        for row_number in range(4, worksheet.max_row + 1):
+            position_value = self._text(
+                worksheet.cell(
+                    row=row_number, column=headers["position_source_name"]
+                ).value
+            )
+            if not position_value:
+                continue
+            source_position = position_names.get(self._source_key(position_value))
+            if source_position is None:
+                self._row_error(
+                    parsed, SPL_OVERVIEW_SHEET, row_number,
+                    "SPL_POSITION_NOT_FOUND",
+                    "SPL Overview 的 Position 无法匹配 Position Pool。",
+                )
+                continue
+            for column, readiness in readiness_by_column.items():
+                cell = worksheet.cell(row=row_number, column=column)
+                if cell.data_type == "f":
+                    self._row_error(
+                        parsed, SPL_OVERVIEW_SHEET, row_number,
+                        "EXCEL_FORMULA_FORBIDDEN",
+                        "蓝色字段对应的导入单元格不允许公式。",
+                    )
+                    continue
+                movement_year = self._movement_year(
+                    worksheet.cell(row=3, column=column).value
+                )
+                for successor_no in re.findall(
+                    r"\bS\d+\b", self._text(cell.value), flags=re.IGNORECASE
+                ):
+                    successor_no = successor_no.upper()
+                    successor = successors.get(successor_no)
+                    if successor is None:
+                        self._row_error(
+                            parsed, SPL_OVERVIEW_SHEET, row_number,
+                            "SPL_SUCCESSOR_NOT_FOUND",
+                            "SPL Overview 的 No. 无法匹配 Successor Pool。",
+                        )
+                        continue
+                    key = (source_position, successor_no, readiness)
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    detail: dict[str, object] = {
+                        "position_source_name": source_position,
+                        "talent_employee_ref": successor["talent_employee_ref"],
+                        "talent_name": successor["talent_name"],
+                        "readiness": readiness,
+                        "source_type": "DROPDOWN",
+                        "cross_gb": bool(successor.get("cross_division", False)),
+                        "cross_function": bool(
+                            successor.get("cross_function", False)
+                        ),
+                        "position_mapping": source_position,
+                        "sort_order": int(successor_no[1:]),
+                    }
+                    if movement_year is not None:
+                        detail["movement_year"] = movement_year
+                    parsed.details.append(
+                        ParsedRow(worksheet.title, row_number, detail)
+                    )
+
+    def _blue_headers(
+        self,
+        worksheet: Worksheet,
+        row_number: int,
+        aliases: dict[str, str],
+    ) -> dict[str, int]:
+        headers: dict[str, int] = {}
+        for cell in worksheet[row_number]:
+            if not self._is_blue_header(cell):
+                continue
+            value = self._text(cell.value)
+            if value:
+                normalized = self._normalize_header(value)
+                headers[aliases.get(normalized, normalized)] = cell.column
+        return headers
+
+    def _source_rows(
+        self,
+        worksheet: Worksheet,
+        start_row: int,
+        headers: dict[str, int],
+        parsed: ParsedWorkbook,
+    ) -> list[tuple[int, dict[str, object]]]:
+        rows: list[tuple[int, dict[str, object]]] = []
+        for row_number in range(start_row, worksheet.max_row + 1):
+            values = {
+                field_name: worksheet.cell(row=row_number, column=column).value
+                for field_name, column in headers.items()
+            }
+            if all(self._text(value) == "" for value in values.values()):
+                continue
+            if any(
+                worksheet.cell(row=row_number, column=column).data_type == "f"
+                for column in headers.values()
+            ):
+                self._row_error(
+                    parsed, worksheet.title, row_number,
+                    "EXCEL_FORMULA_FORBIDDEN",
+                    "蓝色字段对应的导入单元格不允许公式。",
+                )
+                continue
+            if any(
+                value is not None and len(str(value)) > self.max_cell_length
+                for value in values.values()
+            ):
+                self._row_error(
+                    parsed, worksheet.title, row_number,
+                    "EXCEL_CELL_TOO_LONG",
+                    "蓝色字段对应的单元格内容超过允许长度。",
+                )
+                continue
+            rows.append((row_number, values))
+            if len(rows) > self.max_rows:
+                raise DomainInvalid(
+                    "EXCEL_ROW_LIMIT_EXCEEDED",
+                    "工作表数据行数超过限制。",
+                )
+        return rows
 
     def _parse_overview(
         self,
@@ -466,6 +802,47 @@ class ExcelImportParser:
             raise DomainInvalid("EXCEL_WORKBOOK_INVALID", "上传文件不是有效的 .xlsx 工作簿。") from error
 
     @staticmethod
+    def _is_blue_header(cell: object) -> bool:
+        fill = cell.fill
+        if fill.fill_type is None:
+            return False
+        color = fill.fgColor
+        if color.type == "theme":
+            return color.theme == 8
+        if color.type == "rgb" and color.rgb:
+            return color.rgb[-6:].upper() in {"0070C0", "007BC0", "5B9BD5"}
+        return False
+
+    @classmethod
+    def _source_optional_boolean(cls, value: object) -> bool | None:
+        if cls._text(value).lower() in {"", "/", "na", "n/a"}:
+            return None
+        return cls._boolean(value, default=False)
+
+    @classmethod
+    def _source_flag(cls, value: object) -> bool:
+        return cls._text(value).lower() in {"y", "yes", "true", "1", "是"}
+
+    @classmethod
+    def _movement_year(cls, value: object) -> str | None:
+        text = cls._text(value)
+        if not text:
+            return None
+        match = re.search(r"\d{4}", text)
+        if match is None:
+            return None
+        year = int(match.group())
+        if 2026 <= year <= 2030:
+            return str(year)
+        if year > 2030:
+            return "2030_ONWARD"
+        return None
+
+    @classmethod
+    def _source_key(cls, value: object) -> str:
+        return re.sub(r"[^a-z0-9]+", "", cls._text(value).casefold())
+
+    @staticmethod
     def _normalize_sheet_name(value: str) -> str:
         return unicodedata.normalize("NFKC", value).strip().lower()
 
@@ -515,8 +892,10 @@ class ExcelImportParser:
             "01years": "READY_NOW",
             "ready23years": "READY_2_3_YEARS",
             "23years": "READY_2_3_YEARS",
+            "23yrsready": "READY_2_3_YEARS",
             "ready3plusyears": "READY_3_PLUS_YEARS",
             "3+years": "READY_3_PLUS_YEARS",
+            "3+yrsready": "READY_3_PLUS_YEARS",
             "3plusyears": "READY_3_PLUS_YEARS",
         }
         if key not in mapping:

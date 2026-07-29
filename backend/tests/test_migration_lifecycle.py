@@ -51,9 +51,21 @@ def test_core_migration_can_downgrade_and_upgrade_again() -> None:
     }.issubset(tables_after_upgrade)
     talent_columns = {item["name"] for item in inspect(engine).get_columns("talent")}
     position_columns = {item["name"] for item in inspect(engine).get_columns("position")}
-    assert {"version", "key_to_retain"}.issubset(talent_columns)
+    assert {
+        "version",
+        "key_to_retain",
+        "successor_no",
+        "org_unit",
+        "performance_check",
+        "tenure_check",
+        "retirement_check",
+        "career_element_check",
+        "working_history",
+    }.issubset(talent_columns)
     nomination_columns = {item["name"] for item in inspect(engine).get_columns("nomination")}
-    assert "cross_function" in nomination_columns
+    assert {"cross_function", "position_mapping", "movement_year"}.issubset(
+        nomination_columns
+    )
     assert {"span_of_control", "position_level"}.issubset(position_columns)
     tracking_columns = {
         item["name"]
@@ -62,10 +74,12 @@ def test_core_migration_can_downgrade_and_upgrade_again() -> None:
     assert {
         "calibration_result_id",
         "readiness",
+        "nomination_id",
         "next_step_development",
         "cross_gb",
         "cross_function",
         "position_mapping_id",
+        "position_mapping",
         "movement_year",
         "follow_up_action",
         "responsible",

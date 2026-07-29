@@ -91,9 +91,10 @@ describe('Talent Card drawer', () => {
 
     const name = await screen.findByLabelText('Name')
     expect(screen.getByRole('region', { name: 'Position nomination' })).toHaveTextContent(
-      'Position Nomination2027 ready for 示例岗位DivisionAAAFunctionEngineering',
+      'Position Nomination2027 ready for 示例岗位DivisionAAAFunctionEngineeringS1',
     )
-    expect(screen.getByLabelText('Nomination sequence')).toBeEmptyDOMElement()
+    expect(screen.getByLabelText('Nomination sequence')).toHaveTextContent('S1')
+    expect(screen.getByText('Imported fictional working history.')).toBeInTheDocument()
     expect(screen.getByText('示例校准人才 · 示例岗位')).toBeInTheDocument()
     expect(screen.queryByLabelText('Gender title')).not.toBeInTheDocument()
     expect(screen.queryByRole('img', { name: /Profile avatar placeholder/ })).not.toBeInTheDocument()
@@ -113,13 +114,13 @@ describe('Talent Card drawer', () => {
     expect(within(trackingPanel as HTMLElement).getAllByRole('columnheader')).toHaveLength(10)
     expect(screen.getByRole('rowheader', { name: 'Ready-Now' })).toBeInTheDocument()
     expect(screen.getByRole('rowheader', { name: '2–3 yrs ready' })).toBeInTheDocument()
-    expect(screen.getByRole('rowheader', { name: '3–5 yrs ready' })).toBeInTheDocument()
+    expect(screen.getByRole('rowheader', { name: '3yrs+ ready' })).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Ready-Now next step development'), { target: { value: 'Prepare for target role' } })
     const crossGb = screen.getByRole('checkbox', { name: 'Ready-Now Cross-GB' })
     const crossFunction = screen.getByRole('checkbox', { name: 'Ready-Now Cross-function' })
     expect(crossGb).not.toBeChecked()
     expect(crossFunction).not.toBeChecked()
-    fireEvent.change(screen.getByLabelText('Ready-Now position mapping'), { target: { value: 'position-1' } })
+    fireEvent.change(screen.getByLabelText('Ready-Now position mapping'), { target: { value: 'Target role mapping' } })
     fireEvent.change(screen.getByLabelText('Ready-Now year of movement'), { target: { value: '2028' } })
     fireEvent.change(screen.getByLabelText('Ready-Now follow up action'), { target: { value: 'Quarterly review' } })
     fireEvent.change(screen.getByLabelText('Ready-Now responsible'), { target: { value: 'Example owner' } })
@@ -138,7 +139,8 @@ describe('Talent Card drawer', () => {
       talent: {
         version: 1,
         display_name: 'Ms. 虚构修改人员',
-        division: 'VM',
+        org_unit: 'VM',
+        division: 'AAA',
         grade: 'G8',
         location: 'Suzhou',
         current_position_since: '2024-02-01',
@@ -158,10 +160,12 @@ describe('Talent Card drawer', () => {
         readiness_tracking: expect.arrayContaining([
           {
             readiness: 'READY_NOW',
+            nomination_id: 'nomination-1',
             next_step_development: 'Prepare for target role',
             cross_gb: null,
             cross_function: null,
-            position_mapping_id: 'position-1',
+            position_mapping_id: null,
+            position_mapping: 'Target role mapping',
             movement_year: '2028',
             follow_up_action: 'Quarterly review',
             responsible: 'Example owner',
@@ -280,7 +284,11 @@ describe('Talent Card drawer', () => {
     renderDrawer()
 
     const addPosition = await screen.findByLabelText('Add successor position for 2–3 yrs ready')
-    fireEvent.change(addPosition, { target: { value: 'position-2' } })
+    await waitFor(() => {
+      expect(document.querySelector('datalist option[value="目标岗位"]')).not.toBeNull()
+    })
+    fireEvent.change(addPosition, { target: { value: '目标岗位' } })
+    fireEvent.blur(addPosition)
 
     await waitFor(() => {
       const call = fetchMock.mock.calls.find(([input, init]) =>
@@ -290,21 +298,88 @@ describe('Talent Card drawer', () => {
         talent_id: 'talent-2', readiness: 'READY_2_3_YEARS', source_type: 'DROPDOWN',
       })
     })
-    const readinessSelect = await screen.findByLabelText('Move BBB/POSITION-002 to readiness')
-    fireEvent.change(readinessSelect, { target: { value: 'READY_3_PLUS_YEARS' } })
-    await waitFor(() => {
-      const call = fetchMock.mock.calls.find(([input, init]) =>
-        String(input).endsWith('/nominations/nomination-2') && init?.method === 'PATCH',
-      )
-      expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({ version: 1, readiness: 'READY_3_PLUS_YEARS' })
-    })
-    fireEvent.click(await screen.findByRole('button', { name: /Remove BBB\/POSITION-002/ }))
+    expect(screen.queryByLabelText('Move BBB/POSITION-002 to readiness')).not.toBeInTheDocument()
+    expect(await screen.findByLabelText('2–3 yrs ready successor position 目标岗位')).toHaveValue('目标岗位')
+    fireEvent.click(await screen.findByRole('button', { name: /Remove 目标岗位/ }))
     await waitFor(() => {
       expect(fetchMock.mock.calls.some(([input, init]) =>
         String(input).endsWith('/nominations/nomination-2') && init?.method === 'DELETE',
       )).toBe(true)
     })
     confirmMock.mockRestore()
+  })
+
+  it('同一 Readiness 的多个岗位分别显示并保存独立跟踪字段', async () => {
+    const detail = structuredClone(calibrationDetail)
+    detail.talent_nominations.push({
+      id: 'nomination-2',
+      position_id: 'position-2',
+      position_code: 'BBB/POSITION-002',
+      position_name: '第二岗位',
+      division: 'BBB',
+      function_name: 'Operations',
+      location: 'DE',
+      readiness: 'READY_NOW',
+      cross_gb: true,
+      cross_function: false,
+      version: 1,
+    })
+    detail.meeting_result.readiness_tracking = [
+      {
+        readiness: 'READY_NOW', nomination_id: 'nomination-1',
+        next_step_development: 'First development', cross_gb: null, cross_function: null,
+        position_mapping_id: null, position_mapping: 'First mapping', movement_year: '2027',
+        follow_up_action: 'First follow up', responsible: 'First owner', tracking_time: '2027-Q1',
+      },
+      {
+        readiness: 'READY_NOW', nomination_id: 'nomination-2',
+        next_step_development: 'Second development', cross_gb: null, cross_function: null,
+        position_mapping_id: null, position_mapping: 'Second mapping', movement_year: '2028',
+        follow_up_action: 'Second follow up', responsible: 'Second owner', tracking_time: '2028-Q1',
+      },
+    ]
+    const fetchMock = installTalentCardFetch()
+    fetchMock.mockImplementation((input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/positions?')) {
+        return Promise.resolve({
+          ok: true, status: 200,
+          json: async () => ({ items: [], total: 0, page: 1, page_size: 20, total_pages: 0 }),
+        })
+      }
+      return Promise.resolve({ ok: true, status: 200, json: async () => detail })
+    })
+    renderDrawer()
+
+    expect(await screen.findByLabelText('Ready-Now next step development for 示例岗位')).toHaveValue('First development')
+    expect(screen.getByLabelText('Ready-Now next step development for 第二岗位')).toHaveValue('Second development')
+    expect(screen.getByRole('checkbox', { name: 'Ready-Now Cross-GB for 示例岗位' })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Ready-Now Cross-GB for 第二岗位' })).toBeChecked()
+    fireEvent.change(screen.getByLabelText('Ready-Now position mapping for 示例岗位'), {
+      target: { value: 'Updated first mapping' },
+    })
+    fireEvent.change(screen.getByLabelText('Ready-Now responsible for 第二岗位'), {
+      target: { value: 'Updated second owner' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(true)
+    })
+    const saveCall = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT')
+    const rows = JSON.parse(String(saveCall?.[1]?.body)).meeting_result.readiness_tracking
+    expect(rows).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        nomination_id: 'nomination-1',
+        position_mapping: 'Updated first mapping',
+        responsible: 'First owner',
+      }),
+      expect.objectContaining({
+        nomination_id: 'nomination-2',
+        position_mapping: 'Second mapping',
+        responsible: 'Updated second owner',
+      }),
+    ]))
   })
 
   it('Viewer 只能查看，不会获得保存或修改控件', async () => {
@@ -314,7 +389,7 @@ describe('Talent Card drawer', () => {
     expect(await screen.findByLabelText('Name')).toBeDisabled()
     expect(screen.queryByLabelText('Gender title')).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Work history' })).not.toBeInTheDocument()
-    expect(screen.getByText('3 years Engineering experience in AAA since 2023-01-01.')).toBeInTheDocument()
+    expect(screen.getByText('Imported fictional working history.')).toBeInTheDocument()
     const checks = screen.getByRole('complementary', { name: 'Talent Readiness Check' })
     const checkTable = within(checks).getByRole('table', { name: 'Talent readiness check results' })
     expect(within(checkTable).getAllByRole('columnheader').map((node) => node.textContent)).toEqual([
