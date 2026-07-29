@@ -202,6 +202,21 @@ export function saveTalentCard(
   )
 }
 
+export function saveSuccessorPoolTalentCard(
+  talentId: string,
+  year: number,
+  payload: TalentCardUpdate,
+) {
+  return apiRequest<CalibrationDetail>(
+    `/talents/${talentId}/successor-pool-card/${year}`,
+    {
+      method: 'PUT',
+      headers: jsonHeaders,
+      body: JSON.stringify(payload),
+    },
+  )
+}
+
 export function saveAssessment(talentId: string, payload: AssessmentData) {
   return apiRequest<AssessmentRead>(`/talents/${talentId}/assessment`, {
     method: 'PATCH',

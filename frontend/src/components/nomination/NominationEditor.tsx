@@ -6,11 +6,10 @@ import type { NominationSummary, ReadinessLevel } from '../../api/dashboard'
 import {
   createNomination,
   deleteNomination,
-  searchTalents,
   updateNomination,
   type TalentSearchItem,
 } from '../../api/nominations'
-import { useDebouncedValue } from '../../hooks/useDebouncedValue'
+import { getSuccessorPoolTalents } from '../../api/talents'
 import { AutosaveField } from './AutosaveField'
 import styles from './NominationEditor.module.css'
 
@@ -36,18 +35,26 @@ function TalentCombobox({
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
   const inputRef = useRef<HTMLInputElement>(null)
-  const debouncedQuery = useDebouncedValue(query, 250)
   const listboxId = `${inputId}-results`
-  const normalizedQuery = debouncedQuery.trim()
-  const canSearch = normalizedQuery.length === 0 || normalizedQuery.length >= 2
-
   const searchQuery = useQuery({
-    queryKey: ['talent-search', positionId, normalizedQuery],
-    queryFn: ({ signal }) => searchTalents(normalizedQuery, positionId, signal),
-    enabled: open && canSearch,
+    queryKey: ['successor-pool-talents'],
+    queryFn: ({ signal }) => getSuccessorPoolTalents(signal),
+    enabled: open,
     retry: false,
   })
-  const results = useMemo(() => searchQuery.data ?? [], [searchQuery.data])
+  const results = useMemo(() => {
+    const normalizedQuery = query.trim().toLocaleLowerCase()
+    return (searchQuery.data ?? [])
+      .filter((talent) => !normalizedQuery || talent.display_name.toLocaleLowerCase().includes(normalizedQuery))
+      .map((talent) => ({
+        id: talent.id,
+        display_name: talent.display_name,
+        division: null,
+        function_name: null,
+        location: null,
+        associated_position_count: 0,
+      }))
+  }, [query, searchQuery.data])
 
   useEffect(() => {
     setActiveIndex(results.length > 0 ? 0 : -1)
@@ -107,7 +114,7 @@ function TalentCombobox({
     }
   }
 
-  const showResults = open && (query.trim().length === 0 || query.trim().length >= 2)
+  const showResults = open
 
   return (
     <div
@@ -308,16 +315,16 @@ function ManualDraft({ positionId, readiness, onChanged }: SharedProps) {
 }
 
 interface NominationTagProps {
-  nomination: NominationSummary
   positionId: string
+  nomination: NominationSummary
   onChanged: () => Promise<void>
   focusTargetId: string
   readOnly: boolean
 }
 
 function NominationTag({
-  nomination,
   positionId,
+  nomination,
   onChanged,
   focusTargetId,
   readOnly,
@@ -411,8 +418,8 @@ export function NominationEditor({
           {nominations.map((nomination) => (
             <NominationTag
               key={nomination.id}
-              nomination={nomination}
               positionId={positionId}
+              nomination={nomination}
               onChanged={onChanged}
               focusTargetId={modeButtonId}
               readOnly={readOnly}

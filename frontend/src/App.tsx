@@ -34,7 +34,7 @@ export function AppRoutes() {
           />
           <Route
             path="/talent-review/successors/:talentId/talent-card"
-            element={<TalentCardDrawer presentation="page" closeTo="/talent-review" source="successor-pool" />}
+            element={<TalentReviewPage />}
           />
           <Route path="/administration" element={<AdministrationPage />} />
           <Route

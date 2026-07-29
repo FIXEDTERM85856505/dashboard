@@ -56,6 +56,7 @@
   gap: var(--space-4);
 }
 
+.refreshButton,
 .exportAllButton {
   min-height: 2.75rem;
   padding: 0 var(--space-4);
@@ -68,19 +69,41 @@
   font-weight: 700;
 }
 
+.refreshButton:hover:not(:disabled),
 .exportAllButton:hover:not(:disabled) {
   border-color: var(--color-accent-strong);
   background: var(--color-accent-strong);
 }
 
+.refreshButton:disabled,
 .exportAllButton:disabled {
   cursor: wait;
   opacity: 0.55;
 }
 
+.refreshButton:focus-visible,
 .exportAllButton:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
   outline-offset: 2px;
+}
+
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.refreshButton {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-accent-strong);
+}
+
+.refreshButton:hover:not(:disabled) {
+  background: #e8f4fa;
 }
 
 .exportError {
@@ -88,6 +111,21 @@
   color: var(--color-danger);
   font-size: 0.9375rem;
   font-weight: 600;
+}
+
+.refreshSuccess,
+.refreshError {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.refreshSuccess {
+  color: var(--color-success);
+}
+
+.refreshError {
+  color: var(--color-danger);
 }
 
 .selectorPanel {

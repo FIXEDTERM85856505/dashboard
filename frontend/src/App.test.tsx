@@ -29,6 +29,37 @@ function installAppFetch() {
       }
       return Promise.resolve({ ok: true, status: 200, json: async () => detail })
     }
+    if (url.includes('/import/excel/preview')) {
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          preview_token: 'preview-token',
+          file_sha256: 'fixture-hash',
+          add_count: 0,
+          update_count: 1,
+          conflict_count: 0,
+          error_count: 0,
+        }),
+      })
+    }
+    if (url.includes('/import/excel/commit')) {
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: async () => ({ status: 'COMMITTED', add_count: 0, update_count: 1, row_count: 1 }),
+      })
+    }
+    if (url.includes('/talents/successor-pool')) {
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: async () => [{ id: 'talent-2', successor_no: 'S1', display_name: '示例校准人才' }],
+      })
+    }
+    if (url.includes('/successor-pool-card')) {
+      return Promise.resolve({ ok: true, status: 200, json: async () => detail })
+    }
     if (url.includes('/dashboard/summary')) {
       return Promise.resolve({ ok: true, status: 200, json: async () => dashboardSummary })
     }
@@ -118,33 +149,61 @@ describe('应用路由', () => {
     expect(await screen.findByLabelText('Name')).toBeEnabled()
   })
 
-  it('Talent Card 通过下拉选择并在应用外壳内打开全页 Talent Card', async () => {
+  it('Talent Card 通过下拉选择并在 Talent Pool 页面内打开可编辑的半屏 Talent Card', async () => {
     installAppFetch()
     renderRoute('/')
 
     fireEvent.click(screen.getByRole('link', { name: 'Talent Pool' }))
     expect(await screen.findByRole('heading', { name: 'Talent Pool' })).toBeInTheDocument()
 
-    const talentSelector = await screen.findByRole('combobox', { name: 'Select an incumbent' })
+    const talentSelector = await screen.findByRole('combobox', { name: 'Select Talent Card' })
     fireEvent.focus(talentSelector)
-    fireEvent.click(await screen.findByRole('option', { name: /示例现任甲/ }))
+    fireEvent.click(await screen.findByRole('option', { name: /示例校准人才/ }))
     fireEvent.click(screen.getByRole('button', { name: 'View Talent Card' }))
 
     expect(
       await screen.findByRole('heading', { name: 'Talent Card' }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('main').querySelector('[data-layout="page"]')).not.toBeNull()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Talent Card' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Expand Talent Card to full screen' })).toBeEnabled()
     expect(screen.getByRole('complementary', { name: 'Main navigation' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Talent Pool' }).className).toContain(
       'activeNavItem',
     )
-    expect(screen.getAllByRole('button', { name: 'Back to Talent Pool' }).length).toBeGreaterThan(0)
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: '已更新的示例人才' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some(([input, init]) =>
+        String(input).includes('/successor-pool-card/2027') && init?.method === 'PUT',
+      )).toBe(true)
+    })
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Back to Talent Pool' })[0])
-    const restoredSelector = await screen.findByRole('combobox', { name: 'Select an incumbent' })
-    expect(restoredSelector).toHaveValue('示例现任甲 · AAA/POSITION-001 · Alpha Engineering Lead')
+    fireEvent.click(screen.getByRole('button', { name: 'Close Talent Card' }))
+    const restoredSelector = await screen.findByRole('combobox', { name: 'Select Talent Card' })
+    expect(restoredSelector).toHaveValue('示例校准人才 · S1 · Unnamed position')
     expect(screen.getByRole('button', { name: 'View Talent Card' })).toBeEnabled()
+  })
+
+  it('HR 管理员可从 Talent Pool 刷新 Excel 并更新列表', async () => {
+    const fetchMock = installAppFetch()
+    renderRoute('/talent-review')
+
+    const fileInput = await screen.findByLabelText('Refresh Talent Pool from Excel')
+    fireEvent.change(fileInput, {
+      target: {
+        files: [new File(['fixture'], 'refresh.xlsx', {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        })],
+      },
+    })
+
+    expect(await screen.findByText('Talent Pool refreshed: 1 rows processed.')).toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([input]) =>
+      String(input).includes('/import/excel/preview'),
+    )).toBe(true)
+    expect(fetchMock.mock.calls.some(([input]) =>
+      String(input).includes('/import/excel/commit'),
+    )).toBe(true)
   })
 
   it('为未知地址显示 404 页面', () => {

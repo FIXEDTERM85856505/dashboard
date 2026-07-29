@@ -6,6 +6,7 @@ import { ApiError } from '../api/client'
 import {
   getSuccessorPoolTalentCard,
   getTalentCard,
+  saveSuccessorPoolTalentCard,
   saveTalentCard,
   type CalibrationDetail,
   type CalibrationReadinessTrackingData,
@@ -300,8 +301,9 @@ export function TalentCardDrawer({
   const year = Number(searchParams.get('year') || '')
   const validYear = Number.isInteger(year) && year >= 2000 && year <= 2100
   const isSuccessorPoolCard = source === 'successor-pool'
+  const detailQueryKey = ['talent-card-detail', source, positionId, talentId, year]
   const detailQuery = useQuery({
-    queryKey: ['talent-card-detail', source, positionId, talentId, year],
+    queryKey: detailQueryKey,
     queryFn: ({ signal }) => isSuccessorPoolCard
       ? getSuccessorPoolTalentCard(talentId, year, signal)
       : getTalentCard(positionId, talentId, year, signal),
@@ -332,12 +334,14 @@ export function TalentCardDrawer({
     draft && baseDraft && JSON.stringify(draft) !== JSON.stringify(baseDraft),
   )
   const isSubmitted = detailQuery.data?.meeting_result.meeting_status === 'SUBMITTED'
-  const canWrite = canEdit && !isSubmitted && !isSuccessorPoolCard
+  const canWrite = canEdit && !isSubmitted
   const updateMutation = useMutation({
     mutationFn: (value: TalentCardUpdate) =>
-      saveTalentCard(positionId, talentId, year, value),
+      isSuccessorPoolCard
+        ? saveSuccessorPoolTalentCard(talentId, year, value)
+        : saveTalentCard(positionId, talentId, year, value),
     onSuccess: async (saved) => {
-      queryClient.setQueryData(['talent-card-detail', positionId, talentId, year], saved)
+      queryClient.setQueryData(detailQueryKey, saved)
       setDraft(toDraft(saved))
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['positions'] }),

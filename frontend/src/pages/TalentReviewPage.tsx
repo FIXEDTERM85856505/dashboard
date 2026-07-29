@@ -2,29 +2,24 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/authState'
-import { exportSuccessorPoolTalentCardPdfs, importPositionWorkbook } from '../api/dataTransfer'
-import { getSuccessorPoolTalents } from '../api/talents'
 import {
-  getPositions,
-  type DashboardFilters,
-  type PositionListItem,
-} from '../api/dashboard'
+  exportSuccessorPoolTalentCardPdfs,
+  importPositionWorkbook,
+} from '../api/dataTransfer'
+import { getSuccessorPoolTalents } from '../api/talents'
 import styles from './TalentReviewPage.module.css'
 
-const PAGE_SIZE = 100
 const TALENT_CARD_SELECTION_KEY = 'spl-dashboard.talent-card-selection'
 const TALENT_CARD_PAGE_KEY = 'spl-dashboard.talent-card-page'
-const EMPTY_FILTERS: DashboardFilters = {
-  q: '', positionLevel: '', division: '', functionName: '', location: '', vacancyRisk: '', readiness: '',
-}
-
-type TalentCardSummary = PositionListItem & {
+type TalentCardSummary = {
+  id: string
+  position_code: string
+  position_name: string | null
+  division: string
+  function_name: string | null
+  location: string | null
   incumbent_name: string
   incumbent_talent_id: string
-}
-
-function hasIncumbent(position: PositionListItem): position is TalentCardSummary {
-  return Boolean(position.incumbent_name && position.incumbent_talent_id)
 }
 
 function storedValue(key: string, fallback = '') {
@@ -41,7 +36,9 @@ function optionKey(talent: TalentCardSummary) {
 
 export function TalentReviewPage() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { isHrAdmin } = useAuth()
+  const refreshInputRef = useRef<HTMLInputElement>(null)
   const [page, setPage] = useState(() => Number(storedValue(TALENT_CARD_PAGE_KEY, '1')) || 1)
   const [selectedKey, setSelectedKey] = useState(() => storedValue(TALENT_CARD_SELECTION_KEY))
   const [searchText, setSearchText] = useState('')
@@ -81,9 +78,19 @@ export function TalentReviewPage() {
       URL.revokeObjectURL(objectUrl)
     },
   })
+  const refreshMutation = useMutation({
+    mutationFn: (file: File) => importPositionWorkbook(file),
+    onSuccess: async () => {
+      window.sessionStorage.removeItem(TALENT_CARD_SELECTION_KEY)
+      setSelectedKey('')
+      setSearchText('')
+      setMenuOpen(false)
+      await queryClient.invalidateQueries({ queryKey: ['successor-pool-talents'] })
+    },
+  })
 
   const options = useMemo(
-    () => (reviewQuery.data?.items.filter(hasIncumbent) ?? []).sort((left, right) =>
+    () => (reviewQuery.data?.items ?? []).sort((left, right) =>
       left.incumbent_name.localeCompare(right.incumbent_name),
     ),
     [reviewQuery.data?.items],
@@ -145,6 +152,12 @@ export function TalentReviewPage() {
     )
   }
 
+  function refreshFromWorkbook(file: File | null) {
+    if (file) {
+      refreshMutation.mutate(file)
+    }
+  }
+
   function changePage(nextPage: number) {
     window.sessionStorage.setItem(TALENT_CARD_PAGE_KEY, String(nextPage))
     window.sessionStorage.removeItem(TALENT_CARD_SELECTION_KEY)
@@ -165,6 +178,25 @@ export function TalentReviewPage() {
         <div className={styles.headerActions}>
           {isHrAdmin && (
             <>
+              <input
+                ref={refreshInputRef}
+                className={styles.fileInput}
+                type="file"
+                accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                aria-label="Refresh Talent Pool from Excel"
+                onChange={(event) => {
+                  refreshFromWorkbook(event.target.files?.[0] ?? null)
+                  event.target.value = ''
+                }}
+              />
+              <button
+                className={styles.refreshButton}
+                type="button"
+                disabled={refreshMutation.isPending}
+                onClick={() => refreshInputRef.current?.click()}
+              >
+                {refreshMutation.isPending ? 'Refreshing…' : 'Refresh from Excel'}
+              </button>
               <button
                 className={styles.exportAllButton}
                 type="button"
@@ -177,7 +209,7 @@ export function TalentReviewPage() {
               className={styles.exportAllButton}
               type="button"
               disabled={talentCardExportMutation.isPending || reviewQuery.isPending}
-              onClick={() => talentCardExportMutation.mutate()}
+              onClick={() => talentCardExportMutation.mutate(undefined)}
             >
               {talentCardExportMutation.isPending ? 'Preparing Talent Cards…' : 'Export all Talent Cards'}
             </button>
@@ -190,6 +222,16 @@ export function TalentReviewPage() {
       {talentCardExportMutation.isError && (
         <p className={styles.exportError} role="alert">
           Unable to export Talent Cards. Please try again.
+        </p>
+      )}
+      {refreshMutation.isSuccess && (
+        <p className={styles.refreshSuccess} role="status">
+          Talent Pool refreshed: {refreshMutation.data.row_count} rows processed.
+        </p>
+      )}
+      {refreshMutation.isError && (
+        <p className={styles.refreshError} role="alert">
+          Excel refresh failed. Existing Talent Pool data is unchanged.
         </p>
       )}
 

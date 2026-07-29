@@ -47,12 +47,16 @@ export function AppShell() {
   const isDashboardTalentCard = /^\/positions\/[^/]+\/talents\/[^/]+\/talent-card$/.test(
     location.pathname,
   )
+  const isSuccessorPoolTalentCard =
+    location.pathname.startsWith('/talent-review/successors/')
+    && location.pathname.endsWith('/talent-card')
   const isTalentReviewCard =
     /^\/talent-review\/positions\/[^/]+\/talents\/[^/]+\/talent-card$/.test(
       location.pathname,
-    )
+    ) || isSuccessorPoolTalentCard
   const isTalentReview = location.pathname === '/talent-review' || isTalentReviewCard
   const isDashboard = location.pathname === '/' || isDashboardTalentCard
+  const isDrawerTalentCard = isDashboardTalentCard || isSuccessorPoolTalentCard
   const navigationExpanded = useAppStore((state) => state.navigationExpanded)
   const toggleNavigation = useAppStore((state) => state.toggleNavigation)
   const { user, isHrAdmin } = useAuth()
@@ -69,7 +73,7 @@ export function AppShell() {
     <div
       className={[
         styles.app,
-        isDashboardTalentCard ? styles.talentCardApp : '',
+        isDrawerTalentCard ? styles.talentCardApp : '',
         navigationExpanded ? '' : styles.navigationCollapsed,
       ]
         .filter(Boolean)
@@ -187,18 +191,21 @@ export function AppShell() {
         className={[
           styles.main,
           isDashboard ? styles.dashboardMain : '',
-          isDashboardTalentCard ? styles.talentCardMain : '',
+          isDrawerTalentCard ? styles.talentCardMain : '',
         ]
           .filter(Boolean)
           .join(' ')}
         tabIndex={-1}
       >
-        {isDashboardTalentCard ? (
+        {isDrawerTalentCard ? (
           <>
             <div className={styles.talentCardBackground} inert>
               <Outlet />
             </div>
-            <TalentCardDrawer closeTo="/" />
+            <TalentCardDrawer
+              closeTo={isSuccessorPoolTalentCard ? '/talent-review' : '/'}
+              source={isSuccessorPoolTalentCard ? 'successor-pool' : 'position'}
+            />
           </>
         ) : (
           <Outlet />

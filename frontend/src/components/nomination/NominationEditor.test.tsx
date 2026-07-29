@@ -72,25 +72,20 @@ afterEach(() => {
 
 describe('提名编辑器', () => {
   it('首次点击展开候选人，选择后直接创建提名', async () => {
-    const fetchMock = vi.fn((input: RequestInfo | URL) => {
-      const url = String(input)
-      if (url.includes('/talents/search')) {
-        return jsonResponse([
-          {
-            id: 'talent-1',
-            display_name: '示例人才甲',
-            division: 'AAA',
-            function_name: 'Engineering',
-            location: 'CN',
-            associated_position_count: 1,
-          },
-        ])
-      }
-      return jsonResponse({
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse([
+        {
+          id: 'talent-1',
+          display_name: '示例人才甲',
+          successor_no: 'S1',
+        },
+      ]))
+      .mockImplementation(() => jsonResponse({
         ...dropdownNomination,
         position_id: 'position-1',
       }, 201)
-    })
+      )
     vi.stubGlobal('fetch', fetchMock)
     const onChanged = renderEditor()
 

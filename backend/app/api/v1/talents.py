@@ -13,7 +13,12 @@ from app.api.dependencies.access import (
     require_if_match,
 )
 from app.db.session import get_db
-from app.schemas.calibration import AssessmentData, AssessmentRead, CalibrationDetailRead
+from app.schemas.calibration import (
+    AssessmentData,
+    AssessmentRead,
+    CalibrationDetailRead,
+    TalentCardSaveData,
+)
 from app.models.talent import Talent
 from app.schemas.nominations import TalentSearchItem
 from app.schemas.talents import (
@@ -103,6 +108,27 @@ def get_successor_pool_talent_card(
 ) -> CalibrationDetailRead:
     del current_user
     return CalibrationService(db).get_successor_pool_card(talent_id, year)
+
+
+@router.put(
+    "/{talent_id}/successor-pool-card/{year}",
+    response_model=CalibrationDetailRead,
+)
+def save_successor_pool_talent_card(
+    talent_id: UUID,
+    year: int,
+    payload: TalentCardSaveData,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[AuthContext, Depends(require_hr_admin)],
+    request_id: Annotated[str, Depends(get_request_id)],
+) -> CalibrationDetailRead:
+    return CalibrationService(db).save_successor_pool_card(
+        talent_id,
+        year,
+        payload,
+        current_user.actor,
+        request_id,
+    )
 
 
 @router.patch("/{talent_id}", response_model=TalentAdminRead)

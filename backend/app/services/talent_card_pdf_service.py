@@ -227,18 +227,7 @@ class TalentCardPdfExportService:
             author="SPL Dashboard",
         )
         styles = TalentCardPdfExportService._styles()
-        story: list[object] = [
-            Paragraph("Talent Card", styles["title"]),
-            Paragraph(
-                TalentCardPdfExportService._text(
-                    f"{detail.talent.display_name} · "
-                    f"{detail.position.position_code} · "
-                    f"{detail.position.position_name or 'Unnamed position'}"
-                ),
-                styles["context"],
-            ),
-            Spacer(1, 3 * mm),
-        ]
+        story: list[object] = []
 
         story.append(
             TalentCardPdfExportService._table(
@@ -255,26 +244,21 @@ class TalentCardPdfExportService:
                 ],
                 [38 * mm, 70 * mm, 30 * mm, 35 * mm, 28 * mm, 43 * mm, 24 * mm],
                 styles,
-                header_columns={0, 2, 4},
+                header_rows={0},
+                centered=True,
             )
         )
         story.append(Spacer(1, 3 * mm))
 
         profile_rows = [
-            ["Talent profile", ""],
+            ["Talent Card", ""],
             ["Name", detail.talent.display_name],
-            ["Salary grade", detail.talent.grade or "—"],
-            ["Talent division / function", " / ".join(filter(None, [detail.talent.division, detail.talent.function_name])) or "—"],
-            ["Talent location", detail.talent.location or "—"],
-            ["Key to retain", TalentCardPdfExportService._yes_no(detail.talent.key_to_retain)],
-            ["Position Information", ""],
-            ["Position name", detail.position.position_name or "—"],
-            ["Position level", detail.position.position_level or "—"],
-            ["Position division / function", " / ".join(filter(None, [detail.position.division, detail.position.function_name])) or "—"],
-            ["Position location", detail.position.location or "—"],
-            ["Position since", str(detail.talent.current_position_since or "—")],
-            ["Span of control", str(detail.position.span_of_control if detail.position.span_of_control is not None else "—")],
-            ["Seniority", detail.talent.tenure_count or "—"],
+            ["Local ID", "Protected"],
+            ["Org Unit", detail.talent.org_unit or "—"],
+            ["Working Location", detail.talent.location or "—"],
+            ["Age", "Not collected"],
+            ["Salary Grade", detail.talent.grade or "—"],
+            ["Position Since", str(detail.talent.current_position_since or "—")],
         ]
         working_history = TalentCardPdfExportService._table(
             [
@@ -289,13 +273,12 @@ class TalentCardPdfExportService:
             ["SPL Comment", ""],
             ["Competency & Leadership", detail.assessment.competency_leadership or "—"],
             ["Potential & Willingness", detail.assessment.potential_willingness or "—"],
-            ["Career Element Notes", detail.assessment.movement_notes or "—"],
         ]
         profile = TalentCardPdfExportService._table(
             profile_rows,
             [42 * mm, 55 * mm],
             styles,
-            banner_rows={0, 6},
+            banner_rows={0},
         )
         comments = TalentCardPdfExportService._table(
             comments_rows,
@@ -303,8 +286,39 @@ class TalentCardPdfExportService:
             styles,
             banner_rows={0},
         )
+        career_notes = TalentCardPdfExportService._table(
+            [["Career Element Notes"], [detail.assessment.movement_notes or "—"]],
+            [163 * mm],
+            styles,
+            banner_rows={0},
+        )
+        career = [
+            ("Cross-Division", detail.assessment.cross_division),
+            ("Cross-Function", detail.assessment.cross_function),
+            ("International", detail.assessment.international_experience),
+            ("Leadership", detail.assessment.leadership_experience),
+            ("Project", detail.assessment.project_experience),
+        ]
+        career_elements = TalentCardPdfExportService._table(
+            [["Career Elements"] * 5, *[[label for label, _ in career], [TalentCardPdfExportService._yes_no(value) for _, value in career]]],
+            [32.6 * mm] * 5,
+            styles,
+            banner_rows={0},
+            centered=True,
+        )
+        check_rows = [
+            [check.label for check in detail.checks],
+            [check.status.replace("_", " ").title() for check in detail.checks],
+        ]
+        readiness_checks = TalentCardPdfExportService._table(
+            [["Talent Readiness Check"] * max(1, len(detail.checks)), *check_rows],
+            [163 * mm / max(1, len(detail.checks))] * max(1, len(detail.checks)),
+            styles,
+            banner_rows={0},
+            centered=True,
+        )
         detail_stack = Table(
-            [[working_history], [Spacer(1, 2 * mm)], [comments]],
+            [[working_history], [Spacer(1, 2 * mm)], [comments], [Spacer(1, 2 * mm)], [career_elements], [Spacer(1, 2 * mm)], [career_notes], [Spacer(1, 2 * mm)], [readiness_checks]],
             colWidths=[163 * mm],
             style=TableStyle([
                 ("LEFTPADDING", (0, 0), (-1, -1), 0),
@@ -319,6 +333,7 @@ class TalentCardPdfExportService:
                 colWidths=[101 * mm, 167 * mm],
                 style=TableStyle([
                     ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("BOX", (0, 0), (0, 0), 0.45, BORDER),
                     ("LEFTPADDING", (0, 0), (-1, -1), 0),
                     ("RIGHTPADDING", (0, 0), (-1, -1), 0),
                     ("TOPPADDING", (0, 0), (-1, -1), 0),
@@ -326,89 +341,6 @@ class TalentCardPdfExportService:
                 ]),
             )
         )
-        story.append(Spacer(1, 3 * mm))
-
-        career = [
-            ("Cross-Division", detail.assessment.cross_division),
-            ("Cross-Function", detail.assessment.cross_function),
-            ("International", detail.assessment.international_experience),
-            ("Leadership", detail.assessment.leadership_experience),
-            ("Project", detail.assessment.project_experience),
-        ]
-        story.append(
-            TalentCardPdfExportService._table(
-                [["Career Elements"] * 5, *[[label for label, _ in career], [TalentCardPdfExportService._yes_no(value) for _, value in career]]],
-                [53.6 * mm] * 5,
-                styles,
-                banner_rows={0},
-                centered=True,
-            )
-        )
-        story.append(Spacer(1, 3 * mm))
-
-        check_rows = [
-            [check.label for check in detail.checks],
-            [check.status.replace("_", " ").title() for check in detail.checks],
-        ]
-        story.append(
-            TalentCardPdfExportService._table(
-                [["Talent checks"] * max(1, len(detail.checks)), *check_rows],
-                [268 * mm / max(1, len(detail.checks))] * max(1, len(detail.checks)),
-                styles,
-                banner_rows={0},
-                centered=True,
-            )
-        )
-        story.append(Spacer(1, 3 * mm))
-
-        tracking_rows: list[list[str]] = [[
-            "Readiness Level",
-            "Successor for Position",
-            "Next Step Development",
-            "Cross-GB",
-            "Cross-function",
-            "Year of Movement",
-            "Follow Up Action",
-            "Responsible",
-            "Tracking Time",
-        ]]
-        labels = {
-            "READY_NOW": "Ready-Now",
-            "READY_2_3_YEARS": "2–3 yrs ready",
-            "READY_3_PLUS_YEARS": "3yrs+ ready",
-        }
-        for row in detail.meeting_result.readiness_tracking:
-            assignments = [
-                item for item in detail.talent_nominations
-                if (
-                    item.id == row.nomination_id
-                    if row.nomination_id is not None
-                    else item.readiness == row.readiness
-                )
-            ]
-            tracking_rows.append([
-                labels[row.readiness.value],
-                "\n".join(
-                    item.position_name or item.position_code
-                    for item in assignments
-                ) or "—",
-                row.next_step_development or "—",
-                "\n".join(TalentCardPdfExportService._yes_no(item.cross_gb) for item in assignments) or "—",
-                "\n".join(TalentCardPdfExportService._yes_no(item.cross_function) for item in assignments) or "—",
-                row.movement_year or "—",
-                row.follow_up_action or "—",
-                row.responsible or "—",
-                row.tracking_time or "—",
-            ])
-        story.append(
-            TalentCardPdfExportService._table(
-                tracking_rows,
-                [25 * mm, 43 * mm, 52 * mm, 19 * mm, 22 * mm, 26 * mm, 38 * mm, 23 * mm, 20 * mm],
-                styles,
-                header_rows={0},
-            )
-        )
-
         document.build(story)
         return output.getvalue()
 

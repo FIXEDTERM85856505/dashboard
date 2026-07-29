@@ -237,6 +237,41 @@ class CalibrationService:
             authorized_position_ids,
         )
 
+    def save_successor_pool_card(
+        self,
+        talent_id: UUID,
+        year: int,
+        payload: TalentCardSaveData,
+        actor: str,
+        request_id: str,
+    ) -> CalibrationDetailRead:
+        try:
+            talent = self.session.scalar(
+                select(Talent)
+                .where(
+                    Talent.id == talent_id,
+                    Talent.is_active.is_(True),
+                    Talent.successor_no.is_not(None),
+                )
+                .with_for_update()
+            )
+            if talent is None:
+                raise DomainNotFound("TALENT_NOT_FOUND", "Successor Pool 人才不存在。")
+            audit = AuditService(self.session)
+            if payload.talent is not None:
+                self._save_talent_profile(
+                    talent, payload.talent, audit, actor, request_id
+                )
+            if payload.assessment is not None:
+                self._save_assessment_in_transaction(
+                    talent_id, payload.assessment, audit, actor, request_id
+                )
+            self._commit()
+        except Exception:
+            self.session.rollback()
+            raise
+        return self.get_successor_pool_card(talent_id, year)
+
     def save_assessment(
         self,
         talent_id: UUID,
