@@ -150,7 +150,7 @@ describe('应用路由', () => {
   })
 
   it('Talent Card 通过下拉选择并在 Talent Pool 页面内打开可编辑的半屏 Talent Card', async () => {
-    installAppFetch()
+    const fetchMock = installAppFetch()
     renderRoute('/')
 
     fireEvent.click(screen.getByRole('link', { name: 'Talent Pool' }))
