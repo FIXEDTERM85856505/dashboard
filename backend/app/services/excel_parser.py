@@ -244,6 +244,7 @@ class ExcelImportParser:
                 "name": "talent_name",
                 "function": "talent_function",
                 "division": "talent_division",
+                "salary_grade": "grade",
                 "position_since": "current_position_since",
                 "tp2_career_element_check": "career_element_check",
                 "career_elements_note": "movement_notes",

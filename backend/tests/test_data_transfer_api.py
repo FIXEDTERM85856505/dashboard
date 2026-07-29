@@ -97,11 +97,11 @@ def source_workbook_bytes() -> bytes:
         "Test City", "Fictional Successor", "Y", "=1+1",
     ])
 
-    successors = workbook.create_sheet("Successor Pool")
+    successors = workbook.create_sheet("sUcCeSsOr PoOl")
     successor_headers = [
         "No.", "Local ID", "Name", "Performance Check", "Tenure Check",
         "Retirement Check", "TP info", "TP2 Career Element Check",
-        "Org. Unit", "Division", "Function", "Grade", "Position Since",
+        "Org. Unit", "Division", "Function", "Salary Grade", "Position Since",
         "Cross-division", "Cross-function", "International", "Project",
         "Leadership", "Career Elements Note",
         "Comments - Competency & Leadership",
@@ -673,6 +673,7 @@ def test_position_successor_workbook_imports_only_blue_fields(
         assert position.vacancy_triggers is None
         assert talent.successor_no == "S1"
         assert talent.org_unit == "TEST/UNIT"
+        assert talent.grade == "L3"
         assert talent.performance_check is True
         assert talent.tenure_check is True
         assert talent.retirement_check is False
