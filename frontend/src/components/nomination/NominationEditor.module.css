@@ -70,8 +70,7 @@
 .autosaveField input,
 .autosaveField textarea,
 .manualDraft textarea,
-.combobox > input,
-.tagActions select {
+.combobox > input {
   width: 100%;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
@@ -82,8 +81,7 @@
 }
 
 .autosaveField input,
-.combobox > input,
-.tagActions select {
+.combobox > input {
   min-height: 2.75rem;
   padding: 0 var(--space-3);
 }
@@ -97,8 +95,7 @@
 .autosaveField input:focus,
 .autosaveField textarea:focus,
 .manualDraft textarea:focus,
-.combobox > input:focus,
-.tagActions select:focus {
+.combobox > input:focus {
   border-color: var(--color-accent);
 }
 
@@ -255,10 +252,8 @@
   gap: 0.3rem;
 }
 
-.tagActions select {
-  width: auto;
-  max-width: 9rem;
-  font-size: 0.8125rem;
+.tagActions {
+  justify-content: flex-end;
 }
 
 .deleteConfirm {

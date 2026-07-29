@@ -14,12 +14,6 @@ import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { AutosaveField } from './AutosaveField'
 import styles from './NominationEditor.module.css'
 
-const READINESS_OPTIONS: Array<{ value: ReadinessLevel; label: string }> = [
-  { value: 'READY_NOW', label: 'Ready-Now' },
-  { value: 'READY_2_3_YEARS', label: '2–3 years' },
-  { value: 'READY_3_PLUS_YEARS', label: '3 years+' },
-]
-
 interface SharedProps {
   positionId: string
   readiness: ReadinessLevel
@@ -330,11 +324,6 @@ function NominationTag({
 }: NominationTagProps) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const name = nomination.display_name || nomination.manual_input || 'Unnamed nomination'
-  const moveMutation = useMutation({
-    mutationFn: (readiness: ReadinessLevel) =>
-      updateNomination(nomination.id, { readiness, version: nomination.version }),
-    onSuccess: onChanged,
-  })
   const deleteMutation = useMutation({
     mutationFn: () => deleteNomination(nomination.id, nomination.version),
     onSuccess: async () => {
@@ -371,21 +360,6 @@ function NominationTag({
       )}
 
       {!readOnly && <div className={styles.tagActions}>
-        <label>
-          <span className={styles.visuallyHidden}>Change readiness for {name}</span>
-          <select
-            aria-label={`Change readiness for ${name}`}
-            value={nomination.readiness}
-            disabled={moveMutation.isPending}
-            onChange={(event) => moveMutation.mutate(event.target.value as ReadinessLevel)}
-          >
-            {READINESS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
         {!confirmDelete ? (
           <button type="button" onClick={() => setConfirmDelete(true)}>
             Delete
@@ -401,7 +375,7 @@ function NominationTag({
           </span>
         )}
       </div>}
-      {(moveMutation.isError || deleteMutation.isError) && (
+      {deleteMutation.isError && (
         <span className={styles.inlineError} role="alert">
           The operation failed. Your content is retained; try again.
         </span>

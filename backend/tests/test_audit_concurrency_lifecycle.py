@@ -247,7 +247,7 @@ def test_soft_delete_recomputes_rules_and_admin_restore_rechecks_conflicts(
     assert conflicted.json()["error"]["code"] == "NOMINATION_RESTORE_CONFLICT"
 
 
-def test_restore_rechecks_talent_position_limit(
+def test_restore_allows_talent_in_more_than_two_positions(
     session_factory: sessionmaker[Session],
 ) -> None:
     positions, talents = seed_positions_and_talents(
@@ -267,8 +267,7 @@ def test_restore_rechecks_talent_position_limit(
             f"/api/v1/nominations/{original.json()['id']}/restore",
             headers={**ADMIN_HEADERS, "If-Match": "2"},
         )
-    assert restored.status_code == 409
-    assert restored.json()["error"]["code"] == "TALENT_POSITION_LIMIT"
+    assert restored.status_code == 200
 
 
 def test_calibration_versions_submit_read_only_and_admin_reopen(

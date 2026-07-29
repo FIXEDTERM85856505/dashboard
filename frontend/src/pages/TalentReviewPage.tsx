@@ -131,7 +131,7 @@ export function TalentReviewPage() {
       <header className={styles.pageHeader}>
         <div>
           <p className={styles.context}>Succession planning</p>
-          <h1>Talent Card</h1>
+          <h1>Talent Pool</h1>
           <p>Select an incumbent within your authorized scope to open the full Talent Card.</p>
         </div>
         <span className={styles.count}>{reviewQuery.data?.total ?? 0} positions in scope</span>

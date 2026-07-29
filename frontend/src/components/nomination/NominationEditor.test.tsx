@@ -189,17 +189,13 @@ describe('提名编辑器', () => {
     expect(screen.queryByText('Saved')).not.toBeInTheDocument()
   })
 
-  it('支持成熟度调整、删除确认与详情链接', async () => {
+  it('移除成熟度快捷编辑并保留删除确认与详情链接', async () => {
     const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
       void input
       if (init?.method === 'DELETE') {
         return jsonResponse(undefined, 204)
       }
-      return jsonResponse({
-        ...dropdownNomination,
-        readiness: 'READY_2_3_YEARS',
-        position_id: 'position-1',
-      })
+      return jsonResponse(undefined, 204)
     })
     vi.stubGlobal('fetch', fetchMock)
     const onChanged = renderEditor([dropdownNomination])
@@ -208,16 +204,16 @@ describe('提名编辑器', () => {
       'href',
       '/positions/position-1/talents/talent-1/talent-card?year=2027',
     )
-    fireEvent.change(screen.getByRole('combobox', { name: 'Change readiness for 示例人才甲' }), {
-      target: { value: 'READY_2_3_YEARS' },
-    })
-    await waitFor(() => expect(onChanged).toHaveBeenCalled())
+    expect(
+      screen.queryByRole('combobox', { name: 'Change readiness for 示例人才甲' }),
+    ).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(screen.getByRole('group', { name: 'Confirm deletion of 示例人才甲' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
     await waitFor(() => {
       expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(true)
+      expect(onChanged).toHaveBeenCalled()
     })
   })
 

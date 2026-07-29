@@ -84,7 +84,7 @@ afterEach(() => {
 })
 
 describe('Talent Card drawer', () => {
-  it('编辑者可以保存人员、岗位、评估和会议结果的一次性更新', async () => {
+  it('编辑者可以按精简资料布局保存人员、评估和会议结果', async () => {
     const fetchMock = installTalentCardFetch()
     const { client } = renderDrawer()
     const invalidateSpy = vi.spyOn(client, 'invalidateQueries')
@@ -94,15 +94,19 @@ describe('Talent Card drawer', () => {
       'Position Nomination2027 ready for 示例岗位DivisionAAAFunctionEngineering',
     )
     expect(screen.getByLabelText('Nomination sequence')).toBeEmptyDOMElement()
+    expect(screen.getByText('示例校准人才 · 示例岗位')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Gender title')).not.toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: /Profile avatar placeholder/ })).not.toBeInTheDocument()
+    expect(screen.queryByText('Organizational Information')).not.toBeInTheDocument()
+    expect(screen.queryByText('Position Information')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'SPL Comment' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Career Element Notes')).toBeInTheDocument()
     fireEvent.change(name, { target: { value: 'Ms. 虚构修改人员' } })
-    fireEvent.change(screen.getByLabelText('Gender title'), { target: { value: 'female' } })
     expect(name).toHaveValue('Ms. 虚构修改人员')
-    expect(screen.getByRole('img', { name: /female gender selected/ })).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Position name'), { target: { value: '虚构修改岗位' } })
-    fireEvent.change(screen.getByLabelText('Position level'), { target: { value: 'L6' } })
-    fireEvent.change(screen.getByLabelText('Position division'), { target: { value: 'VM' } })
-    fireEvent.change(screen.getByLabelText('Position function'), { target: { value: 'LOG' } })
-    fireEvent.change(screen.getByLabelText('Position location'), { target: { value: 'Suzhou' } })
+    fireEvent.change(screen.getByLabelText('Org Unit'), { target: { value: 'VM' } })
+    fireEvent.change(screen.getByLabelText('Salary Grade'), { target: { value: 'G8' } })
+    fireEvent.change(screen.getByLabelText('Working Location'), { target: { value: 'Suzhou' } })
+    fireEvent.change(screen.getByLabelText('Position Since'), { target: { value: '2024-02-01' } })
     fireEvent.change(screen.getByLabelText('Competency & Leadership'), { target: { value: '虚构更新评估' } })
     const trackingPanel = screen.getByRole('heading', { name: 'Succession readiness tracking' }).closest('section')
     expect(trackingPanel).not.toBeNull()
@@ -131,14 +135,21 @@ describe('Talent Card drawer', () => {
     const saveCall = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT')
     const payload = JSON.parse(String(saveCall?.[1]?.body))
     expect(payload).toMatchObject({
-      talent: { version: 1, display_name: 'Ms. 虚构修改人员' },
+      talent: {
+        version: 1,
+        display_name: 'Ms. 虚构修改人员',
+        division: 'VM',
+        grade: 'G8',
+        location: 'Suzhou',
+        current_position_since: '2024-02-01',
+      },
       position: {
         version: 1,
-        position_name: '虚构修改岗位',
-        position_level: 'L6',
-        division: 'VM',
-        function_name: 'LOG',
-        location: 'Suzhou',
+        position_name: '示例岗位',
+        position_level: 'L2',
+        division: 'AAA',
+        function_name: 'Engineering',
+        location: 'CN',
       },
       assessment: { version: 1, competency_leadership: '虚构更新评估' },
       meeting_result: {
@@ -301,28 +312,28 @@ describe('Talent Card drawer', () => {
     renderDrawer(true)
 
     expect(await screen.findByLabelText('Name')).toBeDisabled()
-    expect(screen.getByLabelText('Gender title')).toBeDisabled()
+    expect(screen.queryByLabelText('Gender title')).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Work history' })).not.toBeInTheDocument()
     expect(screen.getByText('3 years Engineering experience in AAA since 2023-01-01.')).toBeInTheDocument()
-    const checks = screen.getByRole('complementary', { name: 'Talent checks' })
-    const checkTable = within(checks).getByRole('table', { name: 'Talent check results' })
+    const checks = screen.getByRole('complementary', { name: 'Talent Readiness Check' })
+    const checkTable = within(checks).getByRole('table', { name: 'Talent readiness check results' })
     expect(within(checkTable).getAllByRole('columnheader').map((node) => node.textContent)).toEqual([
       'Performance checklatest performance >= ++',
       'Tenure checkcurrent position >2 yrs',
       'Retirement checkRetirement yrs >5',
       'TP Info',
       'TP2 Career Element',
-      'Readiness Pool',
+      'Recommend for...',
     ])
     expect(within(checkTable).getAllByRole('cell').map((node) => node.textContent)).toEqual([
       'Meet',
       'Meet',
-      'Not available',
+      'Not Meet',
       'TP2',
-      'Not available',
-      'Ready-now',
+      'Not Meet',
+      'Ready-Now',
     ])
-    expect(screen.getByRole('img', { name: /Profile avatar placeholder/ })).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: /Profile avatar placeholder/ })).not.toBeInTheDocument()
     expect(screen.queryByText('Mobility Check')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Competency & Leadership')).toBeDisabled()
     expect(screen.getByLabelText('Ready-Now next step development')).toBeDisabled()
@@ -338,7 +349,7 @@ describe('Talent Card drawer', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(document.querySelector('[data-layout="page"]')).not.toBeNull()
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Back to people' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Back to Talent Pool' })[0])
 
     expect(await screen.findByText('Talent Card restored')).toBeInTheDocument()
   })

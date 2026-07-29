@@ -113,10 +113,7 @@ class NominationService:
         self._get_active_position(position_id)
         talent: Talent | None = None
         if payload.talent_id is not None:
-            talent = RuleService(self.session).lock_and_validate_talent_position_limit(
-                payload.talent_id,
-                position_id,
-            )
+            talent = RuleService(self.session).lock_active_talent(payload.talent_id)
 
         nomination = Nomination(
             position_id=position_id,
@@ -171,10 +168,7 @@ class NominationService:
         if "position_id" in changes and changes["position_id"] != nomination.position_id:
             self._get_active_position(changes["position_id"])
             if nomination.talent_id is not None:
-                RuleService(self.session).lock_and_validate_talent_position_limit(
-                    nomination.talent_id,
-                    changes["position_id"],
-                )
+                RuleService(self.session).lock_active_talent(nomination.talent_id)
         if "nomination_note" in changes and payload.calibration_year is not None:
             self._sync_development_action(
                 nomination,
@@ -244,10 +238,7 @@ class NominationService:
         audit = AuditService(self.session)
         audit.ensure_version(nomination, expected_version)
         if nomination.talent_id is not None:
-            RuleService(self.session).lock_and_validate_talent_position_limit(
-                nomination.talent_id,
-                nomination.position_id,
-            )
+            RuleService(self.session).lock_active_talent(nomination.talent_id)
             duplicate = self.session.scalar(
                 select(Nomination.id).where(
                     Nomination.id != nomination.id,

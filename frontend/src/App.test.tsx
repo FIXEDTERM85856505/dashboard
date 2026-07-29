@@ -122,8 +122,8 @@ describe('应用路由', () => {
     installAppFetch()
     renderRoute('/')
 
-    fireEvent.click(screen.getByRole('link', { name: 'Talent Card' }))
-    expect(await screen.findByRole('heading', { name: 'Talent Card' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: 'Talent Pool' }))
+    expect(await screen.findByRole('heading', { name: 'Talent Pool' })).toBeInTheDocument()
 
     const talentSelector = await screen.findByRole('combobox', { name: 'Select an incumbent' })
     fireEvent.focus(talentSelector)
@@ -136,12 +136,12 @@ describe('应用路由', () => {
     expect(screen.getByRole('main').querySelector('[data-layout="page"]')).not.toBeNull()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByRole('complementary', { name: 'Main navigation' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Talent Card' }).className).toContain(
+    expect(screen.getByRole('link', { name: 'Talent Pool' }).className).toContain(
       'activeNavItem',
     )
-    expect(screen.getAllByRole('button', { name: 'Back to people' }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('button', { name: 'Back to Talent Pool' }).length).toBeGreaterThan(0)
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Back to people' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Back to Talent Pool' })[0])
     const restoredSelector = await screen.findByRole('combobox', { name: 'Select an incumbent' })
     expect(restoredSelector).toHaveValue('示例现任甲 · AAA/POSITION-001 · Alpha Engineering Lead')
     expect(screen.getByRole('button', { name: 'View Talent Card' })).toBeEnabled()

@@ -113,62 +113,40 @@ describe('Dashboard 交互', () => {
     })
   })
 
-  it('移除 Clear filters，并将三个 Readiness level 选项传给查询接口', async () => {
-    const fetchMock = installDashboardFetch()
+  it('职位筛选区移除 Readiness level、Cross-GB 和 Cross-function', async () => {
+    installDashboardFetch()
     renderDashboard()
     await screen.findByText('AAA/POSITION-001')
 
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Ready-Now' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'Ready-now' })).toHaveValue('READY_NOW')
-    expect(screen.getByRole('option', { name: '2–3 years' })).toHaveValue('READY_2_3_YEARS')
-    expect(screen.getByRole('option', { name: '3 years+' })).toHaveValue('READY_3_PLUS_YEARS')
+    expect(screen.queryByRole('combobox', { name: 'Readiness level' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Cross-GB' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Cross-function' })).not.toBeInTheDocument()
     expect(
       within(screen.getByRole('region', { name: 'Coverage metrics' }))
         .getByText('Potential Position Vacancy').parentElement,
     ).toHaveTextContent('within 2 years')
-    fireEvent.change(screen.getByRole('combobox', { name: 'Readiness level' }), {
-      target: { value: 'READY_NOW' },
-    })
-
-    await waitFor(() => {
-      expect(fetchMock.mock.calls.some(([input]) =>
-        String(input).includes('readiness=READY_NOW'),
-      )).toBe(true)
-    })
   })
 
-  it('Cross-GB 和 Cross-function 切片器传递筛选参数', async () => {
-    const fetchMock = installDashboardFetch()
-    renderDashboard()
-    await screen.findByText('AAA/POSITION-001')
-
-    fireEvent.change(screen.getByRole('combobox', { name: 'Cross-GB' }), {
-      target: { value: 'true' },
-    })
-    fireEvent.change(screen.getByRole('combobox', { name: 'Cross-function' }), {
-      target: { value: 'true' },
-    })
-
-    await waitFor(() => {
-      expect(fetchMock.mock.calls.some(([input]) => {
-        const url = String(input)
-        return url.includes('cross_gb=true') && url.includes('cross_function=true')
-      })).toBe(true)
-    })
-  })
-
-  it('将岗位空缺风险统一显示为 Potential Position Vacancy，并保留 Yes / No 筛选语义', async () => {
+  it('将岗位空缺筛选显示为 Flag Position，并保留定义提示和 Yes / No 语义', async () => {
     const fetchMock = installDashboardFetch()
     renderDashboard()
     await screen.findByText('AAA/POSITION-001')
 
     const vacancyRiskFilter = screen.getByRole('combobox', {
-      name: 'Potential Position Vacancy (within 2 years)',
+      name: 'Flag Position',
     })
-    expect(screen.getByRole('columnheader', {
-      name: 'Potential Position Vacancy (within 2 years)',
-    })).toBeInTheDocument()
+    const definitionButton = screen.getByRole('button', {
+      name: 'Show Flag Position definition',
+    })
+    expect(definitionButton).toHaveAccessibleDescription(
+      'Potential Position Vacancy within 2 years',
+    )
+    expect(screen.getByRole('columnheader', { name: 'Flag Position' })).toBeInTheDocument()
+    expect(screen.getByRole('button', {
+      name: 'Show table Flag Position definition',
+    })).toHaveAccessibleDescription('Potential Position Vacancy within 2 years')
     expect(within(vacancyRiskFilter).getByRole('option', { name: 'Yes' })).toHaveValue('true')
     expect(within(vacancyRiskFilter).getByRole('option', { name: 'No' })).toHaveValue('false')
     expect(within(screen.getByLabelText('Position overview table')).getByText('Yes')).toBeInTheDocument()
@@ -217,7 +195,7 @@ describe('Dashboard 交互', () => {
     renderDashboard()
     await screen.findByText('AAA/POSITION-001')
 
-    const searchInput = screen.getByRole('combobox', { name: 'Search positions or incumbents' })
+    const searchInput = screen.getByRole('combobox', { name: 'Free Search' })
     fireEvent.focus(searchInput)
 
     expect(screen.getByRole('listbox', { name: 'Incumbent suggestions' })).toBeInTheDocument()
@@ -232,7 +210,7 @@ describe('Dashboard 交互', () => {
     renderDashboard()
     await screen.findByText('AAA/POSITION-001')
 
-    fireEvent.focus(screen.getByRole('combobox', { name: 'Search positions or incumbents' }))
+    fireEvent.focus(screen.getByRole('combobox', { name: 'Free Search' }))
     expect(screen.getByRole('option', { name: /Alpha Engineering Lead · CN/ })).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: /AAA\/POSITION-001 · AAA/ })).not.toBeInTheDocument()
 
@@ -240,24 +218,15 @@ describe('Dashboard 交互', () => {
     expect(positionCell).toHaveTextContent('Alpha Engineering LeadAAA/POSITION-001')
   })
 
-  it('提名成熟度修改后刷新 Administration 和 Talent Card 数据', async () => {
-    const fetchMock = installDashboardFetch()
-    const { client } = renderDashboard()
-    const invalidateSpy = vi.spyOn(client, 'invalidateQueries')
+  it('职位表不显示候选人旁的成熟度快捷编辑', async () => {
+    installDashboardFetch()
+    renderDashboard()
     await screen.findByText('AAA/POSITION-001')
 
-    fireEvent.change(
-      screen.getByRole('combobox', { name: 'Change readiness for 示例人才乙' }),
-      { target: { value: 'READY_2_3_YEARS' } },
-    )
-
-    await waitFor(() => {
-      expect(fetchMock.mock.calls.some(([input, init]) =>
-        String(input).endsWith('/nominations/nomination-1') && init?.method === 'PATCH',
-      )).toBe(true)
-      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['managed-talents'] })
-      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['talent-review-cards'] })
-    })
+    expect(
+      screen.queryByRole('combobox', { name: 'Change readiness for 示例人才乙' }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '示例人才乙' })).toBeInTheDocument()
   })
 
   it('从 Talent Card 返回时恢复筛选、页码和表格滚动位置', async () => {
@@ -280,13 +249,19 @@ describe('Dashboard 交互', () => {
 
     await screen.findByText('AAA/POSITION-001')
     await waitFor(() => {
-      expect(screen.getByRole('combobox', { name: 'Search positions or incumbents' })).toHaveValue('示例现任甲')
+      expect(screen.getByRole('combobox', { name: 'Free Search' })).toHaveValue('示例现任甲')
       expect(screen.getByRole('combobox', { name: 'Position level' })).toHaveValue('L1')
       expect(screen.getByRole('combobox', { name: 'Division' })).toHaveValue('AAA')
-      expect(screen.getByRole('combobox', { name: 'Readiness level' })).toHaveValue('READY_2_3_YEARS')
-      expect(screen.getByRole('combobox', { name: 'Cross-GB' })).toHaveValue('true')
-      expect(screen.getByRole('combobox', { name: 'Cross-function' })).toHaveValue('false')
+      expect(screen.queryByRole('combobox', { name: 'Readiness level' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('combobox', { name: 'Cross-GB' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('combobox', { name: 'Cross-function' })).not.toBeInTheDocument()
     })
+    expect(fetchMock.mock.calls.every(([input]) => {
+      const url = String(input)
+      return !url.includes('readiness=')
+        && !url.includes('cross_gb=')
+        && !url.includes('cross_function=')
+    })).toBe(true)
     await waitFor(() => {
       expect(fetchMock.mock.calls.some(([input]) => String(input).includes('page=2'))).toBe(true)
     })

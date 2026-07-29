@@ -234,14 +234,12 @@
   text-transform: none;
 }
 
-.metrics dt:has(.vacancyQualifier),
-.filters label:has(.vacancyQualifier) > span {
+.metrics dt:has(.vacancyQualifier) {
   text-align: center;
   white-space: nowrap;
 }
 
-.metrics div:nth-child(5) dt,
-.filters > label:nth-of-type(6) > span {
+.metrics div:nth-child(5) dt {
   font-size: 0.75rem;
   letter-spacing: 0;
 }
@@ -261,8 +259,9 @@
 .filters {
   display: grid;
   grid-template-columns:
-    0.8fr 1.15fr 1fr 0.8fr 0.8fr
-    1.85fr 1.15fr 1fr 1.1fr;
+    minmax(25rem, 2.2fr)
+    repeat(4, minmax(6.5rem, 1fr))
+    minmax(11rem, 1.25fr);
   gap: var(--space-2);
   margin: 0;
   padding: var(--space-3);
@@ -284,20 +283,96 @@
   white-space: nowrap;
 }
 
-.filters label {
+.filters > label,
+.filterField {
   display: grid;
   grid-template-rows: 2.25rem 2.75rem;
   gap: 0.35rem;
   min-width: 0;
 }
 
-.filters label > span {
+.filters > label > span,
+.filterLabel {
   color: var(--color-text-muted);
   font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.025em;
   text-align: center;
   text-transform: uppercase;
+}
+
+.filterLabel {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.filterLabel label {
+  cursor: pointer;
+}
+
+.flagDefinition {
+  position: relative;
+  display: inline-flex;
+}
+
+.flagDefinition button {
+  display: inline-grid;
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--color-text-muted);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  cursor: help;
+  font: inherit;
+  font-size: 0.6875rem;
+  line-height: 1;
+  text-transform: none;
+}
+
+.flagDefinition button:focus-visible {
+  border-color: var(--color-accent);
+  outline: 2px solid rgb(0 123 192 / 25%);
+  outline-offset: 2px;
+  color: var(--color-accent-strong);
+}
+
+.flagDefinitionTooltip {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  width: max-content;
+  max-width: min(19rem, calc(100vw - 2rem));
+  padding: 0.45rem 0.6rem;
+  transform: translateY(-0.2rem);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: #243746;
+  box-shadow: var(--shadow-panel);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
+  opacity: 0;
+  pointer-events: none;
+  text-align: left;
+  text-transform: none;
+  transition: opacity 120ms ease, transform 120ms ease;
+  visibility: hidden;
+  white-space: normal;
+}
+
+.flagDefinition:hover .flagDefinitionTooltip,
+.flagDefinition:focus-within .flagDefinitionTooltip {
+  transform: translateY(0);
+  opacity: 1;
+  visibility: visible;
 }
 
 .searchCombobox {
@@ -477,9 +552,42 @@
 
 .tableViewport table {
   width: 100%;
-  min-width: 104rem;
+  min-width: 95rem;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: 0.9375rem;
+}
+
+.divisionColumn {
+  width: 5rem;
+}
+
+.functionColumn {
+  width: 6rem;
+}
+
+.positionColumn {
+  width: 10rem;
+}
+
+.positionLevelColumn {
+  width: 6.5rem;
+}
+
+.locationColumn {
+  width: 6.5rem;
+}
+
+.incumbentColumn {
+  width: 8rem;
+}
+
+.flagPositionColumn {
+  width: 7.5rem;
+}
+
+.readinessColumn {
+  width: 16.5rem;
 }
 
 .tableViewport caption {
@@ -506,6 +614,12 @@
   white-space: nowrap;
 }
 
+.tableViewport th:nth-child(-n + 7) {
+  padding-inline: 0.5rem;
+  line-height: 1.25;
+  white-space: normal;
+}
+
 .tableViewport td {
   min-width: 7rem;
   padding: var(--space-3);
@@ -514,6 +628,19 @@
   vertical-align: top;
   line-height: 1.45;
   text-align: center;
+}
+
+.tableViewport td:nth-child(-n + 7) {
+  min-width: 0;
+  padding: 0.65rem 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.tableHeaderLabel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
 }
 
 .tableViewport td:last-child {
@@ -562,7 +689,7 @@
 }
 
 .positionCell {
-  min-width: 11rem !important;
+  min-width: 0 !important;
 }
 
 .positionCell strong,
@@ -766,6 +893,10 @@
   .searchField {
     grid-column: 1 / -1;
   }
+
+  .filterField {
+    min-width: 0;
+  }
 }
 
 @media (max-width: 52rem) {
@@ -847,6 +978,7 @@
   .importControls button,
   .filters input,
   .filters select,
+  .flagDefinitionTooltip,
   .incumbentLink {
     transition: none;
   }

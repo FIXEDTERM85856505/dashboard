@@ -1,11 +1,8 @@
-from concurrent.futures import ThreadPoolExecutor
-from threading import Barrier
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.domain_errors import DomainConflict
 from app.models.enums import NominationSource, ReadinessLevel
 from app.models.nomination import Nomination
 from app.models.position import Position
@@ -126,7 +123,7 @@ def test_talent_checks_return_stable_statuses(
     }
 
 
-def test_concurrent_third_position_nomination_allows_only_one_request(
+def test_talent_can_be_nominated_for_more_than_two_positions(
     session_factory: sessionmaker[Session],
 ) -> None:
     with UnitOfWork(session_factory) as unit_of_work:
@@ -153,35 +150,23 @@ def test_concurrent_third_position_nomination_allows_only_one_request(
         talent_id = talent.id
         candidate_position_ids = [positions[1].id, positions[2].id]
 
-    start = Barrier(2)
-
-    def create_nomination(position_id: UUID) -> str:
+    for position_id in candidate_position_ids:
         with session_factory() as session:
-            start.wait(timeout=5)
-            try:
-                NominationService(session).create(
-                    position_id,
-                    NominationCreate(
-                        talent_id=talent_id,
-                        readiness=ReadinessLevel.READY_2_3_YEARS,
-                        source_type=NominationSource.DROPDOWN,
-                    ),
-                    actor="concurrency-test",
-                    request_id=f"concurrency-{position_id}",
-                )
-            except DomainConflict as error:
-                session.rollback()
-                return error.code
-            return "CREATED"
-
-    with ThreadPoolExecutor(max_workers=2) as executor:
-        results = list(executor.map(create_nomination, candidate_position_ids))
-
-    assert sorted(results) == ["CREATED", "TALENT_POSITION_LIMIT"]
-    with session_factory() as session:
-        associated_position_count = session.scalar(
-            select(func.count(func.distinct(Nomination.position_id))).where(
-                Nomination.talent_id == talent_id
+            NominationService(session).create(
+                position_id,
+                NominationCreate(
+                    talent_id=talent_id,
+                    readiness=ReadinessLevel.READY_2_3_YEARS,
+                    source_type=NominationSource.DROPDOWN,
+                ),
+                actor="limit-removal-test",
+                request_id=f"limit-removal-{position_id}",
             )
+
+    with session_factory() as session:
+        associated_positions = set(
+            session.scalars(
+                select(Nomination.position_id).where(Nomination.talent_id == talent_id)
+            ).all()
         )
-    assert associated_position_count == 2
+    assert len(associated_positions) == 3

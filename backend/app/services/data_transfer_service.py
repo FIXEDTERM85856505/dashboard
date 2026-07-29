@@ -611,7 +611,6 @@ class DataTransferService:
         } if existing_talents else {}
 
         existing_nomination_map = self._existing_nomination_map(codes)
-        associations = self._existing_associations(refs)
         seen_talent_data: dict[str, dict[str, object]] = {}
         seen_nomination_keys: set[tuple[str, str, str, str]] = set()
         position_data_by_code = {
@@ -721,11 +720,6 @@ class DataTransferService:
                     rows.append(self._preview_row(item.sheet, item.row, "TALENT", employee_ref, talent_action, talent_data))
 
                 key = (position_code, "DROPDOWN", employee_ref, readiness)
-                current_positions = associations.setdefault(employee_ref, set())
-                if position_code not in current_positions and len(current_positions) >= 2:
-                    rows.append(self._preview_row(item.sheet, item.row, "NOMINATION", ":".join(key), "CONFLICT", data, "TALENT_POSITION_LIMIT", "人才最多关联 2 个有效岗位。"))
-                    continue
-                current_positions.add(position_code)
             else:
                 manual_input = str(data["manual_input"])
                 key = (position_code, "MANUAL", manual_input.casefold(), readiness)
@@ -791,27 +785,6 @@ class DataTransferService:
                 identity = (nomination.manual_input or "").casefold()
                 source = "MANUAL"
             result[(position_code.upper(), source, identity, nomination.readiness.value)] = nomination
-        return result
-
-    def _existing_associations(self, employee_refs: set[str]) -> dict[str, set[str]]:
-        result = {employee_ref: set() for employee_ref in employee_refs}
-        if not employee_refs:
-            return result
-        statement = (
-            select(Talent.employee_ref, Position.position_code)
-            .join(Nomination, Nomination.talent_id == Talent.id)
-            .join(Position, Position.id == Nomination.position_id)
-            .where(
-                Talent.employee_ref.is_not(None),
-                func.upper(Talent.employee_ref).in_(employee_refs),
-                Position.is_active.is_(True),
-                Nomination.is_deleted.is_(False),
-            )
-            .distinct()
-        )
-        for employee_ref, position_code in self.session.execute(statement):
-            if employee_ref:
-                result.setdefault(employee_ref.upper(), set()).add(position_code.upper())
         return result
 
     def _apply_positions(
@@ -1054,7 +1027,7 @@ class DataTransferService:
             )
             if nomination is None:
                 if talent is not None:
-                    RuleService(self.session).lock_and_validate_talent_position_limit(talent.id, position.id)
+                    RuleService(self.session).lock_active_talent(talent.id)
                 nomination = Nomination(
                     position_id=position.id,
                     talent_id=talent.id if talent else None,

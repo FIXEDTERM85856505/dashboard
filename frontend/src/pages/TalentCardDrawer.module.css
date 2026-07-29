@@ -329,7 +329,7 @@
 
 
 .nameField {
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.25rem 0.45rem !important;
   text-align: left;
 }
@@ -1203,9 +1203,7 @@
 }
 
 .pageCard .drawerFooter {
-  position: sticky;
-  z-index: 5;
-  bottom: 0;
+  position: static;
 }
 
 .pageBackButton {
@@ -1590,7 +1588,7 @@
   color: #007c3c;
 }
 
-.checkTable td[data-status='Not meet'] {
+.checkTable td[data-status='Not Meet'] {
   color: #b42318;
 }
 

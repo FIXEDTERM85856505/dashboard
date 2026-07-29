@@ -51,9 +51,9 @@ function loadDashboardState(): DashboardViewState {
         functionName: typeof storedFilters?.functionName === 'string' ? storedFilters.functionName : '',
         location: typeof storedFilters?.location === 'string' ? storedFilters.location : '',
         vacancyRisk: storedFilters?.vacancyRisk ?? '',
-        readiness: storedFilters?.readiness ?? '',
-        crossGb: storedFilters?.crossGb ?? '',
-        crossFunction: storedFilters?.crossFunction ?? '',
+        readiness: '',
+        crossGb: '',
+        crossFunction: '',
       },
       page: Number.isInteger(stored.page) && Number(stored.page) > 0 ? Number(stored.page) : 1,
       scrollLeft: typeof stored.scrollLeft === 'number' ? stored.scrollLeft : 0,
@@ -253,7 +253,7 @@ export function DashboardPage() {
         <fieldset className={styles.filters}>
           <legend>Position filters</legend>
           <label className={styles.searchField}>
-            <span>Position / Incumbent</span>
+            <span>Free Search</span>
             <div
               className={styles.searchCombobox}
               onBlur={(event) => {
@@ -265,7 +265,7 @@ export function DashboardPage() {
               <input
                 type="search"
                 role="combobox"
-                aria-label="Search positions or incumbents"
+                aria-label="Free Search"
                 aria-autocomplete="list"
                 aria-expanded={incumbentMenuOpen && visibleIncumbentOptions.length > 0}
                 aria-controls={incumbentListboxId}
@@ -277,7 +277,7 @@ export function DashboardPage() {
                 value={filters.q}
                 maxLength={160}
                 autoComplete="off"
-                placeholder="Enter a name, position code, or position name"
+                placeholder="Enter a name, position code, or title"
                 onChange={(event) => {
                   updateFilter('q', event.target.value)
                   setIncumbentMenuOpen(true)
@@ -382,12 +382,29 @@ export function DashboardPage() {
               ))}
             </select>
           </label>
-          <label>
-            <span>
-              Potential Position Vacancy
-              <span className={styles.vacancyQualifier}>(within 2 years)</span>
-            </span>
+          <div className={styles.filterField}>
+            <div className={styles.filterLabel}>
+              <label htmlFor="flag-position-filter">Flag Position</label>
+              <span className={styles.flagDefinition}>
+                <button
+                  type="button"
+                  aria-label="Show Flag Position definition"
+                  aria-describedby="flag-position-definition"
+                >
+                  i
+                </button>
+                <span
+                  id="flag-position-definition"
+                  className={styles.flagDefinitionTooltip}
+                  role="tooltip"
+                >
+                  Potential Position Vacancy within 2 years
+                </span>
+              </span>
+            </div>
             <select
+              id="flag-position-filter"
+              aria-describedby="flag-position-definition"
               value={filters.vacancyRisk}
               onChange={(event) =>
                 updateFilter(
@@ -400,54 +417,7 @@ export function DashboardPage() {
               <option value="true">Yes</option>
               <option value="false">No</option>
             </select>
-          </label>
-          <label>
-            <span>Readiness level</span>
-            <select
-              value={filters.readiness}
-              onChange={(event) =>
-                updateFilter(
-                  'readiness',
-                  event.target.value as DashboardFilters['readiness'],
-                )
-              }
-            >
-              <option value="">All</option>
-              <option value="READY_NOW">Ready-now</option>
-              <option value="READY_2_3_YEARS">2–3 years</option>
-              <option value="READY_3_PLUS_YEARS">3 years+</option>
-            </select>
-          </label>
-          <label>
-            <span>Cross-GB</span>
-            <select
-              value={filters.crossGb}
-              onChange={(event) =>
-                updateFilter(
-                  'crossGb',
-                  event.target.value as DashboardFilters['crossGb'],
-                )
-              }
-            >
-              <option value="">All</option>
-              <option value="true">Yes</option>
-            </select>
-          </label>
-          <label>
-            <span>Cross-function</span>
-            <select
-              value={filters.crossFunction}
-              onChange={(event) =>
-                updateFilter(
-                  'crossFunction',
-                  event.target.value as DashboardFilters['crossFunction'],
-                )
-              }
-            >
-              <option value="">All</option>
-              <option value="true">Yes</option>
-            </select>
-          </label>
+          </div>
         </fieldset>
 
         {hasError && (
@@ -479,6 +449,18 @@ export function DashboardPage() {
           <div ref={tableViewportRef} className={styles.tableViewport} tabIndex={0} aria-label="Position overview table" onScroll={rememberTableScroll}>
             <table>
               <caption>Positions and nominations across three readiness horizons</caption>
+              <colgroup>
+                <col className={styles.divisionColumn} />
+                <col className={styles.functionColumn} />
+                <col className={styles.positionColumn} />
+                <col className={styles.positionLevelColumn} />
+                <col className={styles.locationColumn} />
+                <col className={styles.incumbentColumn} />
+                <col className={styles.flagPositionColumn} />
+                <col className={styles.readinessColumn} />
+                <col className={styles.readinessColumn} />
+                <col className={styles.readinessColumn} />
+              </colgroup>
               <thead>
                 <tr>
                   <th scope="col">Division</th>
@@ -487,9 +469,26 @@ export function DashboardPage() {
                   <th scope="col">Position level</th>
                   <th scope="col">Location</th>
                   <th scope="col">Incumbent</th>
-                  <th scope="col">
-                    Potential Position Vacancy
-                    <span className={styles.vacancyQualifier}>(within 2 years)</span>
+                  <th scope="col" aria-labelledby="flag-position-column-label">
+                    <span className={styles.tableHeaderLabel}>
+                      <span id="flag-position-column-label">Flag Position</span>
+                      <span className={styles.flagDefinition}>
+                        <button
+                          type="button"
+                          aria-label="Show table Flag Position definition"
+                          aria-describedby="flag-position-table-definition"
+                        >
+                          i
+                        </button>
+                        <span
+                          id="flag-position-table-definition"
+                          className={styles.flagDefinitionTooltip}
+                          role="tooltip"
+                        >
+                          Potential Position Vacancy within 2 years
+                        </span>
+                      </span>
+                    </span>
                   </th>
                   <th scope="col">Ready-Now</th>
                   <th scope="col">2–3 years</th>

@@ -151,7 +151,7 @@ export function AppShell() {
             end
           >
             <ShellIcon name="talent" />
-            <span className={styles.navLabel}>Talent Card</span>
+            <span className={styles.navLabel}>Talent Pool</span>
           </NavLink>
           {isHrAdmin ? (
             <NavLink

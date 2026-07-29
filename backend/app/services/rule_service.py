@@ -4,7 +4,7 @@ from uuid import UUID
 from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session, joinedload
 
-from app.core.domain_errors import DomainConflict, DomainNotFound
+from app.core.domain_errors import DomainNotFound
 from app.models.enums import NominationSource, ReadinessLevel
 from app.models.nomination import Nomination
 from app.models.position import Position
@@ -124,32 +124,12 @@ class RuleService:
             if rule.status != "MEET"
         ]
 
-    def lock_and_validate_talent_position_limit(
-        self,
-        talent_id: UUID,
-        position_id: UUID,
-    ) -> Talent:
+    def lock_active_talent(self, talent_id: UUID) -> Talent:
         talent = self.session.scalar(
             select(Talent).where(Talent.id == talent_id).with_for_update()
         )
         if talent is None or not talent.is_active:
             raise DomainNotFound("TALENT_NOT_FOUND", "人才不存在。")
-        associated = set(
-            self.session.scalars(
-                select(Nomination.position_id)
-                .join(Position, Position.id == Nomination.position_id)
-                .where(
-                    Nomination.talent_id == talent_id,
-                    Nomination.is_deleted.is_(False),
-                    Position.is_active.is_(True),
-                )
-            ).all()
-        )
-        if position_id not in associated and len(associated) >= 2:
-            raise DomainConflict(
-                "TALENT_POSITION_LIMIT",
-                "该人才已关联 2 个有效岗位，不能创建第三个岗位提名。",
-            )
         return talent
 
     def talent_checks(
