@@ -16,12 +16,11 @@ export interface DashboardFilters {
 }
 
 export interface DashboardSummary {
+  total_successors: number
   total_positions: number
-  ready_now_covered: number
-  ready_2_3_covered: number
-  ready_3_plus_covered: number
-  risk_positions: number
-  cross_gb_covered: number
+  positions_with_two_successors: number
+  positions_with_ready_now_successor: number
+  positions_with_cross_gb_successor: number
 }
 
 export interface NominationSummary {

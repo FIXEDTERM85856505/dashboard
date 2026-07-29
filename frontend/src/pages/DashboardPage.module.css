@@ -192,10 +192,7 @@
 
 .metrics {
   display: grid;
-  grid-template-columns:
-    repeat(4, minmax(0, 0.94fr))
-    minmax(15rem, 1.25fr)
-    minmax(10rem, 0.95fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   margin: 0;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
@@ -234,13 +231,11 @@
   text-transform: none;
 }
 
-.metrics dt:has(.vacancyQualifier),
 .filters label:has(.vacancyQualifier) > span {
   text-align: center;
   white-space: nowrap;
 }
 
-.metrics div:nth-child(5) dt,
 .filters > label:nth-of-type(6) > span {
   font-size: 0.75rem;
   letter-spacing: 0;
@@ -253,10 +248,6 @@
   font-weight: 600;
   letter-spacing: -0.035em;
 }
-.metrics div:nth-child(5) dd {
-  color: var(--color-danger);
-}
-
 .filters {
   display: grid;
   grid-template-columns:

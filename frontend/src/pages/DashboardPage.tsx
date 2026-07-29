@@ -295,31 +295,24 @@ export function DashboardPage() {
       <section className={styles.metricsSection} aria-label="Coverage metrics">
         <dl className={styles.metrics}>
           <div>
+            <dt>Total successor</dt>
+            <dd>{summary?.total_successors ?? '—'}</dd>
+          </div>
+          <div>
             <dt>Total positions</dt>
             <dd>{summary?.total_positions ?? '—'}</dd>
           </div>
           <div>
-            <dt>Ready-Now</dt>
-            <dd>{summary?.ready_now_covered ?? '—'}</dd>
+            <dt>Position with 2 successors</dt>
+            <dd>{summary?.positions_with_two_successors ?? '—'}</dd>
           </div>
           <div>
-            <dt>2–3 years ready</dt>
-            <dd>{summary?.ready_2_3_covered ?? '—'}</dd>
+            <dt>Position with 1 Ready-Now successor</dt>
+            <dd>{summary?.positions_with_ready_now_successor ?? '—'}</dd>
           </div>
           <div>
-            <dt>3 years+ ready</dt>
-            <dd>{summary?.ready_3_plus_covered ?? '—'}</dd>
-          </div>
-          <div>
-            <dt>
-              Potential Position Vacancy
-              <span className={styles.vacancyQualifier}>(within 2 years)</span>
-            </dt>
-            <dd>{summary?.risk_positions ?? '—'}</dd>
-          </div>
-          <div>
-            <dt>Cross-GB ready</dt>
-            <dd>{summary?.cross_gb_covered ?? '—'}</dd>
+            <dt>Position with 1 Cross-GB successor</dt>
+            <dd>{summary?.positions_with_cross_gb_successor ?? '—'}</dd>
           </div>
         </dl>
       </section>
