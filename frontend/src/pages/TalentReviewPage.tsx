@@ -250,7 +250,7 @@ export function TalentReviewPage() {
       <header className={styles.pageHeader}>
         <div>
           <p className={styles.context}>Succession planning</p>
-          <h1>Talent Pool</h1>
+          <h1>Talent Card</h1>
           <p>Select a Talent Card from the Successor Pool to view its imported information.</p>
         </div>
         <div className={styles.headerActions}>
@@ -261,7 +261,7 @@ export function TalentReviewPage() {
                 className={styles.fileInput}
                 type="file"
                 accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                aria-label="Refresh Talent Pool from Excel"
+                aria-label="Refresh Talent Card from Excel"
                 onChange={(event) => {
                   refreshFromWorkbook(event.target.files?.[0] ?? null)
                   event.target.value = ''
@@ -304,12 +304,12 @@ export function TalentReviewPage() {
       )}
       {refreshMutation.isSuccess && (
         <p className={styles.refreshSuccess} role="status">
-          Talent Pool refreshed: {refreshMutation.data.row_count} rows processed.
+          Talent Card refreshed: {refreshMutation.data.row_count} rows processed.
         </p>
       )}
       {refreshMutation.isError && (
         <p className={styles.refreshError} role="alert">
-          Excel refresh failed. Existing Talent Pool data is unchanged.
+          Excel refresh failed. Existing Talent Data is unchanged.
         </p>
       )}
 
@@ -429,10 +429,10 @@ export function TalentReviewPage() {
             )}
           </section>
 
-          <section className={styles.poolTablePanel} aria-label="Talent Pool data">
+          <section className={styles.poolTablePanel} aria-label="Talent Data">
             <div className={styles.poolTableHeader}>
               <div>
-                <h2>Talent Pool data</h2>
+                <h2>Talent Data</h2>
                 <p>Imported Successor Pool information linked to Dashboard nominations.</p>
               </div>
               <span>{filteredPoolTalents.length} of {options.length} Talent Cards</span>
@@ -448,7 +448,7 @@ export function TalentReviewPage() {
                     <th className={styles.filterableHeader}>
                       <span>Readiness Level</span>
                       <details className={styles.headerMultiSelect}>
-                        <summary aria-label="Talent Pool Readiness Level filter">
+                        <summary aria-label="Talent Card Readiness Level filter">
                           {readinessFilters.length
                             ? `${readinessFilters.length} selected`
                             : 'All'}
@@ -479,7 +479,7 @@ export function TalentReviewPage() {
                       <span>Cross-GB</span>
                       <select
                         className={styles.headerSelect}
-                        aria-label="Talent Pool Cross-GB"
+                        aria-label="Talent Card Cross-GB"
                         value={crossGbFilter}
                         onChange={(event) => setCrossGbFilter(event.target.value as typeof crossGbFilter)}
                       >
@@ -492,7 +492,7 @@ export function TalentReviewPage() {
                       <span>Cross-Function</span>
                       <select
                         className={styles.headerSelect}
-                        aria-label="Talent Pool Cross-Function"
+                        aria-label="Talent Card Cross-Function"
                         value={crossFunctionFilter}
                         onChange={(event) => setCrossFunctionFilter(event.target.value as typeof crossFunctionFilter)}
                       >

@@ -554,10 +554,10 @@ export function TalentCardDrawer({
               ref={closeButtonRef}
               className={[styles.closeButton, isPage ? styles.pageBackButton : ''].filter(Boolean).join(' ')}
               type="button"
-              aria-label={isPage ? 'Back to Talent Pool' : 'Close Talent Card'}
+              aria-label={isPage ? 'Back to Talent Card' : 'Close Talent Card'}
               onClick={requestClose}
             >
-              {isPage ? <span>Back to Talent Pool</span> : <span aria-hidden="true">×</span>}
+              {isPage ? <span>Back to Talent Card</span> : <span aria-hidden="true">×</span>}
             </button>
           </div>
         </header>
@@ -957,7 +957,7 @@ export function TalentCardDrawer({
               </p>
               <div>
                 <button type="button" className={styles.secondaryButton} onClick={requestClose}>
-                  {isPage ? 'Back to Talent Pool' : 'Close'}
+                  {isPage ? 'Back to Talent Card' : 'Close'}
                 </button>
                 <button type="submit" className={styles.saveButton} disabled={!canWrite || !isDirty || updateMutation.isPending}>
                   {updateMutation.isPending ? 'Saving…' : 'Save changes'}
