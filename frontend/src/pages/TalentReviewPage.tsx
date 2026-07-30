@@ -11,8 +11,12 @@ import styles from './TalentReviewPage.module.css'
 
 const TALENT_CARD_SELECTION_KEY = 'spl-dashboard.talent-card-selection'
 const TALENT_CARD_PAGE_KEY = 'spl-dashboard.talent-card-page'
+const TALENT_POOL_READINESS_FILTERS_KEY = 'spl-dashboard.talent-pool-readiness-filters'
+const TALENT_POOL_CROSS_GB_FILTER_KEY = 'spl-dashboard.talent-pool-cross-gb-filter'
+const TALENT_POOL_CROSS_FUNCTION_FILTER_KEY = 'spl-dashboard.talent-pool-cross-function-filter'
 
 type SuccessorReadiness = Exclude<SuccessorPoolTalent['readiness_level'], null>
+type TalentPoolCrossFilter = 'ALL' | 'YES' | 'NO'
 
 const READINESS_OPTIONS: Array<{ value: SuccessorReadiness; label: string }> = [
   { value: 'READY_NOW', label: 'Ready-Now' },
@@ -38,6 +42,27 @@ function storedValue(key: string, fallback = '') {
   }
 }
 
+function storeValue(key: string, value: string) {
+  try {
+    window.sessionStorage.setItem(key, value)
+  } catch {
+    // 浏览器禁用会话存储时仍保留当前页面内的筛选状态。
+  }
+}
+
+function storedReadinessFilters(): SuccessorReadiness[] {
+  return storedValue(TALENT_POOL_READINESS_FILTERS_KEY)
+    .split(',')
+    .filter((value): value is SuccessorReadiness => (
+      READINESS_OPTIONS.some((option) => option.value === value)
+    ))
+}
+
+function storedCrossFilter(key: string): TalentPoolCrossFilter {
+  const value = storedValue(key, 'ALL')
+  return value === 'YES' || value === 'NO' ? value : 'ALL'
+}
+
 function optionKey(talent: TalentCardSummary) {
   return talent.id
 }
@@ -52,9 +77,15 @@ export function TalentReviewPage() {
   const [searchText, setSearchText] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
-  const [readinessFilters, setReadinessFilters] = useState<SuccessorReadiness[]>([])
-  const [crossGbFilter, setCrossGbFilter] = useState<'ALL' | 'YES' | 'NO'>('ALL')
-  const [crossFunctionFilter, setCrossFunctionFilter] = useState<'ALL' | 'YES' | 'NO'>('ALL')
+  const [readinessFilters, setReadinessFilters] = useState<SuccessorReadiness[]>(
+    storedReadinessFilters,
+  )
+  const [crossGbFilter, setCrossGbFilter] = useState<TalentPoolCrossFilter>(
+    () => storedCrossFilter(TALENT_POOL_CROSS_GB_FILTER_KEY),
+  )
+  const [crossFunctionFilter, setCrossFunctionFilter] = useState<TalentPoolCrossFilter>(
+    () => storedCrossFilter(TALENT_POOL_CROSS_FUNCTION_FILTER_KEY),
+  )
   const reviewQuery = useQuery({
     queryKey: ['successor-pool-review-talents'],
     queryFn: async ({ signal }) => {
@@ -157,6 +188,18 @@ export function TalentReviewPage() {
   useEffect(() => {
     setActiveIndex(0)
   }, [searchText, visibleOptions.length])
+
+  useEffect(() => {
+    storeValue(TALENT_POOL_READINESS_FILTERS_KEY, readinessFilters.join(','))
+  }, [readinessFilters])
+
+  useEffect(() => {
+    storeValue(TALENT_POOL_CROSS_GB_FILTER_KEY, crossGbFilter)
+  }, [crossGbFilter])
+
+  useEffect(() => {
+    storeValue(TALENT_POOL_CROSS_FUNCTION_FILTER_KEY, crossFunctionFilter)
+  }, [crossFunctionFilter])
 
   function formatOption(position: TalentCardSummary) {
     return `${position.incumbent_name} · ${position.position_code} · ${position.position_name || 'Unnamed position'}`

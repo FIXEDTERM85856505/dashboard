@@ -191,32 +191,6 @@ function MultiSelectFilter({
           ))}
         </div>
       </details>
-      {selectedValues.length > 0 && (
-        <div className={styles.selectedTags} role="list" aria-label={label + ' selected'}>
-          {selectedValues.map((value) => (
-            <span className={styles.tag} role="listitem" key={value}>
-              <span className={styles.tagLabel}>{value}</span>
-              <button
-                type="button"
-                className={styles.tagRemove}
-                aria-label={'Remove ' + value}
-                onClick={() => toggle(value)}
-              >
-                &times;
-              </button>
-            </span>
-          ))}
-          {selectedValues.length > 1 && (
-            <button
-              type="button"
-              className={styles.clearAll}
-              onClick={() => onChange([])}
-            >
-              Clear all
-            </button>
-          )}
-        </div>
-      )}
     </div>
   )
 }
