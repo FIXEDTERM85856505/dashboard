@@ -237,6 +237,7 @@ def test_talent_admin_endpoints_reject_non_hr_roles_and_unauthenticated(
             {"headers": {"If-Match": '"1"'}},
         ),
         ("GET", "/api/v1/export/position-incumbent/excel", {}),
+        ("GET", "/api/v1/export/meeting-dashboard/excel", {}),
         (
             "POST",
             "/api/v1/export/talent-cards/pdf",

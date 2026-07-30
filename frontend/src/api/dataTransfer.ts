@@ -48,6 +48,14 @@ export function exportLatestDashboardWorkbook() {
   })
 }
 
+export function exportMeetingDashboardWorkbook() {
+  return apiFileRequest('/export/meeting-dashboard/excel', {
+    headers: {
+      Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    },
+  })
+}
+
 
 export function exportTalentCardPdfs(talentIds: string[], year = 2027) {
   return apiFileRequest('/export/talent-cards/pdf', {

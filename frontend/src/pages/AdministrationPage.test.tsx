@@ -78,6 +78,17 @@ function installAdministrationFetch() {
         json: async () => ({}),
       })
     }
+    if (url.includes('/export/meeting-dashboard/excel')) {
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        headers: new Headers({
+          'Content-Disposition': 'attachment; filename="meeting-dashboard-export.xlsx"',
+        }),
+        blob: async () => new Blob(['meeting-workbook']),
+        json: async () => ({}),
+      })
+    }
     if (url.includes('/export/excel')) {
       return Promise.resolve({
         ok: true,
@@ -193,6 +204,14 @@ describe('Administration', () => {
       )).toBe(true)
     })
     expect(URL.createObjectURL).toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export meeting Excel' }))
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some(([input]) =>
+        String(input).includes('/export/meeting-dashboard/excel'),
+      )).toBe(true)
+    })
+    expect(await screen.findByText('Meeting Excel download started.')).toBeInTheDocument()
   })
 
   it('支持人员新增、修改和受控删除', async () => {

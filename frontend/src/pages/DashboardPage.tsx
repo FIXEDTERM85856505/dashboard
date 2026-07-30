@@ -326,13 +326,14 @@ export function DashboardPage() {
       ? successorPoolQuery.data
       : []
     successorPoolTalents.forEach((talent) => {
-      const context = talent.position_nomination || ''
+      const context = talent.org_unit || ''
       options.set(talent.display_name, {
         context,
         searchText: [
           talent.display_name,
           talent.successor_no,
           context,
+          talent.position_nomination,
           talent.function_name,
         ].filter(Boolean).join(" "),
       })

@@ -10,6 +10,8 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings, get_settings
 from app.main import app
+from app.models.calibration_readiness_tracking import CalibrationReadinessTracking
+from app.models.calibration_result import CalibrationResult
 from app.models.data_transfer import ExportEvent, ImportBatch, ImportRowSource
 from app.models.audit_log import AuditLog
 from app.models.enums import NominationSource, ReadinessLevel
@@ -379,6 +381,190 @@ def test_dashboard_export_uses_requested_business_columns(
         "Fictional Future Candidate",
     ]
     workbook.close()
+
+
+def test_meeting_dashboard_export_uses_latest_persisted_fields(
+    session_factory: sessionmaker[Session],
+) -> None:
+    with session_factory() as session:
+        incumbent = Talent(
+            employee_ref="FICTIONAL-INCUMBENT-900",
+            display_name="Fictional Incumbent",
+        )
+        talent = Talent(
+            employee_ref="FICTIONAL-MEETING-001",
+            successor_no="S900",
+            display_name="Fictional Meeting Candidate",
+            age="42",
+            org_unit="TEST/UNIT",
+            grade="L3",
+            division="TEST",
+            function_name="Engineering",
+            location="Test City",
+            current_position_since=date(2025, 1, 2),
+            working_history="Fictional working history",
+            performance_check=True,
+            tenure_check=False,
+            retirement_check=True,
+            tp_info="TP2",
+            career_element_check=True,
+        )
+        position = Position(
+            position_code="MEETING/POS-001",
+            position_name="Fictional Meeting Role",
+            position_level="L4",
+            division="TEST",
+            function_name="Engineering",
+            location="Test City",
+            vacancy_risk=True,
+        )
+        session.add_all([incumbent, talent, position])
+        session.flush()
+        position.incumbent_talent_id = incumbent.id
+        assessment = TalentAssessment(
+            talent_id=talent.id,
+            competency_leadership="Fictional competency",
+            potential_willingness="Fictional potential",
+            movement_notes="Fictional career note",
+            cross_division=True,
+            cross_function=False,
+            international_experience=True,
+            project_experience=False,
+            leadership_experience=True,
+        )
+        nomination = Nomination(
+            position_id=position.id,
+            talent_id=talent.id,
+            readiness=ReadinessLevel.READY_2_3_YEARS,
+            source_type=NominationSource.DROPDOWN,
+            cross_gb=False,
+            cross_function=False,
+            created_by="test-user",
+            updated_by="test-user",
+        )
+        session.add_all([assessment, nomination])
+        session.flush()
+        result = CalibrationResult(
+            position_id=position.id,
+            talent_id=talent.id,
+            calibration_year=2027,
+            meeting_status="SUBMITTED",
+        )
+        session.add(result)
+        session.flush()
+        session.add(
+            CalibrationReadinessTracking(
+                calibration_result_id=result.id,
+                nomination_id=nomination.id,
+                readiness=ReadinessLevel.READY_2_3_YEARS,
+                next_step_development="Fictional next step",
+                cross_gb=True,
+                cross_function=True,
+                position_mapping="Fictional mapped role",
+                movement_year="2029",
+                follow_up_action="Fictional follow up",
+                responsible="Fictional Owner",
+                tracking_time="Quarterly",
+            )
+        )
+        session.commit()
+
+    with TestClient(app) as client:
+        exported = client.get(
+            "/api/v1/export/meeting-dashboard/excel",
+            headers={"X-Request-ID": "meeting-dashboard-export-test"},
+        )
+
+    assert exported.status_code == 200
+    assert exported.headers["x-export-row-count"] == "2"
+    workbook = load_workbook(BytesIO(exported.content), data_only=False)
+    assert workbook.sheetnames == ["Export-Position", "Export-Talent"]
+    position_sheet = workbook["Export-Position"]
+    talent_sheet = workbook["Export-Talent"]
+    assert [cell.value for cell in position_sheet[1]] == [
+        "Position Org Unit",
+        "Division",
+        "Function",
+        "Position Level",
+        "Location",
+        "Incumbent",
+        "Flag Position",
+        "Ready-now Successor Name",
+        "2-3yrs ready Successor Name",
+        "3yrs+ ready Successor Name",
+    ]
+    assert [cell.value for cell in talent_sheet[1]] == [
+        "No.", "Name", "Local ID", "Age", "Org Unit", "Salary Grade",
+        "Working Location", "Position Since", "Working History",
+        "SPL Comment-Competency & Leadership",
+        "SPL Comment-Potential & Willingness", "Career Elment Notes",
+        "Cross-division", "Cross-function", "International", "Project",
+        "Leadership", "Performance Check", "Tenure Check",
+        "Retirement Check", "TP info", "TP2 Career Element Check",
+        "Readiness Level", "Successor for Position",
+        "Next Step Development", "Cross-GB", "Cross-function",
+        "Position Mapping", "Year of Movement(plan)", "Follow Up Action",
+        "Responsible", "Tracking Time",
+    ]
+    assert [position_sheet.cell(2, column).value for column in range(1, 11)] == [
+        "MEETING/POS-001",
+        "TEST",
+        "Engineering",
+        "L4",
+        "Test City",
+        "Fictional Incumbent",
+        "Y",
+        None,
+        "Fictional Meeting Candidate",
+        None,
+    ]
+    assert [talent_sheet.cell(2, column).value for column in range(1, 33)] == [
+        "S900",
+        "Fictional Meeting Candidate",
+        "FICTIONAL-MEETING-001",
+        "42",
+        "TEST/UNIT",
+        "L3",
+        "Test City",
+        datetime(2025, 1, 2),
+        "Fictional working history",
+        "Fictional competency",
+        "Fictional potential",
+        "Fictional career note",
+        "Y", "N", "Y", "N", "Y",
+        "Meet", "Not Meet", "Meet", "TP2", "Meet",
+        "2–3 yrs ready",
+        "MEETING/POS-001",
+        "Fictional next step",
+        "Y", "Y",
+        "Fictional mapped role",
+        "2029",
+        "Fictional follow up",
+        "Fictional Owner",
+        "Quarterly",
+    ]
+    assert position_sheet.freeze_panes == "A2"
+    assert talent_sheet.freeze_panes == "A2"
+    workbook.close()
+
+    with session_factory() as session:
+        event = session.get(
+            ExportEvent,
+            exported.headers["x-export-event-id"],
+        )
+        assert event is not None
+        assert event.filter_params == {
+            "workbook": "meeting_dashboard",
+            "sheets": ["Export-Position", "Export-Talent"],
+        }
+        assert event.row_count == 2
+        audit = session.scalar(
+            select(AuditLog).where(
+                AuditLog.request_id == "meeting-dashboard-export-test"
+            )
+        )
+        assert audit is not None
+        assert audit.action == "EXPORT"
 
 
 def test_preview_reports_missing_sheet_formula_and_name_only_conflict(

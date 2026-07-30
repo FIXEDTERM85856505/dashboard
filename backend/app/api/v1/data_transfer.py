@@ -79,6 +79,32 @@ def export_excel(
     )
 
 
+@router.get("/export/meeting-dashboard/excel")
+def export_meeting_dashboard_excel(
+    db: Annotated[Session, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings)],
+    current_user: Annotated[AuthContext, Depends(require_hr_admin)],
+    request_id: Annotated[str, Depends(get_request_id)],
+) -> StreamingResponse:
+    content, row_count, event_id = DataTransferService(
+        db, settings
+    ).export_meeting_dashboard_excel(
+        current_user.actor,
+        request_id,
+    )
+    return StreamingResponse(
+        BytesIO(content),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition": (
+                'attachment; filename="meeting-dashboard-export.xlsx"'
+            ),
+            "X-Export-Row-Count": str(row_count),
+            "X-Export-Event-Id": str(event_id),
+        },
+    )
+
+
 @router.get("/export/position-incumbent/excel")
 def export_position_incumbent_excel(
     db: Annotated[Session, Depends(get_db)],

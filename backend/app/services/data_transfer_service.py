@@ -8,9 +8,12 @@ from io import BytesIO
 from uuid import UUID
 
 from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill
+from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.worksheet import Worksheet
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.core.config import Settings
 from app.core.domain_errors import (
@@ -19,6 +22,7 @@ from app.core.domain_errors import (
     DomainInvalid,
     translate_integrity_error,
 )
+from app.models.calibration_result import CalibrationResult
 from app.models.data_transfer import ExportEvent, ImportBatch, ImportRowSource
 from app.models.enums import NominationSource, ReadinessLevel
 from app.models.nomination import Nomination
@@ -94,6 +98,57 @@ TALENT_AUDIT_FIELDS = (
     "readiness_recommendation",
     "version",
 )
+MEETING_POSITION_EXPORT_HEADERS = (
+    "Position Org Unit",
+    "Division",
+    "Function",
+    "Position Level",
+    "Location",
+    "Incumbent",
+    "Flag Position",
+    "Ready-now Successor Name",
+    "2-3yrs ready Successor Name",
+    "3yrs+ ready Successor Name",
+)
+MEETING_TALENT_EXPORT_HEADERS = (
+    "No.",
+    "Name",
+    "Local ID",
+    "Age",
+    "Org Unit",
+    "Salary Grade",
+    "Working Location",
+    "Position Since",
+    "Working History",
+    "SPL Comment-Competency & Leadership",
+    "SPL Comment-Potential & Willingness",
+    "Career Elment Notes",
+    "Cross-division",
+    "Cross-function",
+    "International",
+    "Project",
+    "Leadership",
+    "Performance Check",
+    "Tenure Check",
+    "Retirement Check",
+    "TP info",
+    "TP2 Career Element Check",
+    "Readiness Level",
+    "Successor for Position",
+    "Next Step Development",
+    "Cross-GB",
+    "Cross-function",
+    "Position Mapping",
+    "Year of Movement(plan)",
+    "Follow Up Action",
+    "Responsible",
+    "Tracking Time",
+)
+MEETING_READINESS_LABELS = {
+    ReadinessLevel.READY_NOW: "Ready-Now",
+    ReadinessLevel.READY_2_3_YEARS: "2–3 yrs ready",
+    ReadinessLevel.READY_3_PLUS_YEARS: "3yrs+ ready",
+}
 
 
 class DataTransferService:
@@ -380,6 +435,330 @@ class DataTransferService:
             request_id,
             {},
             {"row_count": row_count, "filter_params": sanitized_filters},
+        )
+        self.session.commit()
+        return buffer.getvalue(), row_count, event.id
+
+    def export_meeting_dashboard_excel(
+        self,
+        actor: str,
+        request_id: str,
+    ) -> tuple[bytes, int, UUID]:
+        positions = list(
+            self.session.execute(
+                select(Position)
+                .where(Position.is_active.is_(True))
+                .options(
+                    joinedload(Position.incumbent),
+                    selectinload(Position.nominations).joinedload(
+                        Nomination.talent
+                    ),
+                )
+                .order_by(Position.position_code, Position.id)
+            )
+            .unique()
+            .scalars()
+            .all()
+        )
+        talents = list(
+            self.session.execute(
+                select(Talent)
+                .where(
+                    Talent.is_active.is_(True),
+                    Talent.successor_no.is_not(None),
+                )
+                .options(
+                    joinedload(Talent.assessment),
+                    selectinload(Talent.nominations).joinedload(
+                        Nomination.position
+                    ),
+                )
+                .order_by(Talent.successor_no, Talent.id)
+            )
+            .unique()
+            .scalars()
+            .all()
+        )
+        talent_ids = [talent.id for talent in talents]
+        calibration_results = (
+            list(
+                self.session.scalars(
+                    select(CalibrationResult)
+                    .where(CalibrationResult.talent_id.in_(talent_ids))
+                    .options(
+                        selectinload(CalibrationResult.readiness_tracking)
+                    )
+                    .order_by(
+                        CalibrationResult.calibration_year.desc(),
+                        CalibrationResult.updated_at.desc(),
+                        CalibrationResult.id.desc(),
+                    )
+                ).all()
+            )
+            if talent_ids
+            else []
+        )
+        latest_result_by_context: dict[tuple[UUID, UUID], CalibrationResult] = {}
+        for result in calibration_results:
+            latest_result_by_context.setdefault(
+                (result.position_id, result.talent_id),
+                result,
+            )
+
+        workbook = Workbook()
+        position_sheet = workbook.active
+        position_sheet.title = "Export-Position"
+        talent_sheet = workbook.create_sheet("Export-Talent")
+        position_sheet.append(MEETING_POSITION_EXPORT_HEADERS)
+        talent_sheet.append(MEETING_TALENT_EXPORT_HEADERS)
+
+        for position in positions:
+            active_nominations = sorted(
+                (
+                    nomination
+                    for nomination in position.nominations
+                    if not nomination.is_deleted
+                ),
+                key=lambda nomination: (
+                    nomination.sort_order,
+                    str(nomination.id),
+                ),
+            )
+            names_by_readiness: dict[ReadinessLevel, list[str]] = {
+                readiness: [] for readiness in ReadinessLevel
+            }
+            for nomination in active_nominations:
+                name = (
+                    nomination.talent.display_name
+                    if nomination.talent is not None
+                    else nomination.manual_input
+                )
+                if name:
+                    names_by_readiness[nomination.readiness].append(name)
+            position_sheet.append(
+                [
+                    self._excel_safe(position.position_code),
+                    self._excel_safe(position.division),
+                    self._excel_safe(position.function_name),
+                    self._excel_safe(position.position_level),
+                    self._excel_safe(position.location),
+                    self._excel_safe(
+                        position.incumbent.display_name
+                        if position.incumbent is not None
+                        else position.incumbent_name_snapshot
+                    ),
+                    self._excel_boolean(position.vacancy_risk),
+                    self._excel_safe(
+                        "; ".join(
+                            names_by_readiness[ReadinessLevel.READY_NOW]
+                        )
+                        or None
+                    ),
+                    self._excel_safe(
+                        "; ".join(
+                            names_by_readiness[
+                                ReadinessLevel.READY_2_3_YEARS
+                            ]
+                        )
+                        or None
+                    ),
+                    self._excel_safe(
+                        "; ".join(
+                            names_by_readiness[
+                                ReadinessLevel.READY_3_PLUS_YEARS
+                            ]
+                        )
+                        or None
+                    ),
+                ]
+            )
+
+        talent_row_count = 0
+        for talent in talents:
+            active_nominations = sorted(
+                (
+                    nomination
+                    for nomination in talent.nominations
+                    if not nomination.is_deleted
+                    and nomination.position is not None
+                    and nomination.position.is_active
+                ),
+                key=lambda nomination: (
+                    nomination.position.position_code,
+                    nomination.readiness.value,
+                    nomination.sort_order,
+                    str(nomination.id),
+                ),
+            )
+            contexts: list[Nomination | None] = [*active_nominations] or [None]
+            for nomination in contexts:
+                position = nomination.position if nomination is not None else None
+                result = (
+                    latest_result_by_context.get((position.id, talent.id))
+                    if position is not None
+                    else None
+                )
+                tracking = (
+                    next(
+                        (
+                            row
+                            for row in result.readiness_tracking
+                            if row.nomination_id == nomination.id
+                        ),
+                        None,
+                    )
+                    if result is not None and nomination is not None
+                    else None
+                )
+                assessment = talent.assessment
+                readiness = (
+                    nomination.readiness
+                    if nomination is not None
+                    else talent.readiness_recommendation
+                )
+                cross_gb = (
+                    tracking.cross_gb
+                    if tracking is not None and tracking.cross_gb is not None
+                    else nomination.cross_gb
+                    if nomination is not None
+                    else None
+                )
+                cross_function = (
+                    tracking.cross_function
+                    if tracking is not None
+                    and tracking.cross_function is not None
+                    else nomination.cross_function
+                    if nomination is not None
+                    else None
+                )
+                talent_sheet.append(
+                    [
+                        self._excel_safe(talent.successor_no),
+                        self._excel_safe(talent.display_name),
+                        self._excel_safe(talent.employee_ref),
+                        self._excel_safe(talent.age),
+                        self._excel_safe(talent.org_unit),
+                        self._excel_safe(talent.grade),
+                        self._excel_safe(talent.location),
+                        talent.current_position_since,
+                        self._excel_safe(talent.working_history),
+                        self._excel_safe(
+                            assessment.competency_leadership
+                            if assessment is not None
+                            else None
+                        ),
+                        self._excel_safe(
+                            assessment.potential_willingness
+                            if assessment is not None
+                            else None
+                        ),
+                        self._excel_safe(
+                            assessment.movement_notes
+                            if assessment is not None
+                            else None
+                        ),
+                        self._excel_boolean(
+                            assessment.cross_division
+                            if assessment is not None
+                            else None
+                        ),
+                        self._excel_boolean(
+                            assessment.cross_function
+                            if assessment is not None
+                            else None
+                        ),
+                        self._excel_boolean(
+                            assessment.international_experience
+                            if assessment is not None
+                            else None
+                        ),
+                        self._excel_boolean(
+                            assessment.project_experience
+                            if assessment is not None
+                            else None
+                        ),
+                        self._excel_boolean(
+                            assessment.leadership_experience
+                            if assessment is not None
+                            else None
+                        ),
+                        self._excel_check(talent.performance_check),
+                        self._excel_check(talent.tenure_check),
+                        self._excel_check(talent.retirement_check),
+                        self._excel_safe(talent.tp_info),
+                        self._excel_check(talent.career_element_check),
+                        self._meeting_readiness_label(readiness),
+                        self._excel_safe(
+                            position.position_code
+                            if position is not None
+                            else talent.position_nomination
+                        ),
+                        self._excel_safe(
+                            tracking.next_step_development
+                            if tracking is not None
+                            else None
+                        ),
+                        self._excel_boolean(cross_gb),
+                        self._excel_boolean(cross_function),
+                        self._excel_safe(
+                            tracking.position_mapping
+                            if tracking is not None
+                            else nomination.position_mapping
+                            if nomination is not None
+                            else None
+                        ),
+                        self._excel_safe(
+                            tracking.movement_year
+                            if tracking is not None
+                            else nomination.movement_year
+                            if nomination is not None
+                            else None
+                        ),
+                        self._excel_safe(
+                            tracking.follow_up_action
+                            if tracking is not None
+                            else None
+                        ),
+                        self._excel_safe(
+                            tracking.responsible
+                            if tracking is not None
+                            else None
+                        ),
+                        self._excel_safe(
+                            tracking.tracking_time
+                            if tracking is not None
+                            else None
+                        ),
+                    ]
+                )
+                talent_row_count += 1
+
+        self._format_export_sheet(position_sheet)
+        self._format_export_sheet(talent_sheet)
+        buffer = BytesIO()
+        workbook.save(buffer)
+        workbook.close()
+
+        row_count = len(positions) + talent_row_count
+        filter_params = {
+            "workbook": "meeting_dashboard",
+            "sheets": ["Export-Position", "Export-Talent"],
+        }
+        event = ExportEvent(
+            filter_params=filter_params,
+            row_count=row_count,
+            created_by=actor,
+        )
+        self.session.add(event)
+        self.session.flush()
+        AuditService(self.session).record(
+            "EXPORT_EVENT",
+            event.id,
+            "EXPORT",
+            actor,
+            request_id,
+            {},
+            {"row_count": row_count, "filter_params": filter_params},
         )
         self.session.commit()
         return buffer.getvalue(), row_count, event.id
@@ -1491,3 +1870,45 @@ class DataTransferService:
         if value is None:
             return None
         return "Y" if value else "N"
+
+    @staticmethod
+    def _excel_check(value: bool | None) -> str | None:
+        if value is None:
+            return None
+        return "Meet" if value else "Not Meet"
+
+    @staticmethod
+    def _meeting_readiness_label(
+        value: ReadinessLevel | str | None,
+    ) -> str | None:
+        if value is None:
+            return None
+        try:
+            readiness = ReadinessLevel(value)
+        except ValueError:
+            return str(value)
+        return MEETING_READINESS_LABELS[readiness]
+
+    @staticmethod
+    def _format_export_sheet(sheet: Worksheet) -> None:
+        sheet.freeze_panes = "A2"
+        sheet.auto_filter.ref = sheet.dimensions
+        fill = PatternFill(fill_type="solid", fgColor="4472C4")
+        font = Font(color="FFFFFF", bold=True)
+        for cell in sheet[1]:
+            cell.fill = fill
+            cell.font = font
+        for column_index, cells in enumerate(sheet.iter_cols(), start=1):
+            width = min(
+                max(
+                    (
+                        len(str(cell.value))
+                        for cell in cells
+                        if cell.value is not None
+                    ),
+                    default=0,
+                )
+                + 2,
+                50,
+            )
+            sheet.column_dimensions[get_column_letter(column_index)].width = width

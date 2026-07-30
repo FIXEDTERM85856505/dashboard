@@ -7,7 +7,12 @@
       "Bash(DATABASE_URL=\"postgresql+psycopg://postgres:postgres@127.0.0.1:55433/postgres\" python3 -m pytest tests/test_nomination_api.py -v)",
       "Bash(DATABASE_URL=\"postgresql+psycopg://spl_test:spl_test@127.0.0.1:55433/spl_test\" python3 -m pytest tests/test_nomination_api.py -v)",
       "Bash(DATABASE_URL=\"postgresql+psycopg://spl_test:spl_test@127.0.0.1:55433/spl_test\" python3 -m pytest tests/test_dashboard_api.py tests/test_talent_management_api.py -v)",
-      "Bash(DATABASE_URL=\"postgresql+psycopg://spl_test:spl_test@127.0.0.1:55433/spl_test\" python3 -m pytest tests/test_talent_management_api.py -v)"
+      "Bash(DATABASE_URL=\"postgresql+psycopg://spl_test:spl_test@127.0.0.1:55433/spl_test\" python3 -m pytest tests/test_talent_management_api.py -v)",
+      "Bash(DATABASE_URL=\"postgresql+psycopg://spl_test:spl_test@127.0.0.1:55433/spl_test\" python3 -m pytest tests/test_nomination_api.py tests/test_talent_management_api.py tests/test_dashboard_api.py -v --ignore-glob='*test_cross_flag*')",
+      "Bash(DATABASE_URL=\"postgresql+psycopg://spl_test:spl_test@127.0.0.1:55433/spl_test\" python3 -m pytest tests/test_nomination_api.py tests/test_talent_management_api.py tests/test_dashboard_api.py -v -k \"not test_cross_flag_filters_use_each_position_nomination\")",
+      "Bash(curl -s http://127.0.0.1:18000/talents/successor-pool)",
+      "Bash(python3 -m json.tool)",
+      "Bash(curl -s http://127.0.0.1:18000/api/v1/talents/successor-pool)"
     ]
   }
 }

@@ -10,6 +10,7 @@ import { StatusPanel } from '../components/feedback/StatusPanel'
 import {
   exportTalentCardPdfs,
   exportLatestDashboardWorkbook,
+  exportMeetingDashboardWorkbook,
   importPositionWorkbook,
 } from '../api/dataTransfer'
 import {
@@ -169,6 +170,20 @@ export function AdministrationPage() {
       const link = document.createElement('a')
       link.href = objectUrl
       link.download = filename || 'spl-dashboard-export.xlsx'
+      document.body.append(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(objectUrl)
+    },
+  })
+
+  const meetingExportMutation = useMutation({
+    mutationFn: exportMeetingDashboardWorkbook,
+    onSuccess: ({ blob, filename }) => {
+      const objectUrl = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = objectUrl
+      link.download = filename || 'meeting-dashboard-export.xlsx'
       document.body.append(link)
       link.click()
       link.remove()
@@ -359,6 +374,26 @@ export function AdministrationPage() {
             )}
             {exportMutation.isSuccess && (
               <p className={styles.successText} role="status">Excel download started.</p>
+            )}
+          </article>
+
+          <article>
+            <h3>Export meeting Dashboard data</h3>
+            <p>Download the latest saved meeting data in Export-Position and Export-Talent sheets.</p>
+            <button
+              type="button"
+              disabled={meetingExportMutation.isPending}
+              onClick={() => meetingExportMutation.mutate()}
+            >
+              {meetingExportMutation.isPending ? 'Generating…' : 'Export meeting Excel'}
+            </button>
+            {meetingExportMutation.isError && (
+              <p className={styles.errorText} role="alert">
+                {mutationError(meetingExportMutation.error, 'Meeting data export failed. Try again later.')}
+              </p>
+            )}
+            {meetingExportMutation.isSuccess && (
+              <p className={styles.successText} role="status">Meeting Excel download started.</p>
             )}
           </article>
         </div>
