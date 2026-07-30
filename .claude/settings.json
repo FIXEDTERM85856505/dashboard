@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -m pytest tests/test_nomination_api.py -v)",
+      "Bash(pip install *)",
+      "Bash(DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55433/postgres python3 -m pytest tests/test_nomination_api.py -v)",
+      "Bash(DATABASE_URL=\"postgresql+psycopg://postgres:postgres@127.0.0.1:55433/postgres\" python3 -m pytest tests/test_nomination_api.py -v)",
+      "Bash(DATABASE_URL=\"postgresql+psycopg://spl_test:spl_test@127.0.0.1:55433/spl_test\" python3 -m pytest tests/test_nomination_api.py -v)",
+      "Bash(DATABASE_URL=\"postgresql+psycopg://spl_test:spl_test@127.0.0.1:55433/spl_test\" python3 -m pytest tests/test_dashboard_api.py tests/test_talent_management_api.py -v)",
+      "Bash(DATABASE_URL=\"postgresql+psycopg://spl_test:spl_test@127.0.0.1:55433/spl_test\" python3 -m pytest tests/test_talent_management_api.py -v)"
+    ]
+  }
+}

@@ -110,7 +110,7 @@ class NominationService:
         actor: str,
         request_id: str,
     ) -> NominationMutationRead:
-        self._get_active_position(position_id)
+        position = self._get_active_position(position_id)
         talent: Talent | None = None
         if payload.talent_id is not None:
             talent = RuleService(self.session).lock_active_talent(payload.talent_id)
@@ -128,6 +128,9 @@ class NominationService:
         )
         nomination.talent = talent
         self.session.add(nomination)
+        # 同步 Talent 的 position_nomination 为 Position 的 position_name
+        if talent is not None and position.position_name:
+            talent.position_nomination = position.position_name
         try:
             self.session.flush()
         except IntegrityError as error:
@@ -166,9 +169,12 @@ class NominationService:
                 "下拉提名不能修改手工内容。",
             )
         if "position_id" in changes and changes["position_id"] != nomination.position_id:
-            self._get_active_position(changes["position_id"])
+            new_position = self._get_active_position(changes["position_id"])
             if nomination.talent_id is not None:
                 RuleService(self.session).lock_active_talent(nomination.talent_id)
+            # 同步 Talent 的 position_nomination 为新 Position 的 position_name
+            if nomination.talent is not None and new_position.position_name:
+                nomination.talent.position_nomination = new_position.position_name
         if "nomination_note" in changes and payload.calibration_year is not None:
             self._sync_development_action(
                 nomination,
