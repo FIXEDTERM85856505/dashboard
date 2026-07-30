@@ -1048,8 +1048,11 @@ class DataTransferService:
             ):
                 if field_name in data:
                     setattr(talent, field_name, data[field_name])
-            if value := data.get("current_position_since"):
-                talent.current_position_since = date.fromisoformat(str(value))
+            if "current_position_since" in data:
+                value = data.get("current_position_since")
+                talent.current_position_since = (
+                    date.fromisoformat(str(value)) if value else None
+                )
             assessment_fields = (
                 "cross_division",
                 "cross_function",
@@ -1104,14 +1107,14 @@ class DataTransferService:
         positions: dict[str, Position],
         talents: dict[str, Talent],
     ) -> None:
-        talent_by_name: dict[str, Talent | None] = {}
+        talents_by_name: dict[str, list[Talent]] = {}
         for talent in self.session.scalars(
             select(Talent).where(Talent.display_name.is_not(None))
         ).all():
             key = self._person_name_key(talent.display_name)
             if not key:
                 continue
-            talent_by_name[key] = talent if key not in talent_by_name else None
+            talents_by_name.setdefault(key, []).append(talent)
 
         for operation in operations:
             data = operation["data"]
@@ -1136,7 +1139,22 @@ class DataTransferService:
 
             if "incumbent_name" in data:
                 incumbent_name = data.get("incumbent_name")
-                matched = talent_by_name.get(self._person_name_key(incumbent_name))
+                candidates = talents_by_name.get(
+                    self._person_name_key(incumbent_name),
+                    [],
+                )
+                incumbent_candidates = [
+                    candidate
+                    for candidate in candidates
+                    if candidate.successor_no is None
+                ]
+                matched = (
+                    candidates[0]
+                    if len(candidates) == 1
+                    else incumbent_candidates[0]
+                    if len(incumbent_candidates) == 1
+                    else None
+                )
                 position.incumbent_talent_id = matched.id if matched is not None else None
 
 

@@ -33,7 +33,7 @@ describe('Dashboard 交互', () => {
     installDashboardFetch()
     renderDashboard()
 
-    await screen.findByText('AAA/POSITION-001')
+    await screen.findByText('Alpha Engineering Lead')
 
     expect(screen.queryByText('SL2 succession planning')).not.toBeInTheDocument()
     expect(
@@ -74,7 +74,7 @@ describe('Dashboard 交互', () => {
   it('防抖提交筛选并向请求传递取消信号', async () => {
     const fetchMock = installDashboardFetch()
     renderDashboard()
-    await screen.findByText('AAA/POSITION-001')
+    await screen.findByText('Alpha Engineering Lead')
 
     fireEvent.click(screen.getByRole('button', { name: 'Division' }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'AAA' }))
@@ -94,10 +94,35 @@ describe('Dashboard 交互', () => {
     ).toBe(true)
   })
 
+  it.each([
+    ["Division", "AAA", "division=AAA"],
+    ["Function", "Engineering", "function_name=Engineering"],
+    ["Location", "CN", "location=CN"],
+  ])("%s 多选时保持展开，点击外部后收起", async (label, option, filterParameter) => {
+    const fetchMock = installDashboardFetch()
+    renderDashboard()
+    await screen.findByText("Alpha Engineering Lead")
+
+    const trigger = screen.getByRole("button", { name: label })
+    fireEvent.click(trigger)
+    fireEvent.click(screen.getByRole("checkbox", { name: option }))
+
+    const details = trigger.closest("details")
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some(([input]) =>
+        String(input).includes(filterParameter),
+      )).toBe(true)
+      expect(details).toHaveAttribute("open")
+    }, { timeout: 1500 })
+
+    fireEvent.pointerDown(document.body)
+    await waitFor(() => expect(details).not.toHaveAttribute("open"))
+  })
+
   it('岗位级别、组织、职能和地点筛选提供与结果一致的下拉选项', async () => {
     const fetchMock = installDashboardFetch()
     renderDashboard()
-    await screen.findByText('AAA/POSITION-001')
+    await screen.findByText('Alpha Engineering Lead')
 
     expect(screen.getByRole('button', { name: 'Division' })).toHaveTextContent('All')
     expect(screen.getByRole('checkbox', { name: 'AAA' })).toBeInTheDocument()
@@ -117,7 +142,7 @@ describe('Dashboard 交互', () => {
   it('职位筛选区移除 Readiness level、Cross-GB 和 Cross-function', async () => {
     installDashboardFetch()
     renderDashboard()
-    await screen.findByText('AAA/POSITION-001')
+    await screen.findByText('Alpha Engineering Lead')
 
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Ready-Now' })).toBeInTheDocument()
@@ -135,7 +160,7 @@ describe('Dashboard 交互', () => {
   it('将岗位空缺筛选显示为 Flag Position，并保留定义提示和 Yes / No 语义', async () => {
     const fetchMock = installDashboardFetch()
     renderDashboard()
-    await screen.findByText('AAA/POSITION-001')
+    await screen.findByText('Alpha Engineering Lead')
 
     const vacancyRiskFilter = screen.getByRole('combobox', {
       name: 'Flag Position',
@@ -165,7 +190,7 @@ describe('Dashboard 交互', () => {
   it('可单独切换 Flag Position 并提交当前版本', async () => {
     const fetchMock = installDashboardFetch()
     renderDashboard()
-    await screen.findByText('AAA/POSITION-001')
+    await screen.findByText('Alpha Engineering Lead')
 
     fireEvent.click(screen.getByRole('button', {
       name: 'Set Flag Position to No for Alpha Engineering Lead',
@@ -187,7 +212,7 @@ describe('Dashboard 交互', () => {
       total_pages: 2,
     })
     renderDashboard()
-    await screen.findByText('AAA/POSITION-001')
+    await screen.findByText('Alpha Engineering Lead')
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
 
@@ -202,7 +227,7 @@ describe('Dashboard 交互', () => {
   it('表格滚动区域支持键盘焦点', async () => {
     installDashboardFetch()
     renderDashboard()
-    await screen.findByText('AAA/POSITION-001')
+    await screen.findByText('Alpha Engineering Lead')
 
     const tableViewport = screen.getByLabelText('Position overview table')
     tableViewport.focus()
@@ -214,7 +239,7 @@ describe('Dashboard 交互', () => {
   it('岗位关键词支持从固定向下的人员列表框中选择', async () => {
     installDashboardFetch()
     renderDashboard()
-    await screen.findByText('AAA/POSITION-001')
+    await screen.findByText('Alpha Engineering Lead')
 
     const searchInput = screen.getByRole('combobox', { name: 'Free Search' })
     fireEvent.focus(searchInput)
@@ -226,23 +251,31 @@ describe('Dashboard 交互', () => {
     expect(searchInput).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('人员下拉优先显示完整岗位部门，岗位列显示名称后编码', async () => {
-    installDashboardFetch()
+  it('人员下拉优先显示完整岗位部门，岗位列仅显示名称', async () => {
+    installDashboardFetch({
+      ...positionPage,
+      items: positionPage.items.map((position) => ({
+        ...position,
+        position_code: "POS-0001",
+        position_name: "MA/BDO6-CN",
+      })),
+    })
     renderDashboard()
-    await screen.findByText('AAA/POSITION-001')
+    await screen.findByText("MA/BDO6-CN")
 
     fireEvent.focus(screen.getByRole('combobox', { name: 'Free Search' }))
     expect(screen.getByRole('option', { name: /示例人才乙.*Alpha Engineering Lead/ })).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: /AAA\/POSITION-001 · AAA/ })).not.toBeInTheDocument()
 
-    const positionCell = screen.getByText('AAA/POSITION-001').closest('td')
-    expect(positionCell).toHaveTextContent('AAA/POSITION-001')
+    const positionCell = screen.getByText('MA/BDO6-CN').closest('td')
+    expect(positionCell).toHaveTextContent('MA/BDO6-CN')
+    expect(positionCell).not.toHaveTextContent('POS-0001')
   })
 
   it('职位表不显示候选人旁的成熟度快捷编辑', async () => {
     installDashboardFetch()
     renderDashboard()
-    await screen.findByText('AAA/POSITION-001')
+    await screen.findByText('Alpha Engineering Lead')
 
     expect(
       screen.queryByRole('combobox', { name: 'Change readiness for 示例人才乙' }),
@@ -268,7 +301,7 @@ describe('Dashboard 交互', () => {
 
     renderDashboard()
 
-    await screen.findByText('AAA/POSITION-001')
+    await screen.findByText('Alpha Engineering Lead')
     await waitFor(() => {
       expect(screen.getByRole('combobox', { name: 'Free Search' })).toHaveValue('Mr. 示例现任甲')
       expect(screen.getByRole('combobox', { name: 'Position level' })).toHaveValue('L1')
@@ -303,10 +336,58 @@ describe('Dashboard 交互', () => {
     installDashboardFetch()
     renderDashboard()
 
-    expect(await screen.findByRole('link', { name: 'Mr. 示例现任甲' })).toHaveAttribute(
-      'href',
-      '/positions/position-1/talents/talent-incumbent-1/talent-card?year=2027',
+    const incumbentLink = await screen.findByRole("link", { name: "Mr. 示例现任甲" })
+    expect(incumbentLink).toHaveAttribute(
+      "href",
+      "/positions/position-1/talents/talent-incumbent-1/talent-card?year=2027",
     )
+    expect(incumbentLink.className).toContain("incumbentLink")
+  })
+
+  it("以 Ms 或 Mr 开头的 Incumbent 均显示为可点击蓝框", async () => {
+    installDashboardFetch({
+      ...positionPage,
+      items: positionPage.items.map((position) => ({
+        ...position,
+        incumbent_name: "Ms Example incumbent",
+      })),
+    })
+    renderDashboard()
+
+    const incumbentLink = await screen.findByRole("link", { name: "Ms Example incumbent" })
+    expect(incumbentLink.className).toContain("incumbentLink")
+    expect(incumbentLink).toHaveAttribute(
+      "href",
+      "/positions/position-1/talents/talent-incumbent-1/talent-card?year=2027",
+    )
+  })
+
+  it("不带 Mr 或 Ms 称谓的 Incumbent 即使有 Talent Card 也保持纯文本", async () => {
+    installDashboardFetch({
+      ...positionPage,
+      items: positionPage.items.map((position) => ({
+        ...position,
+        incumbent_name: "External incumbent",
+      })),
+    })
+    renderDashboard()
+
+    expect(await screen.findByText("External incumbent")).toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "External incumbent" })).not.toBeInTheDocument()
+  })
+
+  it("Mrs Incumbent 即使有 Talent Card 也保持纯文本", async () => {
+    installDashboardFetch({
+      ...positionPage,
+      items: positionPage.items.map((position) => ({
+        ...position,
+        incumbent_name: "Mrs Example incumbent",
+      })),
+    })
+    renderDashboard()
+
+    expect(await screen.findByText("Mrs Example incumbent")).toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Mrs Example incumbent" })).not.toBeInTheDocument()
   })
 
   it('在岗人员缺少稳定人才标识时保持纯文本', async () => {

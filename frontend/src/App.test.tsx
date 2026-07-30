@@ -96,7 +96,7 @@ describe('应用路由', () => {
     renderRoute('/')
 
     expect(screen.getByRole('link', { name: 'BSCC Successor Planing Dashboard home' })).toBeInTheDocument()
-    expect(await screen.findByText('AAA/POSITION-001')).toBeInTheDocument()
+    expect(await screen.findByText('Alpha Engineering Lead')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Back to Position Dashboard' })).not.toBeInTheDocument()
     expect(screen.queryByText('Reports')).not.toBeInTheDocument()
   })
@@ -199,7 +199,7 @@ describe('应用路由', () => {
     expect(await screen.findByRole("option", { name: /示例校准人才/ })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole("link", { name: "Position Dashboard" }))
-    expect(await screen.findByText("AAA/POSITION-001")).toBeInTheDocument()
+    expect(await screen.findByText("Alpha Engineering Lead")).toBeInTheDocument()
     expect(screen.queryByText("页面暂时无法显示")).not.toBeInTheDocument()
   })
 

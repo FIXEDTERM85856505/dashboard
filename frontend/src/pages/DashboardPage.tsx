@@ -85,7 +85,14 @@ function uniqueFilterOptions(values: Array<string | null | undefined>) {
 }
 
 function isLinkedIncumbent(name: string) {
-  return /^(?:Mr|Ms|Mrs)\./.test(name)
+  return /\b(?:Mr|Ms)\b\.?/.test(name)
+}
+
+function positionDisplayName(positionName: string | null, positionCode: string) {
+  if (positionName?.trim()) {
+    return positionName
+  }
+  return /^POS-\d+$/i.test(positionCode) ? '—' : positionCode
 }
 
 function formatCoverageMetric(value: number | undefined, percentage: number | undefined) {
@@ -108,6 +115,24 @@ function MultiSelectFilter({
   selectedValues,
   onChange,
 }: MultiSelectFilterProps) {
+  const detailsRef = useRef<HTMLDetailsElement>(null)
+  const [isOpen, setIsOpen] = useState(false)
+
+  useEffect(() => {
+    if (!isOpen) {
+      return
+    }
+
+    function closeOnOutsidePointerDown(event: PointerEvent) {
+      if (!detailsRef.current?.contains(event.target as Node)) {
+        setIsOpen(false)
+      }
+    }
+
+    document.addEventListener("pointerdown", closeOnOutsidePointerDown)
+    return () => document.removeEventListener("pointerdown", closeOnOutsidePointerDown)
+  }, [isOpen])
+
   function toggle(value: string) {
     onChange(
       selectedValues.includes(value)
@@ -119,11 +144,26 @@ function MultiSelectFilter({
   return (
     <div className={styles.multiSelectFilter}>
       <span>{label}</span>
-      <details>
-        <summary role="button" aria-label={label}>
+      <details
+        ref={detailsRef}
+        open={isOpen}
+      >
+        <summary
+          role="button"
+          aria-label={label}
+          onClick={(event) => {
+            event.preventDefault()
+            setIsOpen((current) => !current)
+          }}
+        >
           {selectedValues.length ? String(selectedValues.length) + ' selected' : 'All'}
         </summary>
-        <div className={styles.multiSelectOptions} role="group" aria-label={label + ' options'}>
+        <div
+          className={styles.multiSelectOptions}
+          role="group"
+          aria-label={label + ' options'}
+          onPointerDown={(event) => event.stopPropagation()}
+        >
           {options.map((option) => (
             <label className={styles.multiSelectOption} key={option}>
               <input
@@ -578,7 +618,7 @@ export function DashboardPage() {
                     <td>{position.division}</td>
                     <td>{position.function_name || '—'}</td>
                     <td className={styles.positionCell}>
-                      <strong>{position.position_code}</strong>
+                      <strong>{positionDisplayName(position.position_name, position.position_code)}</strong>
                     </td>
                     <td>{position.position_level || '—'}</td>
                     <td>{position.location || '—'}</td>

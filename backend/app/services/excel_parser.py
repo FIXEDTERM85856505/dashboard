@@ -226,8 +226,10 @@ class ExcelImportParser:
             for field_name in (
                 "position_level", "function_name", "location", "incumbent_name"
             ):
-                if value := self._text(values.get(field_name)):
-                    normalized[field_name] = value
+                if field_name in headers:
+                    normalized[field_name] = (
+                        self._text(values.get(field_name)) or None
+                    )
             parsed.positions.append(
                 ParsedRow(worksheet.title, row_number, normalized)
             )
@@ -245,6 +247,7 @@ class ExcelImportParser:
                 "working_location": "talent_location",
                 "function": "talent_function",
                 "division": "talent_division",
+                "birthday": "age",
                 "salary_grade": "grade",
                 "position_since": "current_position_since",
                 "tp2_career_element_check": "career_element_check",
@@ -336,11 +339,17 @@ class ExcelImportParser:
                 "potential_willingness": "potential_willingness",
                 "position_nomination": "position_nomination",
             }.items():
-                if value := self._text(values.get(source_name)):
-                    normalized[target_name] = value
-            if current_position_since is not None:
-                normalized["current_position_since"] = current_position_since.isoformat()
-            if readiness_recommendation is not None:
+                if source_name in headers:
+                    normalized[target_name] = (
+                        self._text(values.get(source_name)) or None
+                    )
+            if "current_position_since" in headers:
+                normalized["current_position_since"] = (
+                    current_position_since.isoformat()
+                    if current_position_since is not None
+                    else None
+                )
+            if "readiness_recommendation" in headers:
                 normalized["readiness_recommendation"] = readiness_recommendation
             assessment_mapping = {
                 "cross_division": "cross_division",
@@ -350,7 +359,7 @@ class ExcelImportParser:
                 "leadership": "leadership_experience",
             }
             for source_name, value in boolean_values.items():
-                if value is not None:
+                if source_name in headers:
                     normalized[assessment_mapping.get(source_name, source_name)] = value
             successors[successor_no] = normalized
             parsed.talents.append(
@@ -837,8 +846,13 @@ class ExcelImportParser:
 
     @classmethod
     def _source_optional_boolean(cls, value: object) -> bool | None:
-        if cls._text(value).lower() in {"", "/", "na", "n/a"}:
+        text = cls._text(value).lower()
+        if text in {"", "/", "na", "n/a"}:
             return None
+        if text == "meet":
+            return True
+        if text == "not meet":
+            return False
         return cls._boolean(value, default=False)
 
     @classmethod

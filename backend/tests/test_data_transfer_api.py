@@ -77,7 +77,17 @@ def workbook_bytes(
     return buffer.getvalue()
 
 
-def source_workbook_bytes() -> bytes:
+def source_workbook_bytes(
+    *,
+    age_header: str = "Age",
+    performance_check: str = "Y",
+    tenure_check: str = "Y",
+    retirement_check: str = "N",
+    career_element_check: str = "Y",
+    org_unit: object = "TEST/UNIT",
+    position_since: object = date(2025, 1, 2),
+    career_elements_note: object = "Fictional career note",
+) -> bytes:
     blue = PatternFill(fill_type="solid", fgColor="0070C0")
     gray = PatternFill(fill_type="solid", fgColor="D9E1F2")
     workbook = Workbook()
@@ -101,7 +111,7 @@ def source_workbook_bytes() -> bytes:
     successor_headers = [
         "No.", "Local ID", "Name", "Performance Check", "Tenure Check",
         "Retirement Check", "TP info", "TP2 Career Element Check",
-        "Org. Unit", "Division", "Function", "Working Location", "Age", "Salary Grade", "Position Since",
+        "Org. Unit", "Division", "Function", "Working Location", age_header, "Salary Grade", "Position Since",
         "Cross-division", "Cross-function", "International", "Project",
         "Leadership", "Career Elements Note",
         "Comments - Competency & Leadership",
@@ -113,10 +123,10 @@ def source_workbook_bytes() -> bytes:
         cell.fill = blue
     successors[1][-1].fill = gray
     successors.append([
-        "S1", "FICTIONAL-001", "Fictional Successor", "Y", "Y", "N",
-        "TP2", "Y", "TEST/UNIT", "TEST", "Engineering", "Example City", "42", "L3",
-        date(2025, 1, 2), "Y", "N", "Y", "N", "Y",
-        "Fictional career note", "Fictional competency",
+        "S1", "FICTIONAL-001", "Fictional Successor", performance_check, tenure_check, retirement_check,
+        "TP2", career_element_check, org_unit, "TEST", "Engineering", "Example City", "42", "L3",
+        position_since, "Y", "N", "Y", "N", "Y",
+        career_elements_note, "Fictional competency",
         "Fictional potential", "Fictional working history",
         "2027 ready for Fictional Source Role", "2-3 yrs ready", "=1+1",
     ])
@@ -722,3 +732,124 @@ def test_position_successor_workbook_imports_only_blue_fields(
             ).all()
         )
         assert sources == {"Position Pool", "Successor Pool", "SPL Overview"}
+
+
+def test_source_workbook_accepts_check_labels_and_birthday_age(
+    session_factory: sessionmaker[Session],
+) -> None:
+    with session_factory() as session:
+        session.add(
+            Talent(
+                employee_ref="FICTIONAL-001",
+                display_name="Fictional Successor",
+                org_unit="STALE/UNIT",
+                current_position_since=date(2020, 1, 1),
+                retirement_check=True,
+            )
+        )
+        session.flush()
+        talent = session.scalar(
+            select(Talent).where(Talent.employee_ref == "FICTIONAL-001")
+        )
+        assert talent is not None
+        session.add(
+            TalentAssessment(
+                talent_id=talent.id,
+                movement_notes="Stale career note",
+            )
+        )
+        session.commit()
+
+    content = source_workbook_bytes(
+        age_header="Birthday",
+        performance_check="Meet",
+        tenure_check="Not Meet",
+        retirement_check="N/A",
+        career_element_check="Meet",
+        org_unit=None,
+        position_since=None,
+        career_elements_note=None,
+    )
+    with TestClient(app) as client:
+        preview_payload = preview(client, content, "position-successor.xlsx").json()
+        assert preview_payload["conflict_count"] == 0
+        assert preview_payload["error_count"] == 0
+        committed = client.post(
+            "/api/v1/import/excel/commit",
+            json={
+                "preview_token": preview_payload["preview_token"],
+                "file_sha256": preview_payload["file_sha256"],
+            },
+        )
+
+    assert committed.status_code == 200
+    with session_factory() as session:
+        talent = session.scalar(
+            select(Talent).where(Talent.employee_ref == "FICTIONAL-001")
+        )
+        assert talent is not None
+        assert talent.age == "42"
+        assert talent.org_unit is None
+        assert talent.current_position_since is None
+        assert talent.performance_check is True
+        assert talent.tenure_check is False
+        assert talent.retirement_check is None
+        assert talent.career_element_check is True
+        assessment = session.get(TalentAssessment, talent.id)
+        assert assessment is not None
+        assert assessment.movement_notes is None
+
+
+def test_import_links_incumbent_when_successor_pool_contains_the_same_name(
+    session_factory: sessionmaker[Session],
+) -> None:
+    with session_factory() as session:
+        incumbent = Talent(
+            employee_ref="FICTIONAL-INCUMBENT-001",
+            display_name="Mr. Fictional Person",
+        )
+        successor = Talent(
+            employee_ref="FICTIONAL-SUCCESSOR-001",
+            display_name="Fictional Person",
+            successor_no="S900",
+        )
+        session.add_all([incumbent, successor])
+        session.commit()
+        incumbent_id = incumbent.id
+
+    content = workbook_bytes(
+        [
+            [
+                "IMPORT/INCUMBENT-DUPLICATE",
+                "Fictional Role",
+                "L4",
+                "IMPORT",
+                "Engineering",
+                "Test Location",
+                "N",
+                None,
+                None,
+                "Mr. Fictional Person",
+            ]
+        ],
+        [],
+    )
+    with TestClient(app) as client:
+        preview_payload = preview(client, content).json()
+        committed = client.post(
+            "/api/v1/import/excel/commit",
+            json={
+                "preview_token": preview_payload["preview_token"],
+                "file_sha256": preview_payload["file_sha256"],
+            },
+        )
+
+    assert committed.status_code == 200
+    with session_factory() as session:
+        position = session.scalar(
+            select(Position).where(
+                Position.position_code == "IMPORT/INCUMBENT-DUPLICATE"
+            )
+        )
+        assert position is not None
+        assert position.incumbent_talent_id == incumbent_id
