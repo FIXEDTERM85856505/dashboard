@@ -5,8 +5,11 @@ export const dashboardSummary: DashboardSummary = {
   total_successors: 2,
   total_positions: 1,
   positions_with_two_successors: 1,
+  positions_with_two_successors_percentage: 100,
   positions_with_ready_now_successor: 1,
+  positions_with_ready_now_successor_percentage: 100,
   positions_with_cross_gb_successor: 1,
+  positions_with_cross_gb_successor_percentage: 100,
 }
 
 export const positionPage: PositionPage = {
@@ -19,7 +22,7 @@ export const positionPage: PositionPage = {
       division: 'AAA',
       function_name: 'Engineering',
       location: 'CN',
-      incumbent_name: '示例现任甲',
+      incumbent_name: 'Mr. 示例现任甲',
       incumbent_talent_id: 'talent-incumbent-1',
       vacancy_risk: true,
       version: 1,
@@ -51,9 +54,23 @@ export const positionPage: PositionPage = {
 }
 
 export function installDashboardFetch(page: PositionPage = positionPage) {
+  const successorPoolTalents = [{
+    id: 'talent-1',
+    successor_no: 'S1',
+    display_name: '示例人才乙',
+    function_name: 'Engineering',
+    org_unit: null,
+    grade: null,
+    readiness_level: 'READY_NOW',
+    cross_gb: true,
+    cross_function: true,
+    position_nomination: 'Alpha Engineering Lead',
+  }]
   const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
-    const payload = init?.method === 'PATCH'
+    const payload = url.includes('/talents/successor-pool')
+      ? successorPoolTalents
+      : init?.method === 'PATCH'
       ? { ...page.items[0], vacancy_risk: false, version: 2 }
       : url.includes('/dashboard/summary') ? dashboardSummary : page
     return Promise.resolve({

@@ -141,7 +141,7 @@ describe('应用路由', () => {
     installAppFetch()
     renderRoute('/')
 
-    fireEvent.click(await screen.findByRole('link', { name: '示例现任甲' }))
+    fireEvent.click(await screen.findByRole('link', { name: 'Mr. 示例现任甲' }))
 
     expect(
       await screen.findByRole('dialog', { name: 'Talent Card' }),
@@ -185,6 +185,22 @@ describe('应用路由', () => {
     const restoredSelector = await screen.findByRole('combobox', { name: 'Select Talent Card' })
     expect(restoredSelector).toHaveValue('示例校准人才 · S1 · Unnamed position')
     expect(screen.getByRole('button', { name: 'View Talent Card' })).toBeEnabled()
+  })
+
+  it("从 Talent Pool 返回 Dashboard 时保持页面可用", async () => {
+    installAppFetch()
+    renderRoute("/")
+
+    fireEvent.click(screen.getByRole("link", { name: "Talent Pool" }))
+    expect(await screen.findByRole("heading", { name: "Talent Pool" })).toBeInTheDocument()
+
+    const talentSelector = await screen.findByRole("combobox", { name: "Select Talent Card" })
+    fireEvent.focus(talentSelector)
+    expect(await screen.findByRole("option", { name: /示例校准人才/ })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("link", { name: "Position Dashboard" }))
+    expect(await screen.findByText("AAA/POSITION-001")).toBeInTheDocument()
+    expect(screen.queryByText("页面暂时无法显示")).not.toBeInTheDocument()
   })
 
   it('HR 管理员可从 Talent Pool 刷新 Excel 并更新列表', async () => {

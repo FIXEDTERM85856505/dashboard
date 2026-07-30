@@ -3,7 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Path, Query, Response, status
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.api.dependencies.access import (
     authorize_position,
@@ -19,6 +19,7 @@ from app.schemas.calibration import (
     CalibrationDetailRead,
     TalentCardSaveData,
 )
+from app.models.enums import ReadinessLevel
 from app.models.talent import Talent
 from app.schemas.nominations import TalentSearchItem
 from app.schemas.talents import (
@@ -34,6 +35,15 @@ from app.services.nomination_service import NominationService
 from app.services.talent_service import TalentAdminService
 
 router = APIRouter(prefix="/talents", tags=["talents"])
+
+
+def _readiness_level(value: str | None) -> ReadinessLevel | None:
+    if value is None:
+        return None
+    try:
+        return ReadinessLevel(value)
+    except ValueError:
+        return None
 
 
 @router.get("", response_model=TalentAdminPage)
@@ -90,13 +100,35 @@ def list_successor_pool_talents(
     current_user: Annotated[AuthContext, Depends(require_hr_admin)],
 ) -> list[SuccessorPoolTalentRead]:
     del current_user
-    return list(
-        db.scalars(
-            select(Talent)
-            .where(Talent.is_active.is_(True), Talent.successor_no.is_not(None))
-            .order_by(Talent.successor_no, Talent.id)
-        ).all()
-    )
+    talents = db.scalars(
+        select(Talent)
+        .where(Talent.is_active.is_(True), Talent.successor_no.is_not(None))
+        .options(selectinload(Talent.nominations))
+        .order_by(Talent.successor_no, Talent.id)
+    ).all()
+    return [
+        SuccessorPoolTalentRead(
+            id=talent.id,
+            successor_no=talent.successor_no,
+            display_name=talent.display_name,
+            function_name=talent.function_name,
+            org_unit=talent.org_unit,
+            grade=talent.grade,
+            readiness_level=_readiness_level(talent.readiness_recommendation),
+            cross_gb=any(
+                nomination.cross_gb
+                for nomination in talent.nominations
+                if not nomination.is_deleted
+            ),
+            cross_function=any(
+                nomination.cross_function
+                for nomination in talent.nominations
+                if not nomination.is_deleted
+            ),
+            position_nomination=talent.position_nomination,
+        )
+        for talent in talents
+    ]
 
 
 @router.get("/{talent_id}/successor-pool-card", response_model=CalibrationDetailRead)

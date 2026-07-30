@@ -33,16 +33,30 @@ class RuleService:
             Nomination.readiness == ReadinessLevel.READY_NOW,
             Nomination.is_deleted.is_(False),
         ).correlate(Position)
-        cross_coverage = exists().where(
-            Nomination.position_id == Position.id,
-            Nomination.cross_gb.is_(True),
-            Nomination.is_deleted.is_(False),
-        ).correlate(Position)
+        cross_coverage = (
+            select(Nomination.id)
+            .join(Talent, Nomination.talent_id == Talent.id)
+            .where(
+                Nomination.position_id == Position.id,
+                Nomination.is_deleted.is_(False),
+                Talent.is_active.is_(True),
+                Talent.division.is_not(None),
+                func.lower(Talent.division) != func.lower(Position.division),
+            )
+            .exists()
+            .correlate(Position)
+        )
+        total_successors = (
+            select(func.count(Talent.id))
+            .where(
+                Talent.is_active.is_(True),
+                Talent.successor_no.is_not(None),
+            )
+            .scalar_subquery()
+        )
         row = self.session.execute(
             select(
-                func.count(Nomination.id)
-                .filter(Nomination.is_deleted.is_(False))
-                .label("total_successors"),
+                total_successors.label("total_successors"),
                 func.count(func.distinct(Position.id)).label("total_positions"),
                 func.count(func.distinct(Position.id))
                 .filter(successor_count >= 2)
@@ -58,7 +72,23 @@ class RuleService:
             .outerjoin(Nomination, Nomination.position_id == Position.id)
             .where(*clauses)
         ).one()
-        return DashboardSummary(**row._mapping)
+        total_positions = int(row.total_positions or 0)
+
+        def percentage(value: int) -> float:
+            return round(value * 100 / total_positions, 1) if total_positions else 0.0
+
+        return DashboardSummary(
+            **row._mapping,
+            positions_with_two_successors_percentage=percentage(
+                int(row.positions_with_two_successors or 0)
+            ),
+            positions_with_ready_now_successor_percentage=percentage(
+                int(row.positions_with_ready_now_successor or 0)
+            ),
+            positions_with_cross_gb_successor_percentage=percentage(
+                int(row.positions_with_cross_gb_successor or 0)
+            ),
+        )
 
     def position_rules(self, position_id: UUID) -> list[RuleResult]:
         statement = (

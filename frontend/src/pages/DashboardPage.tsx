@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { getSuccessorPoolTalents } from '../api/talents'
 import {
   getDashboardSummary,
   getPositions,
@@ -81,6 +82,17 @@ function uniqueFilterOptions(values: Array<string | null | undefined>) {
   return Array.from(
     new Set(values.filter((value): value is string => Boolean(value?.trim()))),
   ).sort((left, right) => left.localeCompare(right))
+}
+
+function isLinkedIncumbent(name: string) {
+  return /^(?:Mr|Ms|Mrs)\./.test(name)
+}
+
+function formatCoverageMetric(value: number | undefined, percentage: number | undefined) {
+  if (value === undefined || percentage === undefined) {
+    return '—'
+  }
+  return String(value) + ' (' + percentage.toFixed(1) + '%)'
 }
 
 interface MultiSelectFilterProps {
@@ -168,6 +180,10 @@ export function DashboardPage() {
     queryFn: ({ signal }) => getPositions(debouncedFilters, page, PAGE_SIZE, signal),
     placeholderData: keepPreviousData,
   })
+  const successorPoolQuery = useQuery({
+    queryKey: ['successor-pool-talents'],
+    queryFn: ({ signal }) => getSuccessorPoolTalents(signal),
+  })
   const flagMutation = useMutation({
     mutationFn: ({
       positionId,
@@ -217,23 +233,25 @@ export function DashboardPage() {
   )
   const incumbentOptions = useMemo(() => {
     const options = new Map<string, { context: string; searchText: string }>()
-    positions?.items.forEach((position) => {
-      if (position.incumbent_name) {
-        const department = position.position_name || [position.division, position.function_name]
-          .filter(Boolean)
-          .join(' / ')
-        options.set(position.incumbent_name, {
-          context: [department, position.location].filter(Boolean).join(' · '),
-          searchText: [position.incumbent_name, department, position.position_code, position.division, position.function_name, position.location]
-            .filter(Boolean)
-            .join(' '),
-        })
-      }
+    const successorPoolTalents = Array.isArray(successorPoolQuery.data)
+      ? successorPoolQuery.data
+      : []
+    successorPoolTalents.forEach((talent) => {
+      const context = talent.position_nomination || "N/A"
+      options.set(talent.display_name, {
+        context,
+        searchText: [
+          talent.display_name,
+          talent.successor_no,
+          context,
+          talent.function_name,
+        ].filter(Boolean).join(" "),
+      })
     })
     return Array.from(options, ([name, option]) => ({ name, ...option })).sort((a, b) =>
       a.name.localeCompare(b.name),
     )
-  }, [positions])
+  }, [successorPoolQuery.data])
   const visibleIncumbentOptions = useMemo(() => {
     const query = filters.q.trim().toLocaleLowerCase()
     if (!query) {
@@ -304,15 +322,24 @@ export function DashboardPage() {
           </div>
           <div>
             <dt>Position with 2 successors</dt>
-            <dd>{summary?.positions_with_two_successors ?? '—'}</dd>
+            <dd>{formatCoverageMetric(
+              summary?.positions_with_two_successors,
+              summary?.positions_with_two_successors_percentage,
+            )}</dd>
           </div>
           <div>
             <dt>Position with 1 Ready-Now successor</dt>
-            <dd>{summary?.positions_with_ready_now_successor ?? '—'}</dd>
+            <dd>{formatCoverageMetric(
+              summary?.positions_with_ready_now_successor,
+              summary?.positions_with_ready_now_successor_percentage,
+            )}</dd>
           </div>
           <div>
             <dt>Position with 1 Cross-GB successor</dt>
-            <dd>{summary?.positions_with_cross_gb_successor ?? '—'}</dd>
+            <dd>{formatCoverageMetric(
+              summary?.positions_with_cross_gb_successor,
+              summary?.positions_with_cross_gb_successor_percentage,
+            )}</dd>
           </div>
         </dl>
       </section>
@@ -345,7 +372,7 @@ export function DashboardPage() {
                 value={filters.q}
                 maxLength={160}
                 autoComplete="off"
-                placeholder="Enter a name, position code, or title"
+                placeholder="Enter a name, position"
                 onChange={(event) => {
                   updateFilter('q', event.target.value)
                   setIncumbentMenuOpen(true)
@@ -551,13 +578,12 @@ export function DashboardPage() {
                     <td>{position.division}</td>
                     <td>{position.function_name || '—'}</td>
                     <td className={styles.positionCell}>
-                      <strong>{position.position_name || '—'}</strong>
-                      <span>{position.position_code}</span>
+                      <strong>{position.position_code}</strong>
                     </td>
                     <td>{position.position_level || '—'}</td>
                     <td>{position.location || '—'}</td>
                     <td>
-                      {position.incumbent_name && position.incumbent_talent_id ? (
+                      {position.incumbent_name && position.incumbent_talent_id && isLinkedIncumbent(position.incumbent_name) ? (
                         <Link
                           className={styles.incumbentLink}
                           to={`/positions/${position.id}/talents/${position.incumbent_talent_id}/talent-card?year=2027`}

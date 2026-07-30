@@ -166,7 +166,7 @@ class CalibrationService:
         )
         if talent is None:
             raise DomainNotFound("TALENT_NOT_FOUND", "Successor Pool 人才不存在。")
-        position_nomination = talent.position_nomination or "Talent Pool"
+        position_nomination = talent.position_nomination or "N/A"
         position = Position(
             id=uuid4(),
             position_code=position_nomination,
@@ -927,9 +927,11 @@ class CalibrationService:
         year: int,
         authorized_position_ids: frozenset[UUID] | None = None,
     ) -> CalibrationDetailRead:
+        talent_read = CalibrationTalent.model_validate(talent, from_attributes=True)
+        talent_read.local_id = talent.employee_ref
         return CalibrationDetailRead(
             position=CalibrationPosition.model_validate(position, from_attributes=True),
-            talent=CalibrationTalent.model_validate(talent, from_attributes=True),
+            talent=talent_read,
             nominations=[
                 CalibrationNomination.model_validate(item, from_attributes=True)
                 for item in nominations

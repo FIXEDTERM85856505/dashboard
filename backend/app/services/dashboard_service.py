@@ -167,6 +167,14 @@ class DashboardService:
                     Position.incumbent.has(
                         Talent.display_name.ilike(pattern, escape="\\")
                     ),
+                    Position.nominations.any(
+                        and_(
+                            Nomination.is_deleted.is_(False),
+                            Nomination.talent.has(
+                                Talent.display_name.ilike(pattern, escape="\\")
+                            ),
+                        )
+                    ),
                 )
             )
         if position_level := self._clean(filters.position_level):

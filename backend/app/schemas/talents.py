@@ -138,6 +138,13 @@ class SuccessorPoolTalentRead(BaseModel):
     id: UUID
     successor_no: str
     display_name: str
+    function_name: str | None
+    org_unit: str | None
+    grade: str | None
+    readiness_level: ReadinessLevel | None
+    cross_gb: bool
+    cross_function: bool
+    position_nomination: str | None
 
 
 class TalentCardPdfExportRequest(BaseModel):

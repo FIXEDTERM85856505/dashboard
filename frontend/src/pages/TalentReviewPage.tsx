@@ -6,12 +6,20 @@ import {
   exportSuccessorPoolTalentCardPdfs,
   importPositionWorkbook,
 } from '../api/dataTransfer'
-import { getSuccessorPoolTalents } from '../api/talents'
+import { getSuccessorPoolTalents, type SuccessorPoolTalent } from '../api/talents'
 import styles from './TalentReviewPage.module.css'
 
 const TALENT_CARD_SELECTION_KEY = 'spl-dashboard.talent-card-selection'
 const TALENT_CARD_PAGE_KEY = 'spl-dashboard.talent-card-page'
-type TalentCardSummary = {
+
+type SuccessorReadiness = Exclude<SuccessorPoolTalent['readiness_level'], null>
+
+const READINESS_OPTIONS: Array<{ value: SuccessorReadiness; label: string }> = [
+  { value: 'READY_NOW', label: 'Ready-Now' },
+  { value: 'READY_2_3_YEARS', label: '2–3 yrs ready' },
+  { value: 'READY_3_PLUS_YEARS', label: '3yrs+ ready' },
+]
+type TalentCardSummary = SuccessorPoolTalent & {
   id: string
   position_code: string
   position_name: string | null
@@ -44,17 +52,21 @@ export function TalentReviewPage() {
   const [searchText, setSearchText] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
+  const [readinessFilters, setReadinessFilters] = useState<SuccessorReadiness[]>([])
+  const [crossGbFilter, setCrossGbFilter] = useState<'ALL' | 'YES' | 'NO'>('ALL')
+  const [crossFunctionFilter, setCrossFunctionFilter] = useState<'ALL' | 'YES' | 'NO'>('ALL')
   const reviewQuery = useQuery({
-    queryKey: ['successor-pool-talents'],
+    queryKey: ['successor-pool-review-talents'],
     queryFn: async ({ signal }) => {
       const talents = await getSuccessorPoolTalents(signal)
       return {
         items: talents.map((talent) => ({
+          ...talent,
           id: talent.id,
           position_code: talent.successor_no,
           position_name: null,
           division: '',
-          function_name: null,
+          function_name: talent.function_name,
           location: null,
           incumbent_name: talent.display_name,
           incumbent_talent_id: talent.id,
@@ -87,9 +99,11 @@ export function TalentReviewPage() {
       setMenuOpen(false)
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['successor-pool-talents'] }),
+        queryClient.invalidateQueries({ queryKey: ['successor-pool-review-talents'] }),
         queryClient.invalidateQueries({ queryKey: ['positions'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] }),
         queryClient.invalidateQueries({ queryKey: ['talent-card-detail'] }),
+        queryClient.invalidateQueries({ queryKey: ['calibration-detail'] }),
       ])
     },
   })
@@ -101,6 +115,14 @@ export function TalentReviewPage() {
     [reviewQuery.data?.items],
   )
   const selected = options.find((position) => optionKey(position) === selectedKey)
+  const filteredPoolTalents = useMemo(
+    () => options.filter((talent) =>
+      (!readinessFilters.length || (talent.readiness_level !== null && readinessFilters.includes(talent.readiness_level)))
+      && (crossGbFilter === 'ALL' || talent.cross_gb === (crossGbFilter === 'YES'))
+      && (crossFunctionFilter === 'ALL' || talent.cross_function === (crossFunctionFilter === 'YES')),
+    ),
+    [crossFunctionFilter, crossGbFilter, options, readinessFilters],
+  )
   const visibleOptions = useMemo(() => {
     if (selected) {
       return [selected]
@@ -161,6 +183,14 @@ export function TalentReviewPage() {
     if (file) {
       refreshMutation.mutate(file)
     }
+  }
+
+  function toggleReadinessFilter(value: SuccessorReadiness) {
+    setReadinessFilters((current) => (
+      current.includes(value)
+        ? current.filter((selectedValue) => selectedValue !== value)
+        : [...current, value]
+    ))
   }
 
   function changePage(nextPage: number) {
@@ -354,6 +384,93 @@ export function TalentReviewPage() {
                 <div><dt>Location</dt><dd>{selected.location || '—'}</dd></div>
               </dl>
             )}
+          </section>
+
+          <section className={styles.poolTablePanel} aria-label="Talent Pool data">
+            <div className={styles.poolTableHeader}>
+              <div>
+                <h2>Talent Pool data</h2>
+                <p>Imported Successor Pool information linked to Dashboard nominations.</p>
+              </div>
+              <span>{filteredPoolTalents.length} of {options.length} Talent Cards</span>
+            </div>
+            <div className={styles.poolFilters}>
+              <fieldset>
+                <legend>Readiness Level</legend>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={readinessFilters.length === 0}
+                    onChange={() => setReadinessFilters([])}
+                  />
+                  All
+                </label>
+                {READINESS_OPTIONS.map((option) => (
+                  <label key={option.value}>
+                    <input
+                      type="checkbox"
+                      checked={readinessFilters.includes(option.value)}
+                      onChange={() => toggleReadinessFilter(option.value)}
+                    />
+                    {option.label}
+                  </label>
+                ))}
+              </fieldset>
+              <label>
+                <span>Cross-GB</span>
+                <select
+                  aria-label="Talent Pool Cross-GB"
+                  value={crossGbFilter}
+                  onChange={(event) => setCrossGbFilter(event.target.value as typeof crossGbFilter)}
+                >
+                  <option value="ALL">All</option>
+                  <option value="YES">Yes</option>
+                  <option value="NO">No</option>
+                </select>
+              </label>
+              <label>
+                <span>Cross-Function</span>
+                <select
+                  aria-label="Talent Pool Cross-Function"
+                  value={crossFunctionFilter}
+                  onChange={(event) => setCrossFunctionFilter(event.target.value as typeof crossFunctionFilter)}
+                >
+                  <option value="ALL">All</option>
+                  <option value="YES">Yes</option>
+                  <option value="NO">No</option>
+                </select>
+              </label>
+            </div>
+            <div className={styles.tableViewport}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Function</th>
+                    <th>Org Unit</th>
+                    <th>Salary Grade</th>
+                    <th>Readiness Level</th>
+                    <th>Cross-GB</th>
+                    <th>Cross-Function</th>
+                    <th>Position Nomination</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredPoolTalents.map((talent) => (
+                    <tr key={talent.id}>
+                      <td>{talent.incumbent_name}</td>
+                      <td>{talent.function_name || "—"}</td>
+                      <td>{talent.org_unit || "—"}</td>
+                      <td>{talent.grade || "—"}</td>
+                      <td>{READINESS_OPTIONS.find((option) => option.value === talent.readiness_level)?.label || "—"}</td>
+                      <td>{talent.cross_gb ? "Yes" : "No"}</td>
+                      <td>{talent.cross_function ? "Yes" : "No"}</td>
+                      <td>{talent.position_nomination || "N/A"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
 
           {reviewQuery.data && reviewQuery.data.total_pages > 1 && (

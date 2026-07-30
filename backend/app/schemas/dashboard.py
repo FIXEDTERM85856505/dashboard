@@ -10,8 +10,11 @@ class DashboardSummary(BaseModel):
     total_successors: int
     total_positions: int
     positions_with_two_successors: int
+    positions_with_two_successors_percentage: float
     positions_with_ready_now_successor: int
+    positions_with_ready_now_successor_percentage: float
     positions_with_cross_gb_successor: int
+    positions_with_cross_gb_successor_percentage: float
 
 
 class NominationSummary(BaseModel):

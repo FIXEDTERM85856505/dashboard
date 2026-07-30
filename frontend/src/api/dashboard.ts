@@ -19,8 +19,11 @@ export interface DashboardSummary {
   total_successors: number
   total_positions: number
   positions_with_two_successors: number
+  positions_with_two_successors_percentage: number
   positions_with_ready_now_successor: number
+  positions_with_ready_now_successor_percentage: number
   positions_with_cross_gb_successor: number
+  positions_with_cross_gb_successor_percentage: number
 }
 
 export interface NominationSummary {

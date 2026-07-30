@@ -220,9 +220,9 @@ describe('Dashboard 交互', () => {
     fireEvent.focus(searchInput)
 
     expect(screen.getByRole('listbox', { name: 'Incumbent suggestions' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('option', { name: /示例现任甲/ }))
+    fireEvent.click(screen.getByRole('option', { name: /示例人才乙/ }))
 
-    expect(searchInput).toHaveValue('示例现任甲')
+    expect(searchInput).toHaveValue('示例人才乙')
     expect(searchInput).toHaveAttribute('aria-expanded', 'false')
   })
 
@@ -232,11 +232,11 @@ describe('Dashboard 交互', () => {
     await screen.findByText('AAA/POSITION-001')
 
     fireEvent.focus(screen.getByRole('combobox', { name: 'Free Search' }))
-    expect(screen.getByRole('option', { name: /Alpha Engineering Lead · CN/ })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /示例人才乙.*Alpha Engineering Lead/ })).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: /AAA\/POSITION-001 · AAA/ })).not.toBeInTheDocument()
 
-    const positionCell = screen.getByText('Alpha Engineering Lead').closest('td')
-    expect(positionCell).toHaveTextContent('Alpha Engineering LeadAAA/POSITION-001')
+    const positionCell = screen.getByText('AAA/POSITION-001').closest('td')
+    expect(positionCell).toHaveTextContent('AAA/POSITION-001')
   })
 
   it('职位表不显示候选人旁的成熟度快捷编辑', async () => {
@@ -253,7 +253,7 @@ describe('Dashboard 交互', () => {
   it('从 Talent Card 返回时恢复筛选、页码和表格滚动位置', async () => {
     window.sessionStorage.setItem('spl-dashboard-view-state', JSON.stringify({
       filters: {
-        q: '示例现任甲', positionLevel: 'L1', division: 'AAA',
+        q: 'Mr. 示例现任甲', positionLevel: 'L1', division: 'AAA',
         functionName: 'Engineering', location: 'CN',
         vacancyRisk: 'false', readiness: 'READY_2_3_YEARS',
         crossGb: 'true', crossFunction: 'false',
@@ -270,7 +270,7 @@ describe('Dashboard 交互', () => {
 
     await screen.findByText('AAA/POSITION-001')
     await waitFor(() => {
-      expect(screen.getByRole('combobox', { name: 'Free Search' })).toHaveValue('示例现任甲')
+      expect(screen.getByRole('combobox', { name: 'Free Search' })).toHaveValue('Mr. 示例现任甲')
       expect(screen.getByRole('combobox', { name: 'Position level' })).toHaveValue('L1')
       expect(screen.getByRole('button', { name: 'Division' })).toHaveTextContent('1 selected')
       expect(screen.queryByRole('combobox', { name: 'Readiness level' })).not.toBeInTheDocument()
@@ -303,7 +303,7 @@ describe('Dashboard 交互', () => {
     installDashboardFetch()
     renderDashboard()
 
-    expect(await screen.findByRole('link', { name: '示例现任甲' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Mr. 示例现任甲' })).toHaveAttribute(
       'href',
       '/positions/position-1/talents/talent-incumbent-1/talent-card?year=2027',
     )
@@ -319,7 +319,7 @@ describe('Dashboard 交互', () => {
     })
     renderDashboard()
 
-    expect(await screen.findByText('示例现任甲')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: '示例现任甲' })).not.toBeInTheDocument()
+    expect(await screen.findByText('Mr. 示例现任甲')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Mr. 示例现任甲' })).not.toBeInTheDocument()
   })
 })

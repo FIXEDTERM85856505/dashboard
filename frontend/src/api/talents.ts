@@ -4,6 +4,13 @@ export interface SuccessorPoolTalent {
   id: string
   successor_no: string
   display_name: string
+  function_name: string | null
+  org_unit: string | null
+  grade: string | null
+  readiness_level: 'READY_NOW' | 'READY_2_3_YEARS' | 'READY_3_PLUS_YEARS' | null
+  cross_gb: boolean
+  cross_function: boolean
+  position_nomination: string | null
 }
 
 export interface ManagedTalent {

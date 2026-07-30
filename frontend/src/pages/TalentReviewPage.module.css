@@ -397,3 +397,135 @@
     border-bottom: 0;
   }
 }
+
+
+.poolTablePanel {
+  display: grid;
+  gap: var(--space-4);
+  padding: clamp(var(--space-4), 2vw, var(--space-6));
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.poolTableHeader {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.poolTableHeader h2,
+.poolTableHeader p {
+  margin: 0;
+}
+
+.poolTableHeader h2 {
+  color: var(--bosch-dark-blue);
+  font-size: 1.2rem;
+}
+
+.poolTableHeader p,
+.poolTableHeader > span {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.poolFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: end;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  background: #f7fafc;
+}
+
+.poolFilters fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.poolFilters legend,
+.poolFilters > label > span {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.poolFilters label {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  color: var(--color-text);
+  font-size: 0.875rem;
+}
+
+.poolFilters > label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 9rem;
+}
+
+.poolFilters select {
+  min-height: 2.25rem;
+  padding: 0 2rem 0 0.65rem;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.tableViewport {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+}
+
+.tableViewport table {
+  width: 100%;
+  min-width: 62rem;
+  border-collapse: collapse;
+}
+
+.tableViewport th,
+.tableViewport td {
+  padding: 0.7rem var(--space-3);
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.tableViewport th {
+  background: #e8f4fa;
+  color: var(--bosch-dark-blue);
+  font-size: 0.75rem;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+.tableViewport td {
+  font-size: 0.9rem;
+}
+
+.tableViewport th:last-child,
+.tableViewport td:last-child {
+  border-right: 0;
+}
+
+.tableViewport tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+@media (max-width: 52rem) {
+  .poolTableHeader {
+    align-items: start;
+    flex-direction: column;
+  }
+}

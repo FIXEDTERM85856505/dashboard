@@ -574,10 +574,7 @@ export function TalentCardDrawer({
               <section className={styles.nominationHeader} aria-label="Position nomination">
                 <span className={styles.nominationLabel}>Position Nomination</span>
                 <strong className={styles.nominationContext}>
-                  {detailQuery.data.talent.position_nomination
-                    || (detailQuery.data.position.position_name
-                      ? `2027 ready for ${detailQuery.data.position.position_name}`
-                      : '')}
+                  {detailQuery.data.talent.position_nomination || "N/A"}
                 </strong>
                 <span className={styles.nominationLabel}>Division</span>
                 <strong>{detailQuery.data.position.division}</strong>
@@ -603,12 +600,12 @@ export function TalentCardDrawer({
                   </label>
                   <div className={styles.profileFields} aria-label="Protected person identifiers">
                     <div className={styles.profileColumn}>
-                      <span className={styles.profileMetaField}>Local ID <strong>{isSuccessorPoolCard ? detailQuery.data.talent.local_id || '—' : 'Protected'}</strong></span>
+                      <span className={styles.profileMetaField}>Local ID <strong>{detailQuery.data.talent.local_id || "—"}</strong></span>
                       <label><span>Org Unit</span><input aria-label="Org Unit" disabled={!canWrite} maxLength={160} value={draft.talent.org_unit || ''} onChange={(event) => updateTalent('org_unit', nullableText(event.target.value))} /></label>
                       <label><span>Working Location</span><input aria-label="Working Location" disabled={!canWrite} maxLength={80} value={draft.talent.location || ''} onChange={(event) => updateTalent('location', nullableText(event.target.value))} /></label>
                     </div>
                     <div className={[styles.profileColumn, styles.profileColumnBottom].join(' ')}>
-                      <span className={styles.profileMetaField}>Age <strong>{isSuccessorPoolCard ? detailQuery.data.talent.age || '—' : 'Not collected'}</strong></span>
+                      <span className={styles.profileMetaField}>Age <strong>{detailQuery.data.talent.age || "—"}</strong></span>
                       <label><span>Salary Grade</span><input aria-label="Salary Grade" disabled={!canWrite} maxLength={40} value={draft.talent.grade || ''} onChange={(event) => updateTalent('grade', nullableText(event.target.value))} /></label>
                       <label><span>Position Since</span><input aria-label="Position Since" disabled={!canWrite} type="date" value={draft.talent.current_position_since || ''} onChange={(event) => updateTalent('current_position_since', event.target.value || null)} /></label>
                     </div>
