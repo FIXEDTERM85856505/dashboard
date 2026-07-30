@@ -1,5 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
@@ -430,6 +430,88 @@ def test_talent_card_saves_independent_tracking_rows_for_each_position(
         stored_rows = list(session.scalars(select(CalibrationReadinessTracking)).all())
     assert len(stored_rows) == 2
     assert {str(row.nomination_id) for row in stored_rows} == set(nomination_ids)
+
+
+def test_successor_pool_talent_card_persists_manual_tracking_fields(
+    session_factory: sessionmaker[Session],
+) -> None:
+    context = seed_calibration_context(session_factory)
+    talent_id = UUID(context["talent_id"])
+    with session_factory() as session:
+        talent = session.get(Talent, talent_id)
+        assert talent is not None
+        talent.successor_no = "S-CALIBRATION-001"
+        session.commit()
+
+    card_url = f"/api/v1/talents/{talent_id}/successor-pool-card"
+    tracking_payload = {
+        "readiness": "READY_2_3_YEARS",
+        "nomination_id": None,
+        "next_step_development": "Independent development",
+        "cross_gb": True,
+        "cross_function": False,
+        "position_mapping_id": None,
+        "position_mapping": "Independent mapping",
+        "movement_year": "2029",
+        "follow_up_action": "Independent follow-up",
+        "responsible": "Example owner",
+        "tracking_time": "2029-Q2",
+    }
+
+    with TestClient(app) as client:
+        initial = client.get(card_url, params={"year": 2027})
+        assert initial.status_code == 200
+        saved = client.put(
+            f"{card_url}/2027",
+            json={
+                "meeting_result": {
+                    "version": initial.json()["meeting_result"]["version"],
+                    "readiness_tracking": [tracking_payload],
+                }
+            },
+        )
+        reloaded = client.get(card_url, params={"year": 2027})
+
+    assert saved.status_code == 200
+    assert reloaded.status_code == 200
+    saved_row = next(
+        row
+        for row in saved.json()["meeting_result"]["readiness_tracking"]
+        if row["readiness"] == "READY_2_3_YEARS"
+    )
+    reloaded_row = next(
+        row
+        for row in reloaded.json()["meeting_result"]["readiness_tracking"]
+        if row["readiness"] == "READY_2_3_YEARS"
+    )
+    assert saved_row == tracking_payload
+    assert reloaded_row == tracking_payload
+
+    with session_factory() as session:
+        result = session.scalar(
+            select(CalibrationResult).where(
+                CalibrationResult.talent_id == talent_id,
+                CalibrationResult.calibration_year == 2027,
+            )
+        )
+        assert result is not None
+        stored = session.scalar(
+            select(CalibrationReadinessTracking).where(
+                CalibrationReadinessTracking.calibration_result_id == result.id,
+                CalibrationReadinessTracking.readiness
+                == ReadinessLevel.READY_2_3_YEARS,
+                CalibrationReadinessTracking.nomination_id.is_(None),
+            )
+        )
+        assert stored is not None
+        assert stored.next_step_development == "Independent development"
+        assert stored.cross_gb is True
+        assert stored.cross_function is False
+        assert stored.position_mapping == "Independent mapping"
+        assert stored.movement_year == "2029"
+        assert stored.follow_up_action == "Independent follow-up"
+        assert stored.responsible == "Example owner"
+        assert stored.tracking_time == "2029-Q2"
 
 
 def test_incumbent_talent_card_concurrent_profile_writes_allow_one_winner(

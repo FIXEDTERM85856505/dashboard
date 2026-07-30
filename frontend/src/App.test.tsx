@@ -11,7 +11,7 @@ function installAppFetch() {
   let detail = calibrationDetail
   const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
-    if (url.includes('/talent-card')) {
+    if (url.includes('/talent-card') || url.includes('/successor-pool-card')) {
       if (init?.method === 'PUT') {
         const payload = JSON.parse(String(init.body))
         detail = {
@@ -171,26 +171,46 @@ describe('应用路由', () => {
     const fetchMock = installAppFetch()
     renderRoute('/')
 
-    fireEvent.click(screen.getByRole('link', { name: 'Talent Pool' }))
-    expect(await screen.findByRole('heading', { name: 'Talent Pool' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: 'Talent Card' }))
+    expect(await screen.findByRole('heading', { name: 'Talent Card' })).toBeInTheDocument()
 
     const talentSelector = await screen.findByRole('combobox', { name: 'Select Talent Card' })
     fireEvent.focus(talentSelector)
     fireEvent.click(await screen.findByRole('option', { name: /示例校准人才/ }))
     fireEvent.click(screen.getByRole('button', { name: 'View Talent Card' }))
 
-    expect(
-      await screen.findByRole('heading', { name: 'Talent Card' }),
-    ).toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: 'Talent Card' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Expand Talent Card to full screen' })).toBeEnabled()
     expect(await screen.findByText('FIXTURE-LOCAL-ID')).toBeInTheDocument()
     expect(await screen.findByText('42')).toBeInTheDocument()
     expect(screen.getByLabelText('Working Location')).toHaveValue('CN')
     expect(screen.getByRole('complementary', { name: 'Main navigation' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Talent Pool' }).className).toContain(
+    expect(screen.getByRole('link', { name: 'Talent Card' }).className).toContain(
       'activeNavItem',
     )
+    const nextStep = screen.getByLabelText('2–3 yrs ready next step development')
+    const crossGb = screen.getByRole('checkbox', { name: '2–3 yrs ready Cross-GB' })
+    const crossFunction = screen.getByRole('checkbox', { name: '2–3 yrs ready Cross-function' })
+    const positionMapping = screen.getByLabelText('2–3 yrs ready position mapping')
+    const movementYear = screen.getByLabelText('2–3 yrs ready year of movement')
+    const followUp = screen.getByLabelText('2–3 yrs ready follow up action')
+    const responsible = screen.getByLabelText('2–3 yrs ready responsible')
+    const trackingTime = screen.getByLabelText('2–3 yrs ready tracking time')
+
+    expect(nextStep).toHaveValue('')
+    expect(positionMapping).toHaveValue('')
+    expect(movementYear).toHaveValue('')
+    expect(followUp).toHaveValue('')
+    expect(responsible).toHaveValue('')
+    expect(trackingTime).toHaveValue('')
+    fireEvent.change(nextStep, { target: { value: 'Independent development' } })
+    fireEvent.click(crossGb)
+    fireEvent.click(crossFunction)
+    fireEvent.change(positionMapping, { target: { value: 'Independent mapping' } })
+    fireEvent.change(movementYear, { target: { value: '2029' } })
+    fireEvent.change(followUp, { target: { value: 'Independent follow-up' } })
+    fireEvent.change(responsible, { target: { value: 'Example owner' } })
+    fireEvent.change(trackingTime, { target: { value: '2029-Q2' } })
     fireEvent.change(await screen.findByLabelText('Name'), { target: { value: '已更新的示例人才' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => {
@@ -198,6 +218,25 @@ describe('应用路由', () => {
         String(input).includes('/successor-pool-card/2027') && init?.method === 'PUT',
       )).toBe(true)
     })
+    const saveCall = fetchMock.mock.calls.find(([input, init]) =>
+      String(input).includes('/successor-pool-card/2027') && init?.method === 'PUT',
+    )
+    const payload = JSON.parse(String(saveCall?.[1]?.body))
+    expect(payload.meeting_result.readiness_tracking).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        readiness: 'READY_2_3_YEARS',
+        nomination_id: null,
+        next_step_development: 'Independent development',
+        cross_gb: true,
+        cross_function: true,
+        position_mapping_id: null,
+        position_mapping: 'Independent mapping',
+        movement_year: '2029',
+        follow_up_action: 'Independent follow-up',
+        responsible: 'Example owner',
+        tracking_time: '2029-Q2',
+      }),
+    ]))
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['successor-pool-talents'] })
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['successor-pool-review-talents'] })
 
@@ -205,6 +244,12 @@ describe('应用路由', () => {
     const restoredSelector = await screen.findByRole('combobox', { name: 'Select Talent Card' })
     expect(restoredSelector).toHaveValue('示例校准人才 · S1 · Unnamed position')
     expect(screen.getByRole('button', { name: 'View Talent Card' })).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: 'View Talent Card' }))
+    expect(
+      await screen.findByLabelText('2–3 yrs ready next step development'),
+    ).toHaveValue('Independent development')
+    expect(screen.getByLabelText('2–3 yrs ready responsible')).toHaveValue('Example owner')
+    expect(screen.getByLabelText('2–3 yrs ready tracking time')).toHaveValue('2029-Q2')
   })
 
   it("从 Talent Pool 返回 Dashboard 时保持页面可用", async () => {

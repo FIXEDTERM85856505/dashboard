@@ -166,6 +166,12 @@ class CalibrationService:
         )
         if talent is None:
             raise DomainNotFound("TALENT_NOT_FOUND", "Successor Pool 人才不存在。")
+        persistence_position_id = self._successor_pool_position_id(talent_id)
+        result = (
+            self._get_result(persistence_position_id, talent_id, year)
+            if persistence_position_id is not None
+            else None
+        )
         position_nomination = talent.position_nomination or "N/A"
         position = Position(
             id=uuid4(),
@@ -181,7 +187,7 @@ class CalibrationService:
             talent,
             [],
             self.session.get(TalentAssessment, talent_id),
-            None,
+            result,
             year,
         )
         detail.talent.local_id = talent.employee_ref
@@ -267,6 +273,25 @@ class CalibrationService:
             if payload.assessment is not None:
                 self._save_assessment_in_transaction(
                     talent_id, payload.assessment, audit, actor, request_id
+                )
+            if payload.meeting_result is not None:
+                persistence_position_id = self._successor_pool_position_id(
+                    talent_id
+                )
+                if persistence_position_id is None:
+                    raise DomainNotFound(
+                        "SUCCESSOR_POOL_POSITION_NOT_FOUND",
+                        "该 Successor Pool 人才没有可用于保存 Talent Card 的有效岗位。",
+                    )
+                self._save_draft_in_transaction(
+                    persistence_position_id,
+                    talent_id,
+                    year,
+                    payload.meeting_result,
+                    audit,
+                    actor,
+                    request_id,
+                    None,
                 )
             self._commit()
         except Exception:
@@ -916,6 +941,23 @@ class CalibrationService:
         except IntegrityError as error:
             self.session.rollback()
             raise translate_integrity_error(error) from error
+
+    def _successor_pool_position_id(self, talent_id: UUID) -> UUID | None:
+        return self.session.scalar(
+            select(Nomination.position_id)
+            .join(Position, Nomination.position_id == Position.id)
+            .where(
+                Nomination.talent_id == talent_id,
+                Nomination.is_deleted.is_(False),
+                Position.is_active.is_(True),
+            )
+            .order_by(
+                Position.position_code,
+                Nomination.created_at,
+                Nomination.id,
+            )
+            .limit(1)
+        )
 
     def _detail_read(
         self,

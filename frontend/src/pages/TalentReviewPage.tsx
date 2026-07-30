@@ -501,7 +501,6 @@ export function TalentReviewPage() {
                         <option value="NO">No</option>
                       </select>
                     </th>
-                    <th>Position Nomination</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -521,7 +520,6 @@ export function TalentReviewPage() {
                       <td>{READINESS_OPTIONS.find((option) => option.value === talent.readiness_level)?.label || "—"}</td>
                       <td>{talent.cross_gb ? "Yes" : "No"}</td>
                       <td>{talent.cross_function ? "Yes" : "No"}</td>
-                      <td>{talent.position_nomination || "N/A"}</td>
                     </tr>
                   ))}
                 </tbody>

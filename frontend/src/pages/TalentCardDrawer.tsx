@@ -29,6 +29,52 @@ function toDraft(detail: CalibrationDetail): TalentCardUpdate {
       .map((row) => [row.readiness, row]),
   )
   const migratedReadiness = new Set<ReadinessLevel>()
+  const trackingDraftRows: CalibrationReadinessTrackingData[] = detail.talent_nominations.map((assignment) => {
+    const exactRow = rowsByNomination.get(assignment.id)
+    const legacyRow = migratedReadiness.has(assignment.readiness)
+      ? undefined
+      : legacyRows.get(assignment.readiness)
+    migratedReadiness.add(assignment.readiness)
+    return {
+      readiness: assignment.readiness,
+      nomination_id: assignment.id,
+      next_step_development: exactRow?.next_step_development ?? legacyRow?.next_step_development ?? null,
+      cross_gb: exactRow?.cross_gb ?? legacyRow?.cross_gb ?? null,
+      cross_function: exactRow?.cross_function ?? legacyRow?.cross_function ?? null,
+      position_mapping_id: null,
+      position_mapping: exactRow?.position_mapping ?? legacyRow?.position_mapping ?? null,
+      movement_year: exactRow?.movement_year ?? legacyRow?.movement_year ?? null,
+      follow_up_action: exactRow?.follow_up_action ?? legacyRow?.follow_up_action ?? null,
+      responsible: exactRow?.responsible ?? legacyRow?.responsible ?? null,
+      tracking_time: exactRow?.tracking_time ?? legacyRow?.tracking_time ?? null,
+    }
+  })
+  const assignedReadiness = new Set(
+    detail.talent_nominations.map((assignment) => assignment.readiness),
+  )
+  for (const readiness of [
+    'READY_NOW',
+    'READY_2_3_YEARS',
+    'READY_3_PLUS_YEARS',
+  ] as ReadinessLevel[]) {
+    if (assignedReadiness.has(readiness)) {
+      continue
+    }
+    const row = legacyRows.get(readiness)
+    trackingDraftRows.push({
+      readiness,
+      nomination_id: null,
+      next_step_development: row?.next_step_development ?? null,
+      cross_gb: row?.cross_gb ?? null,
+      cross_function: row?.cross_function ?? null,
+      position_mapping_id: null,
+      position_mapping: row?.position_mapping ?? null,
+      movement_year: row?.movement_year ?? null,
+      follow_up_action: row?.follow_up_action ?? null,
+      responsible: row?.responsible ?? null,
+      tracking_time: row?.tracking_time ?? null,
+    })
+  }
 
   return {
     talent: {
@@ -70,31 +116,7 @@ function toDraft(detail: CalibrationDetail): TalentCardUpdate {
       ready_2_3_result: detail.meeting_result.ready_2_3_result,
       ready_3_5_result: detail.meeting_result.ready_3_5_result,
       development_action: detail.meeting_result.development_action,
-      readiness_tracking: detail.talent_nominations.map((assignment) => {
-        const exactRow = rowsByNomination.get(assignment.id)
-        const legacyRow = migratedReadiness.has(assignment.readiness)
-          ? undefined
-          : legacyRows.get(assignment.readiness)
-        migratedReadiness.add(assignment.readiness)
-        return {
-          readiness: assignment.readiness,
-          nomination_id: assignment.id,
-          next_step_development: exactRow?.next_step_development ?? legacyRow?.next_step_development ?? null,
-          cross_gb: exactRow?.cross_gb ?? legacyRow?.cross_gb ?? null,
-          cross_function: exactRow?.cross_function ?? legacyRow?.cross_function ?? null,
-          position_mapping_id: exactRow?.position_mapping_id ?? legacyRow?.position_mapping_id ?? null,
-          position_mapping: exactRow?.position_mapping
-            ?? assignment.position_mapping
-            ?? null,
-          movement_year: exactRow?.movement_year
-            ?? legacyRow?.movement_year
-            ?? assignment.movement_year
-            ?? null,
-          follow_up_action: exactRow?.follow_up_action ?? legacyRow?.follow_up_action ?? null,
-          responsible: exactRow?.responsible ?? legacyRow?.responsible ?? null,
-          tracking_time: exactRow?.tracking_time ?? legacyRow?.tracking_time ?? null,
-        }
-      }),
+      readiness_tracking: trackingDraftRows,
     },
   }
 }
@@ -438,7 +460,8 @@ export function TalentCardDrawer({
   }
 
   function updateTracking(
-    nominationId: string,
+    readiness: ReadinessLevel,
+    nominationId: string | null,
     field: Exclude<keyof CalibrationReadinessTrackingData, 'readiness' | 'nomination_id'>,
     value: string | boolean | null,
   ) {
@@ -447,7 +470,9 @@ export function TalentCardDrawer({
       meeting_result: {
         ...current.meeting_result,
         readiness_tracking: (current.meeting_result.readiness_tracking ?? []).map((row) =>
-          row.nomination_id === nominationId ? { ...row, [field]: value } : row,
+          row.readiness === readiness && row.nomination_id === nominationId
+            ? { ...row, [field]: value }
+            : row,
         ),
       },
     } : current)
@@ -720,8 +745,30 @@ export function TalentCardDrawer({
                             .filter((row) => row.readiness === readiness && row.nomination_id)
                             .map((row) => [row.nomination_id, row]),
                         )
+                        const standaloneTracking = (draft.meeting_result.readiness_tracking ?? [])
+                          .find((row) => row.readiness === readiness && !row.nomination_id)
                         const fieldLabel = (label: string, assignment: typeof assignments[number]) =>
                           `${rowLabel} ${label}${assignments.length > 1 ? ` for ${positionLabel(assignment)}` : ''}`
+                        const trackingEntries: Array<{
+                          key: string
+                          assignment: (typeof assignments)[number] | null
+                          tracking: CalibrationReadinessTrackingData
+                        }> = assignments.length
+                          ? assignments.flatMap((assignment) => {
+                              const tracking = trackingByNomination.get(assignment.id)
+                              return tracking
+                                ? [{ key: assignment.id, assignment, tracking }]
+                                : []
+                            })
+                          : standaloneTracking
+                            ? [{ key: readiness, assignment: null, tracking: standaloneTracking }]
+                            : []
+                        const trackingFieldLabel = (
+                          label: string,
+                          entry: (typeof trackingEntries)[number],
+                        ) => entry.assignment
+                          ? fieldLabel(label, entry.assignment)
+                          : `${rowLabel} ${label}`
 
                         return (
                           <tr key={readiness}>
@@ -774,39 +821,19 @@ export function TalentCardDrawer({
                             </td>
                             <td>
                               <div className={styles.trackingLinkedFields}>
-                                {assignments.map((assignment) => {
-                                  const tracking = trackingByNomination.get(assignment.id)
-                                  return tracking ? (
-                                    <textarea
-                                      key={assignment.id}
-                                      aria-label={fieldLabel('next step development', assignment)}
-                                      disabled={!canWrite}
-                                      rows={2}
-                                      maxLength={5000}
-                                      value={tracking.next_step_development || ''}
-                                      onChange={(event) => updateTracking(
-                                        assignment.id,
-                                        'next_step_development',
-                                        nullableText(event.target.value),
-                                      )}
-                                    />
-                                  ) : null
-                                })}
-                              </div>
-                            </td>
-                            <td className={styles.trackingBooleanCell}>
-                              <div className={styles.trackingLinkedFields}>
-                                {assignments.map((assignment) => (
-                                  <input
-                                    key={assignment.id}
-                                    aria-label={fieldLabel('Cross-GB', assignment)}
-                                    type="checkbox"
-                                    disabled={!canWrite || nominationMutation.isPending}
-                                    checked={assignment.cross_gb}
-                                    onChange={(event) => updatePositionAssignment(
-                                      assignment.id,
-                                      assignment.version,
-                                      { crossGb: event.target.checked },
+                                {trackingEntries.map((entry) => (
+                                  <textarea
+                                    key={entry.key}
+                                    aria-label={trackingFieldLabel('next step development', entry)}
+                                    disabled={!canWrite}
+                                    rows={2}
+                                    maxLength={5000}
+                                    value={entry.tracking.next_step_development || ''}
+                                    onChange={(event) => updateTracking(
+                                      readiness,
+                                      entry.tracking.nomination_id,
+                                      'next_step_development',
+                                      nullableText(event.target.value),
                                     )}
                                   />
                                 ))}
@@ -814,17 +841,37 @@ export function TalentCardDrawer({
                             </td>
                             <td className={styles.trackingBooleanCell}>
                               <div className={styles.trackingLinkedFields}>
-                                {assignments.map((assignment) => (
+                                {trackingEntries.map((entry) => (
                                   <input
-                                    key={assignment.id}
-                                    aria-label={fieldLabel('Cross-function', assignment)}
+                                    key={entry.key}
+                                    aria-label={trackingFieldLabel('Cross-GB', entry)}
                                     type="checkbox"
-                                    disabled={!canWrite || nominationMutation.isPending}
-                                    checked={assignment.cross_function}
-                                    onChange={(event) => updatePositionAssignment(
-                                      assignment.id,
-                                      assignment.version,
-                                      { crossFunction: event.target.checked },
+                                    disabled={!canWrite}
+                                    checked={entry.tracking.cross_gb ?? false}
+                                    onChange={(event) => updateTracking(
+                                      readiness,
+                                      entry.tracking.nomination_id,
+                                      'cross_gb',
+                                      event.target.checked,
+                                    )}
+                                  />
+                                ))}
+                              </div>
+                            </td>
+                            <td className={styles.trackingBooleanCell}>
+                              <div className={styles.trackingLinkedFields}>
+                                {trackingEntries.map((entry) => (
+                                  <input
+                                    key={entry.key}
+                                    aria-label={trackingFieldLabel('Cross-function', entry)}
+                                    type="checkbox"
+                                    disabled={!canWrite}
+                                    checked={entry.tracking.cross_function ?? false}
+                                    onChange={(event) => updateTracking(
+                                      readiness,
+                                      entry.tracking.nomination_id,
+                                      'cross_function',
+                                      event.target.checked,
                                     )}
                                   />
                                 ))}
@@ -832,114 +879,104 @@ export function TalentCardDrawer({
                             </td>
                             <td>
                               <div className={styles.trackingLinkedFields}>
-                                {assignments.map((assignment) => {
-                                  const tracking = trackingByNomination.get(assignment.id)
-                                  return tracking ? (
-                                    <textarea
-                                      key={assignment.id}
-                                      aria-label={fieldLabel('position mapping', assignment)}
-                                      disabled={!canWrite}
-                                      rows={2}
-                                      maxLength={5000}
-                                      value={tracking.position_mapping || ''}
-                                      onChange={(event) => updateTracking(
-                                        assignment.id,
-                                        'position_mapping',
-                                        nullableText(event.target.value),
-                                      )}
-                                    />
-                                  ) : null
-                                })}
+                                {trackingEntries.map((entry) => (
+                                  <textarea
+                                    key={entry.key}
+                                    aria-label={trackingFieldLabel('position mapping', entry)}
+                                    disabled={!canWrite}
+                                    rows={2}
+                                    maxLength={5000}
+                                    value={entry.tracking.position_mapping || ''}
+                                    onChange={(event) => updateTracking(
+                                      readiness,
+                                      entry.tracking.nomination_id,
+                                      'position_mapping',
+                                      nullableText(event.target.value),
+                                    )}
+                                  />
+                                ))}
                               </div>
                             </td>
                             <td>
                               <div className={styles.trackingLinkedFields}>
-                                {assignments.map((assignment) => {
-                                  const tracking = trackingByNomination.get(assignment.id)
-                                  return tracking ? (
-                                    <select
-                                      key={assignment.id}
-                                      aria-label={fieldLabel('year of movement', assignment)}
-                                      disabled={!canWrite}
-                                      value={tracking.movement_year || ''}
-                                      onChange={(event) => updateTracking(
-                                        assignment.id,
-                                        'movement_year',
-                                        event.target.value || null,
-                                      )}
-                                    >
-                                      <option value="">Select a year</option>
-                                      {['2026', '2027', '2028', '2029', '2030'].map((movementYear) => (
-                                        <option key={movementYear} value={movementYear}>{movementYear}</option>
-                                      ))}
-                                      <option value="2030_ONWARD">2030 onward</option>
-                                    </select>
-                                  ) : null
-                                })}
+                                {trackingEntries.map((entry) => (
+                                  <select
+                                    key={entry.key}
+                                    aria-label={trackingFieldLabel('year of movement', entry)}
+                                    disabled={!canWrite}
+                                    value={entry.tracking.movement_year || ''}
+                                    onChange={(event) => updateTracking(
+                                      readiness,
+                                      entry.tracking.nomination_id,
+                                      'movement_year',
+                                      event.target.value || null,
+                                    )}
+                                  >
+                                    <option value="">Select a year</option>
+                                    {['2026', '2027', '2028', '2029', '2030'].map((movementYear) => (
+                                      <option key={movementYear} value={movementYear}>{movementYear}</option>
+                                    ))}
+                                    <option value="2030_ONWARD">2030 onward</option>
+                                  </select>
+                                ))}
                               </div>
                             </td>
                             <td>
                               <div className={styles.trackingLinkedFields}>
-                                {assignments.map((assignment) => {
-                                  const tracking = trackingByNomination.get(assignment.id)
-                                  return tracking ? (
-                                    <textarea
-                                      key={assignment.id}
-                                      aria-label={fieldLabel('follow up action', assignment)}
-                                      disabled={!canWrite}
-                                      rows={2}
-                                      maxLength={5000}
-                                      value={tracking.follow_up_action || ''}
-                                      onChange={(event) => updateTracking(
-                                        assignment.id,
-                                        'follow_up_action',
-                                        nullableText(event.target.value),
-                                      )}
-                                    />
-                                  ) : null
-                                })}
+                                {trackingEntries.map((entry) => (
+                                  <textarea
+                                    key={entry.key}
+                                    aria-label={trackingFieldLabel('follow up action', entry)}
+                                    disabled={!canWrite}
+                                    rows={2}
+                                    maxLength={5000}
+                                    value={entry.tracking.follow_up_action || ''}
+                                    onChange={(event) => updateTracking(
+                                      readiness,
+                                      entry.tracking.nomination_id,
+                                      'follow_up_action',
+                                      nullableText(event.target.value),
+                                    )}
+                                  />
+                                ))}
                               </div>
                             </td>
                             <td>
                               <div className={styles.trackingLinkedFields}>
-                                {assignments.map((assignment) => {
-                                  const tracking = trackingByNomination.get(assignment.id)
-                                  return tracking ? (
-                                    <input
-                                      key={assignment.id}
-                                      aria-label={fieldLabel('responsible', assignment)}
-                                      disabled={!canWrite}
-                                      maxLength={160}
-                                      value={tracking.responsible || ''}
-                                      onChange={(event) => updateTracking(
-                                        assignment.id,
-                                        'responsible',
-                                        nullableText(event.target.value),
-                                      )}
-                                    />
-                                  ) : null
-                                })}
+                                {trackingEntries.map((entry) => (
+                                  <input
+                                    key={entry.key}
+                                    aria-label={trackingFieldLabel('responsible', entry)}
+                                    disabled={!canWrite}
+                                    maxLength={160}
+                                    value={entry.tracking.responsible || ''}
+                                    onChange={(event) => updateTracking(
+                                      readiness,
+                                      entry.tracking.nomination_id,
+                                      'responsible',
+                                      nullableText(event.target.value),
+                                    )}
+                                  />
+                                ))}
                               </div>
                             </td>
                             <td>
                               <div className={styles.trackingLinkedFields}>
-                                {assignments.map((assignment) => {
-                                  const tracking = trackingByNomination.get(assignment.id)
-                                  return tracking ? (
-                                    <input
-                                      key={assignment.id}
-                                      aria-label={fieldLabel('tracking time', assignment)}
-                                      disabled={!canWrite}
-                                      maxLength={160}
-                                      value={tracking.tracking_time || ''}
-                                      onChange={(event) => updateTracking(
-                                        assignment.id,
-                                        'tracking_time',
-                                        nullableText(event.target.value),
-                                      )}
-                                    />
-                                  ) : null
-                                })}
+                                {trackingEntries.map((entry) => (
+                                  <input
+                                    key={entry.key}
+                                    aria-label={trackingFieldLabel('tracking time', entry)}
+                                    disabled={!canWrite}
+                                    maxLength={160}
+                                    value={entry.tracking.tracking_time || ''}
+                                    onChange={(event) => updateTracking(
+                                      readiness,
+                                      entry.tracking.nomination_id,
+                                      'tracking_time',
+                                      nullableText(event.target.value),
+                                    )}
+                                  />
+                                ))}
                               </div>
                             </td>
                           </tr>

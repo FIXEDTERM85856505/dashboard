@@ -186,19 +186,30 @@ describe('Talent Card drawer', () => {
     })
   })
 
-  it('independently saves Cross-GB for the selected successor position', async () => {
+  it('independently saves Cross-GB in Talent Card tracking data', async () => {
     const fetchMock = installTalentCardFetch()
     renderDrawer()
 
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Ready-Now Cross-GB' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
     await waitFor(() => {
       expect(fetchMock.mock.calls.some(([input, init]) =>
-        String(input).endsWith('/nominations/nomination-1')
-        && init?.method === 'PATCH'
-        && String(init.body).includes('"cross_gb":true'),
+        String(input).endsWith('/talent-card/2027') && init?.method === 'PUT',
       )).toBe(true)
     })
+    const saveCall = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT')
+    const rows = JSON.parse(String(saveCall?.[1]?.body)).meeting_result.readiness_tracking
+    expect(rows).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        readiness: 'READY_NOW',
+        nomination_id: 'nomination-1',
+        cross_gb: true,
+      }),
+    ]))
+    expect(fetchMock.mock.calls.some(([input, init]) =>
+      String(input).includes('/nominations/') && init?.method === 'PATCH',
+    )).toBe(false)
   })
 
   it('Career Elements 变更需要确认，取消时保持原值', async () => {
@@ -338,7 +349,7 @@ describe('Talent Card drawer', () => {
       },
       {
         readiness: 'READY_NOW', nomination_id: 'nomination-2',
-        next_step_development: 'Second development', cross_gb: null, cross_function: null,
+        next_step_development: 'Second development', cross_gb: true, cross_function: null,
         position_mapping_id: null, position_mapping: 'Second mapping', movement_year: '2028',
         follow_up_action: 'Second follow up', responsible: 'Second owner', tracking_time: '2028-Q1',
       },
