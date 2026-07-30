@@ -177,10 +177,15 @@ class RuleService:
         nominations: list[Nomination],
         assessment: TalentAssessment | None,
     ) -> list[RuleResult]:
+        performance_fallback = (
+            None if talent.successor_no is not None else talent.performance
+        )
         return [
             self._imported_check(
                 "PERFORMANCE", "Performance Check", talent.performance_check,
-                self._value_check("PERFORMANCE", "Performance Check", talent.performance),
+                self._value_check(
+                    "PERFORMANCE", "Performance Check", performance_fallback
+                ),
             ),
             self._imported_check(
                 "TENURE", "Tenure Check", talent.tenure_check,

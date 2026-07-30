@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/authState'
 import {
   exportSuccessorPoolTalentCardPdfs,
@@ -394,53 +394,6 @@ export function TalentReviewPage() {
               </div>
               <span>{filteredPoolTalents.length} of {options.length} Talent Cards</span>
             </div>
-            <div className={styles.poolFilters}>
-              <fieldset>
-                <legend>Readiness Level</legend>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={readinessFilters.length === 0}
-                    onChange={() => setReadinessFilters([])}
-                  />
-                  All
-                </label>
-                {READINESS_OPTIONS.map((option) => (
-                  <label key={option.value}>
-                    <input
-                      type="checkbox"
-                      checked={readinessFilters.includes(option.value)}
-                      onChange={() => toggleReadinessFilter(option.value)}
-                    />
-                    {option.label}
-                  </label>
-                ))}
-              </fieldset>
-              <label>
-                <span>Cross-GB</span>
-                <select
-                  aria-label="Talent Pool Cross-GB"
-                  value={crossGbFilter}
-                  onChange={(event) => setCrossGbFilter(event.target.value as typeof crossGbFilter)}
-                >
-                  <option value="ALL">All</option>
-                  <option value="YES">Yes</option>
-                  <option value="NO">No</option>
-                </select>
-              </label>
-              <label>
-                <span>Cross-Function</span>
-                <select
-                  aria-label="Talent Pool Cross-Function"
-                  value={crossFunctionFilter}
-                  onChange={(event) => setCrossFunctionFilter(event.target.value as typeof crossFunctionFilter)}
-                >
-                  <option value="ALL">All</option>
-                  <option value="YES">Yes</option>
-                  <option value="NO">No</option>
-                </select>
-              </label>
-            </div>
             <div className={styles.tableViewport}>
               <table>
                 <thead>
@@ -449,16 +402,76 @@ export function TalentReviewPage() {
                     <th>Function</th>
                     <th>Org Unit</th>
                     <th>Salary Grade</th>
-                    <th>Readiness Level</th>
-                    <th>Cross-GB</th>
-                    <th>Cross-Function</th>
+                    <th className={styles.filterableHeader}>
+                      <span>Readiness Level</span>
+                      <details className={styles.headerMultiSelect}>
+                        <summary aria-label="Talent Pool Readiness Level filter">
+                          {readinessFilters.length
+                            ? `${readinessFilters.length} selected`
+                            : 'All'}
+                        </summary>
+                        <div className={styles.headerFilterMenu}>
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={readinessFilters.length === 0}
+                              onChange={() => setReadinessFilters([])}
+                            />
+                            All
+                          </label>
+                          {READINESS_OPTIONS.map((option) => (
+                            <label key={option.value}>
+                              <input
+                                type="checkbox"
+                                checked={readinessFilters.includes(option.value)}
+                                onChange={() => toggleReadinessFilter(option.value)}
+                              />
+                              {option.label}
+                            </label>
+                          ))}
+                        </div>
+                      </details>
+                    </th>
+                    <th className={styles.filterableHeader}>
+                      <span>Cross-GB</span>
+                      <select
+                        className={styles.headerSelect}
+                        aria-label="Talent Pool Cross-GB"
+                        value={crossGbFilter}
+                        onChange={(event) => setCrossGbFilter(event.target.value as typeof crossGbFilter)}
+                      >
+                        <option value="ALL">All</option>
+                        <option value="YES">Yes</option>
+                        <option value="NO">No</option>
+                      </select>
+                    </th>
+                    <th className={styles.filterableHeader}>
+                      <span>Cross-Function</span>
+                      <select
+                        className={styles.headerSelect}
+                        aria-label="Talent Pool Cross-Function"
+                        value={crossFunctionFilter}
+                        onChange={(event) => setCrossFunctionFilter(event.target.value as typeof crossFunctionFilter)}
+                      >
+                        <option value="ALL">All</option>
+                        <option value="YES">Yes</option>
+                        <option value="NO">No</option>
+                      </select>
+                    </th>
                     <th>Position Nomination</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredPoolTalents.map((talent) => (
                     <tr key={talent.id}>
-                      <td>{talent.incumbent_name}</td>
+                      <td>
+                        <Link
+                          className={styles.talentNameLink}
+                          to={`/talent-review/successors/${talent.incumbent_talent_id}/talent-card?year=2027`}
+                        >
+                          {talent.incumbent_name}
+                        </Link>
+                      </td>
                       <td>{talent.function_name || "—"}</td>
                       <td>{talent.org_unit || "—"}</td>
                       <td>{talent.grade || "—"}</td>

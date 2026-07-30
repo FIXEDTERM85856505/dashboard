@@ -107,6 +107,9 @@ interface MultiSelectFilterProps {
   options: string[]
   selectedValues: string[]
   onChange: (values: string[]) => void
+  showSelectAll?: boolean
+  detailsRef: React.RefObject<HTMLDetailsElement | null>
+  onSummaryClick: () => void
 }
 
 function MultiSelectFilter({
@@ -114,25 +117,10 @@ function MultiSelectFilter({
   options,
   selectedValues,
   onChange,
+  showSelectAll,
+  detailsRef,
+  onSummaryClick,
 }: MultiSelectFilterProps) {
-  const detailsRef = useRef<HTMLDetailsElement>(null)
-  const [isOpen, setIsOpen] = useState(false)
-
-  useEffect(() => {
-    if (!isOpen) {
-      return
-    }
-
-    function closeOnOutsidePointerDown(event: PointerEvent) {
-      if (!detailsRef.current?.contains(event.target as Node)) {
-        setIsOpen(false)
-      }
-    }
-
-    document.addEventListener("pointerdown", closeOnOutsidePointerDown)
-    return () => document.removeEventListener("pointerdown", closeOnOutsidePointerDown)
-  }, [isOpen])
-
   function toggle(value: string) {
     onChange(
       selectedValues.includes(value)
@@ -141,20 +129,39 @@ function MultiSelectFilter({
     )
   }
 
+  const allSelected = options.length > 0 && selectedValues.length === options.length
+
+  function handleSelectAll() {
+    if (allSelected) {
+      onChange([])
+    } else {
+      onChange([...options])
+    }
+  }
+
+  // 点击外部收回下拉框 —— 通过直接操作 DOM 关闭 <details>
+  useEffect(() => {
+    function closeOnOutside(event: Event) {
+      if (detailsRef.current && !detailsRef.current.contains(event.target as Node)) {
+        detailsRef.current.removeAttribute('open')
+      }
+    }
+    // 监听 document.body：测试环境中 fireEvent.pointerDown 在此元素上触发
+    const root = document.body || document
+    root.addEventListener('pointerdown', closeOnOutside)
+    return () => {
+      root.removeEventListener('pointerdown', closeOnOutside)
+    }
+  }, [detailsRef])
+
   return (
     <div className={styles.multiSelectFilter}>
       <span>{label}</span>
-      <details
-        ref={detailsRef}
-        open={isOpen}
-      >
+      <details ref={detailsRef}>
         <summary
           role="button"
           aria-label={label}
-          onClick={(event) => {
-            event.preventDefault()
-            setIsOpen((current) => !current)
-          }}
+          onClick={onSummaryClick}
         >
           {selectedValues.length ? String(selectedValues.length) + ' selected' : 'All'}
         </summary>
@@ -162,8 +169,16 @@ function MultiSelectFilter({
           className={styles.multiSelectOptions}
           role="group"
           aria-label={label + ' options'}
-          onPointerDown={(event) => event.stopPropagation()}
         >
+          {showSelectAll && options.length > 0 && (
+            <button
+              type="button"
+              className={styles.selectAllBtn}
+              onClick={handleSelectAll}
+            >
+              {allSelected ? 'Deselect All' : 'Select All'}
+            </button>
+          )}
           {options.map((option) => (
             <label className={styles.multiSelectOption} key={option}>
               <input
@@ -176,6 +191,32 @@ function MultiSelectFilter({
           ))}
         </div>
       </details>
+      {selectedValues.length > 0 && (
+        <div className={styles.selectedTags} role="list" aria-label={label + ' selected'}>
+          {selectedValues.map((value) => (
+            <span className={styles.tag} role="listitem" key={value}>
+              <span className={styles.tagLabel}>{value}</span>
+              <button
+                type="button"
+                className={styles.tagRemove}
+                aria-label={'Remove ' + value}
+                onClick={() => toggle(value)}
+              >
+                &times;
+              </button>
+            </span>
+          ))}
+          {selectedValues.length > 1 && (
+            <button
+              type="button"
+              className={styles.clearAll}
+              onClick={() => onChange([])}
+            >
+              Clear all
+            </button>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -192,6 +233,24 @@ export function DashboardPage() {
   const initialFilterEffectRef = useRef(true)
   const [incumbentMenuOpen, setIncumbentMenuOpen] = useState(false)
   const [incumbentActiveIndex, setIncumbentActiveIndex] = useState(0)
+  const divisionDetailsRef = useRef<HTMLDetailsElement>(null)
+  const functionDetailsRef = useRef<HTMLDetailsElement>(null)
+  const locationDetailsRef = useRef<HTMLDetailsElement>(null)
+
+  const otherDetailsRefs: Record<string, React.RefObject<HTMLDetailsElement | null>[]> = {
+    Division: [functionDetailsRef, locationDetailsRef],
+    Function: [divisionDetailsRef, locationDetailsRef],
+    Location: [divisionDetailsRef, functionDetailsRef],
+  }
+
+  function handleSummaryClick(label: string) {
+    // 打开当前下拉框时关闭其他两个
+    otherDetailsRefs[label].forEach((ref) => {
+      if (ref.current) {
+        ref.current.open = false
+      }
+    })
+  }
   const debouncedFilters = useDebouncedValue(filters, 350)
   useEffect(() => {
     if (initialFilterEffectRef.current) {
@@ -259,18 +318,34 @@ export function DashboardPage() {
     () => uniqueFilterOptions(positions?.items.map((position) => position.position_level) ?? []),
     [positions],
   )
-  const divisionOptions = useMemo(
-    () => uniqueFilterOptions(positions?.items.map((position) => position.division) ?? []),
-    [positions],
-  )
-  const functionOptions = useMemo(
-    () => uniqueFilterOptions(positions?.items.map((position) => position.function_name) ?? []),
-    [positions],
-  )
-  const locationOptions = useMemo(
-    () => uniqueFilterOptions(positions?.items.map((position) => position.location) ?? []),
-    [positions],
-  )
+  // 缓存完整（未筛选）选项列表，确保多选时其他待选项不会消失
+  const fullDivisionOptionsRef = useRef<string[]>([])
+  const fullFunctionOptionsRef = useRef<string[]>([])
+  const fullLocationOptionsRef = useRef<string[]>([])
+
+  const divisionOptions = useMemo(() => {
+    const current = uniqueFilterOptions(positions?.items.map((position) => position.division) ?? [])
+    if (current.length > fullDivisionOptionsRef.current.length) {
+      fullDivisionOptionsRef.current = current
+    }
+    return fullDivisionOptionsRef.current.length > 0 ? fullDivisionOptionsRef.current : current
+  }, [positions])
+
+  const functionOptions = useMemo(() => {
+    const current = uniqueFilterOptions(positions?.items.map((position) => position.function_name) ?? [])
+    if (current.length > fullFunctionOptionsRef.current.length) {
+      fullFunctionOptionsRef.current = current
+    }
+    return fullFunctionOptionsRef.current.length > 0 ? fullFunctionOptionsRef.current : current
+  }, [positions])
+
+  const locationOptions = useMemo(() => {
+    const current = uniqueFilterOptions(positions?.items.map((position) => position.location) ?? [])
+    if (current.length > fullLocationOptionsRef.current.length) {
+      fullLocationOptionsRef.current = current
+    }
+    return fullLocationOptionsRef.current.length > 0 ? fullLocationOptionsRef.current : current
+  }, [positions])
   const incumbentOptions = useMemo(() => {
     const options = new Map<string, { context: string; searchText: string }>()
     const successorPoolTalents = Array.isArray(successorPoolQuery.data)
@@ -347,6 +422,7 @@ export function DashboardPage() {
       queryClient.invalidateQueries({ queryKey: ['talent-card-detail'] }),
     ])
   }, [queryClient])
+
 
   return (
     <div className={styles.workspace} aria-busy={isRefreshing}>
@@ -486,18 +562,25 @@ export function DashboardPage() {
             options={divisionOptions}
             selectedValues={filters.divisionValues ?? []}
             onChange={(values) => updateFilter('divisionValues', values)}
+            showSelectAll
+            detailsRef={divisionDetailsRef}
+            onSummaryClick={() => handleSummaryClick('Division')}
           />
           <MultiSelectFilter
             label="Function"
             options={functionOptions}
             selectedValues={filters.functionValues ?? []}
             onChange={(values) => updateFilter('functionValues', values)}
+            detailsRef={functionDetailsRef}
+            onSummaryClick={() => handleSummaryClick('Function')}
           />
           <MultiSelectFilter
             label="Location"
             options={locationOptions}
             selectedValues={filters.locationValues ?? []}
             onChange={(values) => updateFilter('locationValues', values)}
+            detailsRef={locationDetailsRef}
+            onSummaryClick={() => handleSummaryClick('Location')}
           />
           <div className={styles.filterField}>
             <div className={styles.filterLabel}>

@@ -84,6 +84,8 @@ def source_workbook_bytes(
     tenure_check: str = "Y",
     retirement_check: str = "N",
     career_element_check: str = "Y",
+    tp_info: object = "TP2",
+    successor_cross_function: object = "N",
     org_unit: object = "TEST/UNIT",
     position_since: object = date(2025, 1, 2),
     career_elements_note: object = "Fictional career note",
@@ -124,8 +126,8 @@ def source_workbook_bytes(
     successors[1][-1].fill = gray
     successors.append([
         "S1", "FICTIONAL-001", "Fictional Successor", performance_check, tenure_check, retirement_check,
-        "TP2", career_element_check, org_unit, "TEST", "Engineering", "Example City", "42", "L3",
-        position_since, "Y", "N", "Y", "N", "Y",
+        tp_info, career_element_check, org_unit, "TEST", "Engineering", "Example City", "42", "L3",
+        position_since, "Y", successor_cross_function, "Y", "N", "Y",
         career_elements_note, "Fictional competency",
         "Fictional potential", "Fictional working history",
         "2027 ready for Fictional Source Role", "2-3 yrs ready", "=1+1",
@@ -755,6 +757,7 @@ def test_source_workbook_accepts_check_labels_and_birthday_age(
         session.add(
             TalentAssessment(
                 talent_id=talent.id,
+                cross_function=True,
                 movement_notes="Stale career note",
             )
         )
@@ -766,6 +769,7 @@ def test_source_workbook_accepts_check_labels_and_birthday_age(
         tenure_check="Not Meet",
         retirement_check="N/A",
         career_element_check="Meet",
+        successor_cross_function=None,
         org_unit=None,
         position_since=None,
         career_elements_note=None,
@@ -797,7 +801,60 @@ def test_source_workbook_accepts_check_labels_and_birthday_age(
         assert talent.career_element_check is True
         assessment = session.get(TalentAssessment, talent.id)
         assert assessment is not None
+        assert assessment.cross_function is None
         assert assessment.movement_notes is None
+
+
+def test_source_workbook_refreshes_performance_check_and_tp_info_na(
+    session_factory: sessionmaker[Session],
+) -> None:
+    with session_factory() as session:
+        session.add(
+            Talent(
+                employee_ref="FICTIONAL-001",
+                display_name="Fictional Successor",
+                performance="Strong",
+                performance_check=True,
+                tp_info="TP1",
+            )
+        )
+        session.commit()
+
+    content = source_workbook_bytes(
+        performance_check="N/A",
+        tp_info="N/A",
+    )
+    with TestClient(app) as client:
+        preview_payload = preview(client, content, "position-successor.xlsx").json()
+        assert preview_payload["conflict_count"] == 0
+        assert preview_payload["error_count"] == 0
+        committed = client.post(
+            "/api/v1/import/excel/commit",
+            json={
+                "preview_token": preview_payload["preview_token"],
+                "file_sha256": preview_payload["file_sha256"],
+            },
+        )
+
+    assert committed.status_code == 200
+    with session_factory() as session:
+        talent = session.scalar(
+            select(Talent).where(Talent.employee_ref == "FICTIONAL-001")
+        )
+        assert talent is not None
+        assert talent.performance_check is None
+        assert talent.tp_info == "N/A"
+        talent_id = talent.id
+
+    with TestClient(app) as client:
+        card = client.get(
+            f"/api/v1/talents/{talent_id}/successor-pool-card?year=2027"
+        )
+
+    assert card.status_code == 200
+    assert card.json()["talent"]["tp_info"] == "N/A"
+    checks = {item["code"]: item["status"] for item in card.json()["checks"]}
+    assert checks["PERFORMANCE"] == "NOT_AVAILABLE"
 
 
 def test_import_links_incumbent_when_successor_pool_contains_the_same_name(

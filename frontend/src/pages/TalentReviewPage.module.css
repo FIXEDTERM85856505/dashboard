@@ -510,8 +510,115 @@
   text-transform: uppercase;
 }
 
+.filterableHeader {
+  min-width: 9rem;
+}
+
+.filterableHeader > span {
+  display: block;
+}
+
+.headerSelect,
+.headerMultiSelect {
+  width: 100%;
+  margin-top: 0.45rem;
+  color: var(--color-text);
+  font-size: 0.82rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.headerSelect,
+.headerMultiSelect summary {
+  min-height: 2rem;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  cursor: pointer;
+  font: inherit;
+}
+
+.headerSelect {
+  padding: 0 1.75rem 0 0.55rem;
+}
+
+.headerMultiSelect {
+  position: relative;
+}
+
+.headerMultiSelect summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.55rem;
+  list-style: none;
+}
+
+.headerMultiSelect summary::after {
+  content: "▾";
+  color: var(--color-text-muted);
+}
+
+.headerMultiSelect summary::-webkit-details-marker {
+  display: none;
+}
+
+.headerFilterMenu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 0.2rem);
+  left: 0;
+  display: grid;
+  min-width: 12rem;
+  gap: 0.45rem;
+  padding: 0.65rem;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.headerFilterMenu label {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  color: var(--color-text);
+  font-size: 0.82rem;
+  font-weight: 400;
+  text-transform: none;
+}
+
+.headerSelect:focus-visible,
+.headerMultiSelect summary:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
+  outline-offset: 2px;
+}
+
 .tableViewport td {
   font-size: 0.9rem;
+}
+.talentNameLink {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 38%, var(--color-border));
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-accent) 8%, white);
+  color: var(--color-accent-strong);
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.talentNameLink:hover {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 14%, white);
+  text-decoration: underline;
+}
+
+.talentNameLink:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
+  outline-offset: 2px;
 }
 
 .tableViewport th:last-child,

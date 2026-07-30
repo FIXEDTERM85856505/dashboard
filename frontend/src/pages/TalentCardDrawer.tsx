@@ -214,7 +214,10 @@ function PositionSearch({
   )
 }
 
-function checkStatusLabel(status: string | undefined): 'Meet' | 'Not Meet' {
+function checkStatusLabel(status: string | undefined): 'Meet' | 'Not Meet' | 'N/A' {
+  if (status === 'NOT_AVAILABLE') {
+    return 'N/A'
+  }
   return status === 'MEET' ? 'Meet' : 'Not Meet'
 }
 
@@ -348,6 +351,8 @@ export function TalentCardDrawer({
         queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] }),
         queryClient.invalidateQueries({ queryKey: ['managed-talents'] }),
         queryClient.invalidateQueries({ queryKey: ['talent-review-cards'] }),
+        queryClient.invalidateQueries({ queryKey: ['successor-pool-talents'] }),
+        queryClient.invalidateQueries({ queryKey: ['successor-pool-review-talents'] }),
       ])
     },
   })
@@ -381,6 +386,8 @@ export function TalentCardDrawer({
         queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] }),
         queryClient.invalidateQueries({ queryKey: ['managed-talents'] }),
         queryClient.invalidateQueries({ queryKey: ['talent-review-cards'] }),
+        queryClient.invalidateQueries({ queryKey: ['successor-pool-talents'] }),
+        queryClient.invalidateQueries({ queryKey: ['successor-pool-review-talents'] }),
       ])
     },
   })

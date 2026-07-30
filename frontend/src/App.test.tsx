@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from './App'
@@ -54,7 +54,24 @@ function installAppFetch() {
       return Promise.resolve({
         ok: true,
         status: 200,
-        json: async () => [{ id: 'talent-2', successor_no: 'S1', display_name: '示例校准人才' }],
+        json: async () => [
+          {
+            id: 'talent-2',
+            successor_no: 'S1',
+            display_name: '示例校准人才',
+            readiness_level: 'READY_NOW',
+            cross_gb: true,
+            cross_function: false,
+          },
+          {
+            id: 'talent-3',
+            successor_no: 'S2',
+            display_name: '第二示例人才',
+            readiness_level: 'READY_2_3_YEARS',
+            cross_gb: false,
+            cross_function: true,
+          },
+        ],
       })
     }
     if (url.includes('/successor-pool-card')) {
@@ -150,6 +167,7 @@ describe('应用路由', () => {
   })
 
   it('Talent Card 通过下拉选择并在 Talent Pool 页面内打开可编辑的半屏 Talent Card', async () => {
+    const invalidateSpy = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
     const fetchMock = installAppFetch()
     renderRoute('/')
 
@@ -180,6 +198,8 @@ describe('应用路由', () => {
         String(input).includes('/successor-pool-card/2027') && init?.method === 'PUT',
       )).toBe(true)
     })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['successor-pool-talents'] })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['successor-pool-review-talents'] })
 
     fireEvent.click(screen.getByRole('button', { name: 'Close Talent Card' }))
     const restoredSelector = await screen.findByRole('combobox', { name: 'Select Talent Card' })
@@ -201,6 +221,50 @@ describe('应用路由', () => {
     fireEvent.click(screen.getByRole("link", { name: "Position Dashboard" }))
     expect(await screen.findByText("Alpha Engineering Lead")).toBeInTheDocument()
     expect(screen.queryByText("页面暂时无法显示")).not.toBeInTheDocument()
+  })
+
+  it('点击 Talent Pool 表格姓名打开半屏 Talent Card 并可切换全屏', async () => {
+    installAppFetch()
+    renderRoute('/talent-review')
+
+    fireEvent.click(await screen.findByRole('link', { name: '示例校准人才' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Talent Card' })
+    expect(dialog).toHaveAttribute('data-layout', 'drawer')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Expand Talent Card to full screen' }))
+    expect(dialog).toHaveAttribute('data-layout', 'expanded')
+    expect(screen.getByRole('button', { name: 'Restore Talent Card to half screen' })).toBeEnabled()
+  })
+
+  it('Talent Pool 支持 Readiness 多选及 Cross-GB、Cross-Function 筛选', async () => {
+    installAppFetch()
+    renderRoute('/talent-review')
+
+    expect(await screen.findByText('2 of 2 Talent Cards')).toBeInTheDocument()
+
+    const readinessHeader = screen.getByRole('columnheader', { name: /Readiness Level/ })
+    fireEvent.click(within(readinessHeader).getByLabelText('Talent Pool Readiness Level filter'))
+    fireEvent.click(within(readinessHeader).getByRole('checkbox', { name: 'Ready-Now' }))
+    expect(screen.getByText('1 of 2 Talent Cards')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '示例校准人才' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: '第二示例人才' })).not.toBeInTheDocument()
+
+    fireEvent.click(within(readinessHeader).getByRole('checkbox', { name: '2–3 yrs ready' }))
+    expect(screen.getByText('2 of 2 Talent Cards')).toBeInTheDocument()
+
+    const crossGbHeader = screen.getByRole('columnheader', { name: /Cross-GB/ })
+    fireEvent.change(within(crossGbHeader).getByRole('combobox'), {
+      target: { value: 'NO' },
+    })
+    expect(screen.getByText('1 of 2 Talent Cards')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '第二示例人才' })).toBeInTheDocument()
+
+    const crossFunctionHeader = screen.getByRole('columnheader', { name: /Cross-Function/ })
+    fireEvent.change(within(crossFunctionHeader).getByRole('combobox'), {
+      target: { value: 'NO' },
+    })
+    expect(screen.getByText('0 of 2 Talent Cards')).toBeInTheDocument()
   })
 
   it('HR 管理员可从 Talent Pool 刷新 Excel 并更新列表', async () => {

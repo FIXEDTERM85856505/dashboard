@@ -716,6 +716,10 @@ class DataTransferService:
             str(operation["data"]["position_code"]): operation["data"]
             for operation in position_operations
         }
+        successor_pool_refs = {
+            str(item.data["talent_employee_ref"])
+            for item in parsed.talents
+        }
 
         for item in parsed.talents:
             data = item.data
@@ -841,6 +845,10 @@ class DataTransferService:
                     continue
                 employee_ref = str(employee_ref)
                 talent_data = self._talent_data(data, employee_ref)
+                if employee_ref in successor_pool_refs:
+                    # Successor Pool 是 Talent Card 的数据源；SPL Overview
+                    # 的 Cross-function 仅属于当前岗位提名。
+                    talent_data.pop("cross_function", None)
                 existing_talent = existing_talents.get(employee_ref)
                 if existing_talent is None and not talent_data.get("display_name"):
                     rows.append(self._error_row(item.sheet, item.row, "TALENT", employee_ref, "TALENT_NAME_REQUIRED", "新增人才必须提供 talent_name。"))
