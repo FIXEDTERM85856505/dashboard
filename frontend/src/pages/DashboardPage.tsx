@@ -326,7 +326,7 @@ export function DashboardPage() {
       ? successorPoolQuery.data
       : []
     successorPoolTalents.forEach((talent) => {
-      const context = talent.position_nomination || "N/A"
+      const context = talent.position_nomination || ''
       options.set(talent.display_name, {
         context,
         searchText: [

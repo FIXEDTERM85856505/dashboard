@@ -863,36 +863,43 @@ def test_import_links_incumbent_when_successor_pool_contains_the_same_name(
     with session_factory() as session:
         incumbent = Talent(
             employee_ref="FICTIONAL-INCUMBENT-001",
-            display_name="Mr. Fictional Person",
+            display_name="Mr. Fictional Successor",
         )
         successor = Talent(
-            employee_ref="FICTIONAL-SUCCESSOR-001",
-            display_name="Fictional Person",
+            employee_ref="FICTIONAL-001",
+            display_name="Fictional Successor",
             successor_no="S900",
+            org_unit="STALE/UNIT",
+            grade="OLD",
+            tp_info="TP1",
         )
         session.add_all([incumbent, successor])
         session.commit()
         incumbent_id = incumbent.id
+        successor_id = successor.id
 
-    content = workbook_bytes(
-        [
-            [
-                "IMPORT/INCUMBENT-DUPLICATE",
-                "Fictional Role",
-                "L4",
-                "IMPORT",
-                "Engineering",
-                "Test Location",
-                "N",
-                None,
-                None,
-                "Mr. Fictional Person",
-            ]
-        ],
-        [],
-    )
+    workbook = load_workbook(BytesIO(source_workbook_bytes(
+        performance_check="Not Meet",
+        tp_info="TP3",
+        org_unit="UPDATED/UNIT",
+        career_elements_note="Updated fictional career note",
+    )))
+    overview = workbook["SPL Overview"]
+    overview.cell(row=4, column=9, value="S1. Fictional Successor")
+    overview.cell(row=4, column=11, value="S1. Fictional Successor")
+    buffer = BytesIO()
+    workbook.save(buffer)
+    workbook.close()
+    content = buffer.getvalue()
+
     with TestClient(app) as client:
-        preview_payload = preview(client, content).json()
+        preview_payload = preview(
+            client,
+            content,
+            "position-successor.xlsx",
+        ).json()
+        assert preview_payload["conflict_count"] == 0
+        assert preview_payload["error_count"] == 0
         committed = client.post(
             "/api/v1/import/excel/commit",
             json={
@@ -905,8 +912,53 @@ def test_import_links_incumbent_when_successor_pool_contains_the_same_name(
     with session_factory() as session:
         position = session.scalar(
             select(Position).where(
-                Position.position_code == "IMPORT/INCUMBENT-DUPLICATE"
+                Position.position_name == "Fictional Source Role"
             )
         )
+        refreshed = session.get(Talent, successor_id)
         assert position is not None
-        assert position.incumbent_talent_id == incumbent_id
+        assert refreshed is not None
+        assert position.incumbent_talent_id == successor_id
+        assert position.incumbent_talent_id != incumbent_id
+        assert refreshed.org_unit == "UPDATED/UNIT"
+        assert refreshed.grade == "L3"
+        assert refreshed.tp_info == "TP3"
+        nominations = list(session.scalars(
+            select(Nomination).where(
+                Nomination.position_id == position.id,
+                Nomination.is_deleted.is_(False),
+            )
+        ).all())
+        assert {nomination.readiness for nomination in nominations} == {
+            ReadinessLevel.READY_NOW,
+            ReadinessLevel.READY_2_3_YEARS,
+            ReadinessLevel.READY_3_PLUS_YEARS,
+        }
+        assert {nomination.talent_id for nomination in nominations} == {
+            successor_id
+        }
+        position_id = position.id
+
+    with TestClient(app) as client:
+        dashboard_card = client.get(
+            f"/api/v1/positions/{position_id}/talents/{successor_id}/talent-card",
+            params={"year": 2027},
+        )
+        pool_card = client.get(
+            f"/api/v1/talents/{successor_id}/successor-pool-card",
+            params={"year": 2027},
+        )
+
+    assert dashboard_card.status_code == pool_card.status_code == 200
+    dashboard_payload = dashboard_card.json()
+    pool_payload = pool_card.json()
+    for field in (
+        "display_name",
+        "org_unit",
+        "grade",
+        "location",
+        "tp_info",
+        "working_history",
+    ):
+        assert dashboard_payload["talent"][field] == pool_payload["talent"][field]
+    assert dashboard_payload["assessment"] == pool_payload["assessment"]

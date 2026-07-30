@@ -1151,16 +1151,16 @@ class DataTransferService:
                     self._person_name_key(incumbent_name),
                     [],
                 )
-                incumbent_candidates = [
+                successor_candidates = [
                     candidate
                     for candidate in candidates
-                    if candidate.successor_no is None
+                    if candidate.successor_no is not None
                 ]
                 matched = (
                     candidates[0]
                     if len(candidates) == 1
-                    else incumbent_candidates[0]
-                    if len(incumbent_candidates) == 1
+                    else successor_candidates[0]
+                    if len(successor_candidates) == 1
                     else None
                 )
                 position.incumbent_talent_id = matched.id if matched is not None else None
