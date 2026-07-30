@@ -2,7 +2,7 @@ from collections.abc import Callable
 from uuid import UUID, uuid4
 
 from fastapi.testclient import TestClient
-from sqlalchemy import event
+from sqlalchemy import event, select
 from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -234,7 +234,7 @@ def test_summary_matches_filtered_position_set(
 
     assert response.status_code == 200
     assert response.json() == {
-        "total_successors": 1,
+        "total_successors": 2,
         "total_positions": 1,
         "positions_with_two_successors": 1,
         "positions_with_two_successors_percentage": 100.0,
@@ -243,6 +243,51 @@ def test_summary_matches_filtered_position_set(
         "positions_with_cross_gb_successor": 1,
         "positions_with_cross_gb_successor_percentage": 100.0,
     }
+
+
+def test_summary_counts_each_successor_once_across_positions(
+    session_factory: sessionmaker[Session],
+) -> None:
+    context = seed_dashboard(session_factory)
+    with session_factory() as session:
+        successor = session.scalar(
+            select(Talent).where(Talent.successor_no == "S1")
+        )
+        assert successor is not None
+        session.add_all([
+            Nomination(
+                position_id=UUID(context["second_id"]),
+                talent_id=successor.id,
+                readiness=ReadinessLevel.READY_NOW,
+                source_type=NominationSource.DROPDOWN,
+                created_by="test-user",
+                updated_by="test-user",
+            ),
+            Nomination(
+                position_id=UUID(context["second_id"]),
+                readiness=ReadinessLevel.READY_2_3_YEARS,
+                source_type=NominationSource.MANUAL,
+                manual_input="  示例手工候选人  ",
+                created_by="test-user",
+                updated_by="test-user",
+            ),
+        ])
+        session.commit()
+
+    with TestClient(app) as client:
+        all_positions = client.get("/api/v1/dashboard/summary")
+        first_position = client.get("/api/v1/dashboard/summary?division=AAA")
+        second_position = client.get("/api/v1/dashboard/summary?division=BBB")
+
+    assert (
+        all_positions.status_code
+        == first_position.status_code
+        == second_position.status_code
+        == 200
+    )
+    assert all_positions.json()["total_successors"] == 3
+    assert first_position.json()["total_successors"] == 2
+    assert second_position.json()["total_successors"] == 3
 
 
 def test_position_list_returns_empty_page_for_no_match(

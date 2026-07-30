@@ -1,7 +1,7 @@
 import re
 from uuid import UUID
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import String, and_, case, cast, exists, func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.domain_errors import DomainNotFound
@@ -46,17 +46,30 @@ class RuleService:
             .exists()
             .correlate(Position)
         )
-        total_successors = (
-            select(func.count(Talent.id))
-            .where(
-                Talent.is_active.is_(True),
-                Talent.successor_no.is_not(None),
-            )
-            .scalar_subquery()
+        successor_identity = case(
+            (
+                and_(
+                    Nomination.talent_id.is_not(None),
+                    Talent.is_active.is_(True),
+                ),
+                cast(Nomination.talent_id, String),
+            ),
+            (
+                and_(
+                    Nomination.source_type == NominationSource.MANUAL,
+                    func.length(func.btrim(Nomination.manual_input)) > 0,
+                ),
+                func.concat(
+                    "manual:",
+                    func.lower(func.btrim(Nomination.manual_input)),
+                ),
+            ),
         )
         row = self.session.execute(
             select(
-                total_successors.label("total_successors"),
+                func.count(func.distinct(successor_identity))
+                .filter(Nomination.is_deleted.is_(False))
+                .label("total_successors"),
                 func.count(func.distinct(Position.id)).label("total_positions"),
                 func.count(func.distinct(Position.id))
                 .filter(successor_count >= 2)
@@ -70,6 +83,7 @@ class RuleService:
             )
             .select_from(Position)
             .outerjoin(Nomination, Nomination.position_id == Position.id)
+            .outerjoin(Talent, Talent.id == Nomination.talent_id)
             .where(*clauses)
         ).one()
         total_positions = int(row.total_positions or 0)
