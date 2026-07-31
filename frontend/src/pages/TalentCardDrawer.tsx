@@ -100,8 +100,7 @@ function toDraft(detail: CalibrationDetail): TalentCardUpdate {
 }
 
 function nullableText(value: string): string | null {
-  const trimmed = value.trim()
-  return trimmed || null
+  return value === '' ? null : value
 }
 
 function readinessLabel(readiness: string | undefined): string {

@@ -22,6 +22,7 @@ from app.core.domain_errors import (
     DomainInvalid,
     translate_integrity_error,
 )
+from app.models.calibration_readiness_tracking import CalibrationReadinessTracking
 from app.models.calibration_result import CalibrationResult
 from app.models.data_transfer import ExportEvent, ImportBatch, ImportRowSource
 from app.models.enums import NominationSource, ReadinessLevel
@@ -498,12 +499,20 @@ class DataTransferService:
             if talent_ids
             else []
         )
-        latest_result_by_context: dict[tuple[UUID, UUID], CalibrationResult] = {}
+        latest_tracking_by_nomination: dict[
+            UUID, CalibrationReadinessTracking
+        ] = {}
         for result in calibration_results:
-            latest_result_by_context.setdefault(
-                (result.position_id, result.talent_id),
-                result,
-            )
+            for tracking in sorted(
+                result.readiness_tracking,
+                key=lambda row: (row.updated_at, row.id),
+                reverse=True,
+            ):
+                if tracking.nomination_id is not None:
+                    latest_tracking_by_nomination.setdefault(
+                        tracking.nomination_id,
+                        tracking,
+                    )
 
         workbook = Workbook()
         position_sheet = workbook.active
@@ -593,21 +602,9 @@ class DataTransferService:
             contexts: list[Nomination | None] = [*active_nominations] or [None]
             for nomination in contexts:
                 position = nomination.position if nomination is not None else None
-                result = (
-                    latest_result_by_context.get((position.id, talent.id))
-                    if position is not None
-                    else None
-                )
                 tracking = (
-                    next(
-                        (
-                            row
-                            for row in result.readiness_tracking
-                            if row.nomination_id == nomination.id
-                        ),
-                        None,
-                    )
-                    if result is not None and nomination is not None
+                    latest_tracking_by_nomination.get(nomination.id)
+                    if nomination is not None
                     else None
                 )
                 assessment = talent.assessment

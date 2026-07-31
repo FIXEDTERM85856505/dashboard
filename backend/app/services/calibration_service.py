@@ -1,6 +1,6 @@
 from uuid import UUID, uuid4
 
-from sqlalchemy import exists, or_, select
+from sqlalchemy import and_, exists, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -267,6 +267,18 @@ class CalibrationService:
             if payload.assessment is not None:
                 self._save_assessment_in_transaction(
                     talent_id, payload.assessment, audit, actor, request_id
+                )
+            if (
+                payload.meeting_result is not None
+                and payload.meeting_result.readiness_tracking is not None
+            ):
+                self._save_successor_pool_readiness_tracking(
+                    talent_id,
+                    year,
+                    payload.meeting_result.readiness_tracking,
+                    audit,
+                    actor,
+                    request_id,
                 )
             self._commit()
         except Exception:
@@ -765,6 +777,123 @@ class CalibrationService:
         self.session.flush()
         self.session.expire(result, ["readiness_tracking"])
 
+    def _save_successor_pool_readiness_tracking(
+        self,
+        talent_id: UUID,
+        year: int,
+        rows: list[CalibrationReadinessTrackingData],
+        audit: AuditService,
+        actor: str,
+        request_id: str,
+    ) -> None:
+        if any(row.nomination_id is None for row in rows):
+            raise DomainConflict(
+                "TRACKING_NOMINATION_REQUIRED",
+                "Successor Pool 跟踪行必须关联岗位提名。",
+            )
+
+        nomination_ids = {
+            row.nomination_id for row in rows if row.nomination_id is not None
+        }
+        nominations = (
+            list(
+                self.session.scalars(
+                    select(Nomination)
+                    .join(Position, Nomination.position_id == Position.id)
+                    .where(
+                        Nomination.id.in_(nomination_ids),
+                        Nomination.talent_id == talent_id,
+                        Nomination.is_deleted.is_(False),
+                        Position.is_active.is_(True),
+                    )
+                    .with_for_update()
+                ).all()
+            )
+            if nomination_ids
+            else []
+        )
+        nominations_by_id = {nomination.id: nomination for nomination in nominations}
+        if set(nominations_by_id) != nomination_ids:
+            raise DomainNotFound(
+                "TRACKING_NOMINATION_NOT_FOUND",
+                "跟踪岗位不存在、已移除或不属于当前人才。",
+            )
+
+        rows_by_position: dict[
+            UUID, list[CalibrationReadinessTrackingData]
+        ] = {}
+        for row in rows:
+            nomination = nominations_by_id[row.nomination_id]
+            if nomination.readiness != row.readiness:
+                raise DomainConflict(
+                    "TRACKING_READINESS_MISMATCH",
+                    "跟踪行的 Readiness 与岗位提名不一致。",
+                )
+            rows_by_position.setdefault(nomination.position_id, []).append(row)
+
+        existing_results = list(
+            self.session.scalars(
+                select(CalibrationResult)
+                .where(
+                    CalibrationResult.talent_id == talent_id,
+                    CalibrationResult.calibration_year == year,
+                )
+                .with_for_update()
+            ).all()
+        )
+        results_by_position = {
+            result.position_id: result for result in existing_results
+        }
+        managed_position_ids = set(rows_by_position)
+        managed_position_ids.update(
+            result.position_id
+            for result in existing_results
+            if result.readiness_tracking
+        )
+
+        for position_id in sorted(managed_position_ids, key=str):
+            result = results_by_position.get(position_id)
+            desired_rows = rows_by_position.get(position_id, [])
+            if result is None:
+                result = CalibrationResult(
+                    position_id=position_id,
+                    talent_id=talent_id,
+                    calibration_year=year,
+                    version=1,
+                    updated_by=actor,
+                )
+                self.session.add(result)
+                before: dict[str, object] = {}
+                action = "CREATE"
+            else:
+                if result.meeting_status == "SUBMITTED":
+                    raise DomainConflict(
+                        "CALIBRATION_SUBMITTED_READ_ONLY",
+                        "校准结果已提交，重开前不能修改。",
+                    )
+                before = audit.snapshot(result, CALIBRATION_AUDIT_FIELDS)
+                result.version += 1
+                result.updated_by = actor
+                action = "UPDATE"
+            self.session.flush()
+            self._save_readiness_tracking(
+                result,
+                desired_rows,
+                audit,
+                actor,
+                request_id,
+                None,
+            )
+            audit.record(
+                "CALIBRATION_RESULT",
+                result.id,
+                action,
+                actor,
+                request_id,
+                before,
+                audit.snapshot(result, CALIBRATION_AUDIT_FIELDS),
+            )
+
     def _sync_nomination_notes(
         self,
         nominations: list[Nomination],
@@ -929,6 +1058,11 @@ class CalibrationService:
     ) -> CalibrationDetailRead:
         talent_read = CalibrationTalent.model_validate(talent, from_attributes=True)
         talent_read.local_id = talent.employee_ref
+        tracking_rows = self._readiness_tracking_for_talent(
+            talent.id,
+            year,
+            authorized_position_ids,
+        )
         return CalibrationDetailRead(
             position=CalibrationPosition.model_validate(position, from_attributes=True),
             talent=talent_read,
@@ -942,7 +1076,12 @@ class CalibrationService:
             ),
             assessment=self._assessment_read(assessment),
             checks=RuleService(self.session).talent_checks(talent, nominations, assessment),
-            meeting_result=self._draft_read(result, year, nominations),
+            meeting_result=self._draft_read(
+                result,
+                year,
+                nominations,
+                tracking_rows,
+            ),
         )
 
     def _talent_nominations(
@@ -981,6 +1120,77 @@ class CalibrationService:
             for nomination, position in self.session.execute(statement).all()
         ]
 
+    def _readiness_tracking_for_talent(
+        self,
+        talent_id: UUID,
+        year: int,
+        authorized_position_ids: frozenset[UUID] | None,
+    ) -> list[CalibrationReadinessTrackingData]:
+        statement = (
+            select(CalibrationReadinessTracking)
+            .join(
+                CalibrationResult,
+                CalibrationReadinessTracking.calibration_result_id
+                == CalibrationResult.id,
+            )
+            .outerjoin(
+                Nomination,
+                CalibrationReadinessTracking.nomination_id == Nomination.id,
+            )
+            .where(
+                CalibrationResult.talent_id == talent_id,
+                CalibrationResult.calibration_year == year,
+                or_(
+                    CalibrationReadinessTracking.nomination_id.is_(None),
+                    and_(
+                        Nomination.talent_id == talent_id,
+                        Nomination.is_deleted.is_(False),
+                    ),
+                ),
+            )
+            .order_by(
+                CalibrationReadinessTracking.updated_at.desc(),
+                CalibrationReadinessTracking.id.desc(),
+            )
+        )
+        if authorized_position_ids is not None:
+            statement = statement.where(
+                or_(
+                    and_(
+                        CalibrationReadinessTracking.nomination_id.is_(None),
+                        CalibrationResult.position_id.in_(
+                            authorized_position_ids
+                        ),
+                    ),
+                    Nomination.position_id.in_(authorized_position_ids),
+                )
+            )
+
+        selected_rows: dict[
+            tuple[str, UUID | ReadinessLevel],
+            CalibrationReadinessTrackingData,
+        ] = {}
+        for row in self.session.scalars(statement).all():
+            key: tuple[str, UUID | ReadinessLevel] = (
+                ("nomination", row.nomination_id)
+                if row.nomination_id is not None
+                else ("readiness", row.readiness)
+            )
+            selected_rows.setdefault(
+                key,
+                CalibrationReadinessTrackingData.model_validate(
+                    row,
+                    from_attributes=True,
+                ),
+            )
+        return sorted(
+            selected_rows.values(),
+            key=lambda row: (
+                list(ReadinessLevel).index(row.readiness),
+                str(row.nomination_id or ""),
+            ),
+        )
+
     @staticmethod
     def _assessment_read(assessment: TalentAssessment | None) -> AssessmentRead:
         if assessment is None:
@@ -992,6 +1202,7 @@ class CalibrationService:
         result: CalibrationResult | None,
         year: int,
         nominations: list[Nomination] | None = None,
+        tracking_rows: list[CalibrationReadinessTrackingData] | None = None,
     ) -> CalibrationDraftRead:
         fallback = next(
             (
@@ -1001,22 +1212,31 @@ class CalibrationService:
             ),
             None,
         )
+        if tracking_rows is None:
+            tracking_rows = (
+                [
+                    CalibrationReadinessTrackingData.model_validate(
+                        row,
+                        from_attributes=True,
+                    )
+                    for row in sorted(
+                        result.readiness_tracking,
+                        key=lambda item: (
+                            list(ReadinessLevel).index(item.readiness),
+                            str(item.nomination_id or ""),
+                        ),
+                    )
+                ]
+                if result is not None
+                else []
+            )
         if result is None:
             return CalibrationDraftRead(
                 calibration_year=year,
                 development_action=fallback,
+                readiness_tracking=tracking_rows or empty_readiness_tracking(),
             )
         draft = CalibrationDraftRead.model_validate(result, from_attributes=True)
-        tracking_rows = [
-            CalibrationReadinessTrackingData.model_validate(row, from_attributes=True)
-            for row in sorted(
-                result.readiness_tracking,
-                key=lambda item: (
-                    list(ReadinessLevel).index(item.readiness),
-                    str(item.nomination_id or ""),
-                ),
-            )
-        ]
         draft = draft.model_copy(
             update={
                 "readiness_tracking": tracking_rows or empty_readiness_tracking()

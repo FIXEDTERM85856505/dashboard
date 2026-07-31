@@ -1,7 +1,9 @@
 from concurrent.futures import ThreadPoolExecutor
-from uuid import uuid4
+from io import BytesIO
+from uuid import UUID, uuid4
 
 from fastapi.testclient import TestClient
+from openpyxl import load_workbook
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -430,6 +432,145 @@ def test_talent_card_saves_independent_tracking_rows_for_each_position(
         stored_rows = list(session.scalars(select(CalibrationReadinessTracking)).all())
     assert len(stored_rows) == 2
     assert {str(row.nomination_id) for row in stored_rows} == set(nomination_ids)
+
+
+def test_successor_pool_tracking_survives_reload_and_meeting_excel_export(
+    session_factory: sessionmaker[Session],
+) -> None:
+    context = seed_calibration_context(session_factory)
+    talent_id = UUID(context["talent_id"])
+    with session_factory() as session:
+        talent = session.get(Talent, talent_id)
+        assert talent is not None
+        talent.successor_no = "S-CALIBRATION-001"
+        session.commit()
+
+    card_url = f"/api/v1/talents/{talent_id}/successor-pool-card"
+    with TestClient(app) as client:
+        initial = client.get(card_url, params={"year": 2027})
+        assert initial.status_code == 200
+        assignments = {
+            item["position_code"]: item
+            for item in initial.json()["talent_nominations"]
+        }
+        assert set(assignments) == {
+            "AAA/CALIBRATION-001",
+            "BBB/CALIBRATION-002",
+        }
+
+        saved = client.put(
+            f"{card_url}/2027",
+            json={
+                "meeting_result": {
+                    "version": 0,
+                    "readiness_tracking": [
+                        {
+                            "readiness": "READY_NOW",
+                            "nomination_id": assignments[
+                                "AAA/CALIBRATION-001"
+                            ]["id"],
+                            "next_step_development": "Plan Alpha",
+                            "position_mapping": "Mapped Alpha",
+                            "movement_year": "2027",
+                            "follow_up_action": "Follow Alpha",
+                            "responsible": "Owner Alpha",
+                            "tracking_time": "2027-Q1",
+                        },
+                        {
+                            "readiness": "READY_NOW",
+                            "nomination_id": assignments[
+                                "BBB/CALIBRATION-002"
+                            ]["id"],
+                            "next_step_development": "Plan Beta",
+                            "position_mapping": "Mapped Beta",
+                            "movement_year": "2028",
+                            "follow_up_action": "Follow Beta",
+                            "responsible": "Owner Beta",
+                            "tracking_time": "2028-Q2",
+                        },
+                    ],
+                }
+            },
+        )
+        reloaded = client.get(card_url, params={"year": 2027})
+        exported = client.get("/api/v1/export/meeting-dashboard/excel")
+
+    assert saved.status_code == 200
+    assert reloaded.status_code == 200
+    saved_rows = {
+        row["nomination_id"]: row
+        for row in saved.json()["meeting_result"]["readiness_tracking"]
+    }
+    reloaded_rows = {
+        row["nomination_id"]: row
+        for row in reloaded.json()["meeting_result"]["readiness_tracking"]
+    }
+    assert reloaded_rows == saved_rows
+
+    with session_factory() as session:
+        stored_contexts = session.execute(
+            select(
+                CalibrationReadinessTracking.nomination_id,
+                CalibrationResult.position_id,
+                Nomination.position_id,
+            )
+            .join(
+                CalibrationResult,
+                CalibrationReadinessTracking.calibration_result_id
+                == CalibrationResult.id,
+            )
+            .join(
+                Nomination,
+                CalibrationReadinessTracking.nomination_id == Nomination.id,
+            )
+            .where(
+                CalibrationResult.talent_id == talent_id,
+                CalibrationResult.calibration_year == 2027,
+            )
+        ).all()
+    assert len(stored_contexts) == 2
+    assert all(
+        result_position_id == nomination_position_id
+        for _, result_position_id, nomination_position_id in stored_contexts
+    )
+
+    assert exported.status_code == 200
+    workbook = load_workbook(BytesIO(exported.content), data_only=True)
+    talent_sheet = workbook["Export-Talent"]
+    headers = [cell.value for cell in talent_sheet[1]]
+    exported_rows = [
+        dict(zip(headers, (cell.value for cell in row), strict=True))
+        for row in talent_sheet.iter_rows(min_row=2)
+        if row[2].value == "TEST-CALIBRATION-SECRET"
+    ]
+    workbook.close()
+    rows_by_position = {
+        row["Successor for Position"]: row for row in exported_rows
+    }
+    assert set(rows_by_position) == set(assignments)
+    expected_tracking = {
+        "AAA/CALIBRATION-001": {
+            "Next Step Development": "Plan Alpha",
+            "Position Mapping": "Mapped Alpha",
+            "Year of Movement(plan)": "2027",
+            "Follow Up Action": "Follow Alpha",
+            "Responsible": "Owner Alpha",
+            "Tracking Time": "2027-Q1",
+        },
+        "BBB/CALIBRATION-002": {
+            "Next Step Development": "Plan Beta",
+            "Position Mapping": "Mapped Beta",
+            "Year of Movement(plan)": "2028",
+            "Follow Up Action": "Follow Beta",
+            "Responsible": "Owner Beta",
+            "Tracking Time": "2028-Q2",
+        },
+    }
+    for position_code, expected in expected_tracking.items():
+        assert {
+            column: rows_by_position[position_code][column]
+            for column in expected
+        } == expected
 
 
 def test_incumbent_talent_card_concurrent_profile_writes_allow_one_winner(

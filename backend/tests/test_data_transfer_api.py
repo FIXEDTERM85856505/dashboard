@@ -418,7 +418,13 @@ def test_meeting_dashboard_export_uses_latest_persisted_fields(
             location="Test City",
             vacancy_risk=True,
         )
-        session.add_all([incumbent, talent, position])
+        legacy_tracking_parent = Position(
+            position_code="MEETING/LEGACY-TRACKING-PARENT",
+            position_name="Inactive legacy tracking parent",
+            division="TEST",
+            is_active=False,
+        )
+        session.add_all([incumbent, talent, position, legacy_tracking_parent])
         session.flush()
         position.incumbent_talent_id = incumbent.id
         assessment = TalentAssessment(
@@ -445,7 +451,9 @@ def test_meeting_dashboard_export_uses_latest_persisted_fields(
         session.add_all([assessment, nomination])
         session.flush()
         result = CalibrationResult(
-            position_id=position.id,
+            # Older Talent Card saves could attach a nomination's tracking row
+            # to the card's position result instead of the nomination position.
+            position_id=legacy_tracking_parent.id,
             talent_id=talent.id,
             calibration_year=2027,
             meeting_status="SUBMITTED",
