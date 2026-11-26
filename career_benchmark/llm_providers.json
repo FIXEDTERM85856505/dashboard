@@ -1,0 +1,96 @@
+[
+  {
+    "id": "gpt-4o",
+    "name": "GPT-4o",
+    "description": "OpenAI's most capable model",
+    "provider": "openai",
+    "base_url": "https://api.openai.com/v1",
+    "env_key": "OPENAI_API_KEY"
+  },
+  {
+    "id": "gpt-4o-mini",
+    "name": "GPT-4o Mini",
+    "description": "Fast and cost-effective",
+    "provider": "openai",
+    "base_url": "https://api.openai.com/v1",
+    "env_key": "OPENAI_API_KEY"
+  },
+  {
+    "id": "gemini-2.5-pro",
+    "name": "Gemini 2.5 Pro",
+    "description": "Google's stable advanced reasoning model",
+    "provider": "google",
+    "base_url": "https://generativelanguage.googleapis.com",
+    "env_key": "GOOGLE_API_KEY",
+    "thinking_level": "low"
+  },
+  {
+    "id": "gemini-3.7-flash",
+    "name": "Gemini 3.7 Flash",
+    "description": "Google's stable high-throughput model",
+    "provider": "google",
+    "base_url": "https://generativelanguage.googleapis.com",
+    "env_key": "GOOGLE_API_KEY",
+    "thinking_level": "low"
+  },
+  {
+    "id": "claude-sonnet-4-6",
+    "name": "Claude Sonnet 4.6",
+    "description": "Anthropic's balanced model",
+    "provider": "anthropic",
+    "base_url": "https://api.anthropic.com",
+    "env_key": "ANTHROPIC_API_KEY"
+  },
+  {
+    "id": "claude-haiku-4-5-20251001",
+    "name": "Claude Haiku 4.5",
+    "description": "Anthropic's fast model",
+    "provider": "anthropic",
+    "base_url": "https://api.anthropic.com",
+    "env_key": "ANTHROPIC_API_KEY"
+  },
+  {
+    "id": "MiniMax-M2.7",
+    "name": "MiniMax M2.7",
+    "description": "MiniMax's reasoning model",
+    "provider": "openai_compatible",
+    "base_url": "https://api.minimax.io/v1",
+    "env_key": "MINIMAX_API_KEY",
+    "min_temperature": 0.01,
+    "extra_body": {
+      "reasoning_split": true
+    }
+  },
+  {
+    "id": "deepseek-v4-flash",
+    "name": "DeepSeek V4 Flash",
+    "description": "DeepSeek's fast general-purpose model",
+    "provider": "openai_compatible",
+    "base_url": "https://api.deepseek.com/v1",
+    "env_key": "DEEPSEEK_API_KEY"
+  },
+  {
+    "id": "deepseek-v4-pro",
+    "name": "DeepSeek V4 Pro",
+    "description": "DeepSeek's advanced reasoning model",
+    "provider": "openai_compatible",
+    "base_url": "https://api.deepseek.com/v1",
+    "env_key": "DEEPSEEK_API_KEY"
+  },
+  {
+    "id": "qwen-plus",
+    "name": "Qwen Plus",
+    "description": "Alibaba's balanced model",
+    "provider": "openai_compatible",
+    "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "env_key": "DASHSCOPE_API_KEY"
+  },
+  {
+    "id": "kimi-k3",
+    "name": "Kimi K3",
+    "description": "Moonshot AI's current Kimi model",
+    "provider": "openai_compatible",
+    "base_url": "https://api.moonshot.cn/v1",
+    "env_key": "MOONSHOT_API_KEY"
+  }
+]

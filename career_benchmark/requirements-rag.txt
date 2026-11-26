@@ -1,0 +1,5 @@
+-r requirements.txt
+numpy>=1.26.0
+hnswlib>=0.8.0
+sentence-transformers>=5.4.0
+transformers>=4.51.0

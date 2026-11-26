@@ -1,7 +1,0 @@
-interface:
-  display_name: "Build SPL Dashboard"
-  short_description: "按阶段 Spec 构建和验证 SPL Dashboard"
-  default_prompt: "Use $build-spl-dashboard to implement and verify the next eligible SPL Dashboard spec."
-
-policy:
-  allow_implicit_invocation: true
