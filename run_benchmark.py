@@ -13,6 +13,10 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Sequence
 
+if __package__ in {None, ""}:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    __package__ = "career_benchmark"
+
 from .data import (
     Profile,
     Question,
@@ -110,7 +114,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--output-dir",
         type=Path,
-        help="Output directory; defaults to career_benchmark/outputs/<timestamp>.",
+        help="Output directory; defaults to outputs/<timestamp> beside this script.",
     )
     parser.add_argument(
         "--embedding-model",

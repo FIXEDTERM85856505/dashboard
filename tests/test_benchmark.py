@@ -62,8 +62,12 @@ from career_benchmark.scoring import (
     score_prediction,
 )
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 BENCHMARK_ROOT = Path(__file__).resolve().parents[1]
+REPOSITORY_ROOT = (
+    BENCHMARK_ROOT
+    if (BENCHMARK_ROOT / "career_benchmark.py").is_file()
+    else BENCHMARK_ROOT.parent
+)
 
 
 def make_question(

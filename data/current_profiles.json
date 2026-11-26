@@ -1,0 +1,4512 @@
+[
+  {
+    "profile_id": "P001",
+    "story": "This professional entered construction as a cadet with Hutchinson Builders while studying a Bachelor of Construction Management at UNSW. After progressing through graduate and project administrator roles at Built. and Goodman, this professional now serves as an Assistant Development Manager specialising in data centre development.",
+    "pathway": "cadet",
+    "education_level": "bachelor",
+    "experience_band": "mid",
+    "location": "NSW",
+    "character_name": "Developer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Cadet",
+      "Graduate",
+      "Project Administrator",
+      "Assistant Development Manager"
+    ],
+    "sector_tags": [
+      "Data Centres",
+      "Commercial"
+    ],
+    "company_types_held": [
+      "Tier 1 Contractor",
+      "Tier 2 Contractor",
+      "Developer"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Cadet",
+          "company": "Hutchinson Builders",
+          "years": 2.8,
+          "current": false
+        },
+        {
+          "role": "Graduate",
+          "company": "Built.",
+          "years": 1.2,
+          "current": false
+        },
+        {
+          "role": "Project Administrator",
+          "company": "Goodman",
+          "years": 3.2,
+          "current": false
+        },
+        {
+          "role": "Assistant Development Manager, Data Centres",
+          "company": "Goodman",
+          "years": 1.7,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (1).pdf"
+  },
+  {
+    "profile_id": "P002",
+    "story": "This professional is currently studying a Bachelor of Construction Management at UNSW while simultaneously running a property development company as CEO. With early experience as an administrative assistant at Goh Property Development and an information analyst role at Property Council of Australia, this professional has quickly moved into self-employed property development.",
+    "pathway": "student_current",
+    "education_level": "bachelor",
+    "experience_band": "entry",
+    "location": "NSW",
+    "character_name": "Developer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Administrative Assistant",
+      "Information Analyst",
+      "CEO",
+      "Property Developer"
+    ],
+    "sector_tags": [
+      "Residential",
+      "Property Development"
+    ],
+    "company_types_held": [
+      "Developer",
+      "Industry Body",
+      "SME Builder"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Administrative Assistant",
+          "company": "Goh Property Development",
+          "years": 0.3,
+          "current": false
+        },
+        {
+          "role": "Information Analyst",
+          "company": "Property Council of Australia",
+          "years": 1.2,
+          "current": false
+        },
+        {
+          "role": "Property Developer",
+          "company": "Property Development",
+          "years": 2.3,
+          "current": true
+        },
+        {
+          "role": "CEO",
+          "company": "LIVECO PTY LTD",
+          "years": 1.1,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (2).pdf"
+  },
+  {
+    "profile_id": "P003",
+    "story": "This professional is an award-winning design manager with 15+ years of experience across infrastructure, commercial, healthcare, education and aviation sectors. Starting as an Interior Design Manager internationally, this professional transitioned into construction design management in Australia, working with firms including Paynter Dixon, BINAH, and currently Decode Group.",
+    "pathway": "lateral_industry",
+    "education_level": "bachelor",
+    "experience_band": "senior",
+    "location": "NSW",
+    "character_name": "Architect",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Interior Design Manager",
+      "Senior Designer",
+      "Project Manager",
+      "Design Coordinator",
+      "Design Manager"
+    ],
+    "sector_tags": [
+      "Infrastructure",
+      "Commercial",
+      "Healthcare",
+      "Education",
+      "Aviation"
+    ],
+    "company_types_held": [
+      "Tier 2 Contractor",
+      "Design Consultancy",
+      "International Firm"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Interior Design Manager",
+          "company": "Dar Al-Handasah",
+          "years": 4.1,
+          "current": false
+        },
+        {
+          "role": "Director",
+          "company": "Precise",
+          "years": 2.1,
+          "current": false
+        },
+        {
+          "role": "Senior Designer",
+          "company": "KannFinch",
+          "years": 1.0,
+          "current": false
+        },
+        {
+          "role": "Project Manager",
+          "company": "PRAXIS cx",
+          "years": 0.8,
+          "current": false
+        },
+        {
+          "role": "Senior Designer Team Leader",
+          "company": "MODE Design",
+          "years": 2.3,
+          "current": false
+        },
+        {
+          "role": "Senior Associate/Design Team Leader",
+          "company": "CUSTANCE",
+          "years": 0.6,
+          "current": false
+        },
+        {
+          "role": "Design Coordinator",
+          "company": "Paynter Dixon",
+          "years": 1.8,
+          "current": false
+        },
+        {
+          "role": "Design Manager",
+          "company": "Paynter Dixon",
+          "years": 1.1,
+          "current": false
+        },
+        {
+          "role": "Design Manager",
+          "company": "BINAH",
+          "years": 0.8,
+          "current": false
+        },
+        {
+          "role": "Design Manager Construction",
+          "company": "Decode Group",
+          "years": 1.6,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (3).pdf"
+  },
+  {
+    "profile_id": "P004",
+    "story": "This professional completed both a Bachelor and Master of Construction Project Management at UNSW, entering the industry as a cadet project manager at A&R Khoury & Co before progressing to Project Manager at Newbuild Developments, where this professional has been delivering projects for over three years.",
+    "pathway": "cadet",
+    "education_level": "masters",
+    "experience_band": "mid",
+    "location": "NSW",
+    "character_name": "Project Leader",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Cadet Project Manager",
+      "Project Manager"
+    ],
+    "sector_tags": [
+      "Residential",
+      "Commercial"
+    ],
+    "company_types_held": [
+      "SME Builder",
+      "Developer"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Cadet Project Manager",
+          "company": "A&R Khoury & Co Pty Ltd",
+          "years": 1.5,
+          "current": false
+        },
+        {
+          "role": "Project Manager",
+          "company": "Newbuild Developments Pty Ltd",
+          "years": 3.6,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (4).pdf"
+  },
+  {
+    "profile_id": "P005",
+    "story": "This professional began as an undergraduate site engineer at Lendlease working on the Barangaroo Tower 1 project, progressing through site engineer, assistant development manager, and development manager roles across Landmark Group, Landcom, and Coronation Property before founding Elyssium as Director.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor",
+    "experience_band": "senior",
+    "location": "NSW",
+    "character_name": "Developer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Undergraduate Site Engineer",
+      "Site Engineer",
+      "Assistant Development Manager",
+      "Development Manager",
+      "Director"
+    ],
+    "sector_tags": [
+      "Commercial",
+      "Residential",
+      "Infrastructure"
+    ],
+    "company_types_held": [
+      "Tier 1 Contractor",
+      "Government",
+      "Developer",
+      "Own Firm"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Undergraduate Site Engineer",
+          "company": "Lendlease",
+          "years": 1.3,
+          "current": false
+        },
+        {
+          "role": "Site Engineer",
+          "company": "Lendlease",
+          "years": 1.2,
+          "current": false
+        },
+        {
+          "role": "Assistant Development Manager",
+          "company": "Landmark Group Australia",
+          "years": 0.9,
+          "current": false
+        },
+        {
+          "role": "Development Manager",
+          "company": "Landcom",
+          "years": 1.1,
+          "current": false
+        },
+        {
+          "role": "Development Manager",
+          "company": "Coronation Property",
+          "years": 2.5,
+          "current": false
+        },
+        {
+          "role": "Director",
+          "company": "Elyssium",
+          "years": 4.9,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (5).pdf"
+  },
+  {
+    "profile_id": "P006",
+    "story": "This professional is a quantity surveyor with experience across residential, retail, defence, commercial, aged care, industrial and land subdivision projects. Starting as an intern QS at Osborne+Song, this professional progressed through junior and assistant cost manager roles before becoming a Cost Manager at Arcadis, working on major defence and metro projects.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor",
+    "experience_band": "mid",
+    "location": "NSW",
+    "character_name": "Cost Planner",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Internship Quantity Surveyor",
+      "Junior Quantity Surveyor",
+      "Assistant Cost Manager",
+      "Cost Manager"
+    ],
+    "sector_tags": [
+      "Defence",
+      "Commercial",
+      "Residential",
+      "Infrastructure"
+    ],
+    "company_types_held": [
+      "QS Consultancy",
+      "Tier 1 Consultancy"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Internship Quantity Surveyor",
+          "company": "Osborne+Song",
+          "years": 0.5,
+          "current": false
+        },
+        {
+          "role": "Junior Quantity Surveyor",
+          "company": "Osborne+Song",
+          "years": 0.8,
+          "current": false
+        },
+        {
+          "role": "Junior Quantity Surveyor",
+          "company": "Hugh B Gage Pty Ltd",
+          "years": 1.3,
+          "current": false
+        },
+        {
+          "role": "Assistant Cost Manager",
+          "company": "Turner & Townsend",
+          "years": 1.5,
+          "current": false
+        },
+        {
+          "role": "Cost Manager",
+          "company": "Arcadis",
+          "years": 1.7,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (6).pdf"
+  },
+  {
+    "profile_id": "P007",
+    "story": "This professional combined hands-on trade experience as a leading hand in formwork with contract administration at PIMAS GALE, before moving into a junior project manager role at Nazero Constructions. Currently pursuing an Honours degree in Building at UNSW alongside industry work.",
+    "pathway": "trade_to_office",
+    "education_level": "bachelor",
+    "experience_band": "entry",
+    "location": "NSW",
+    "character_name": "Project Leader",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Contract Administrator",
+      "Leading Hand",
+      "Junior Project Manager"
+    ],
+    "sector_tags": [
+      "Residential",
+      "Commercial"
+    ],
+    "company_types_held": [
+      "SME Builder",
+      "Subcontractor"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Contract Administrator",
+          "company": "PIMAS GALE",
+          "years": 1.1,
+          "current": false
+        },
+        {
+          "role": "Leading Hand",
+          "company": "Summit Form PTY LTD",
+          "years": 0.8,
+          "current": false
+        },
+        {
+          "role": "Junior Project Manager",
+          "company": "Nazero Constructions",
+          "years": 1.8,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (7).pdf"
+  },
+  {
+    "profile_id": "P008",
+    "story": "This professional entered the construction industry as a cadet at Built., progressing through site engineer and assistant project manager roles. After a brief stint as Assistant Project Manager at Unispace, this professional returned to Built. as a Site Engineer, demonstrating a strong commitment to on-site project delivery.",
+    "pathway": "cadet",
+    "education_level": "bachelor",
+    "experience_band": "entry",
+    "location": "NSW",
+    "character_name": "Engineer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Contract Administrator",
+      "Cadet",
+      "Site Engineer",
+      "Assistant Project Manager"
+    ],
+    "sector_tags": [
+      "Commercial",
+      "Fitout"
+    ],
+    "company_types_held": [
+      "Tier 2 Contractor",
+      "Subcontractor",
+      "Fitout Contractor"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Contract Administrator",
+          "company": "Revolution Painters & Decorators Pty Ltd",
+          "years": 1.0,
+          "current": false
+        },
+        {
+          "role": "Cadet",
+          "company": "Built.",
+          "years": 2.3,
+          "current": false
+        },
+        {
+          "role": "Site Engineer",
+          "company": "Built.",
+          "years": 0.3,
+          "current": false
+        },
+        {
+          "role": "Assistant Project Manager",
+          "company": "Unispace",
+          "years": 0.8,
+          "current": false
+        },
+        {
+          "role": "Site Engineer",
+          "company": "Built.",
+          "years": 1.1,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (8).pdf"
+  },
+  {
+    "profile_id": "P009",
+    "story": "This professional started as a project manager at Environet Consultancy before moving into contracts administration at Winchester Homes. After completing a Master of Property and Development at UNSW, this professional transitioned into development management, progressing from assistant to Development Manager at PERIFA.",
+    "pathway": "graduate_program",
+    "education_level": "masters",
+    "experience_band": "senior",
+    "location": "NSW",
+    "character_name": "Developer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Project Manager",
+      "Contracts Administrator",
+      "Assistant Development Manager",
+      "Development Manager"
+    ],
+    "sector_tags": [
+      "Residential",
+      "Commercial"
+    ],
+    "company_types_held": [
+      "Consultancy",
+      "SME Builder",
+      "Developer"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Project Manager",
+          "company": "Environet Consultancy Pty Ltd",
+          "years": 2.7,
+          "current": false
+        },
+        {
+          "role": "Contracts Administrator",
+          "company": "Winchester Homes",
+          "years": 2.6,
+          "current": false
+        },
+        {
+          "role": "Assistant Development Manager",
+          "company": "Britely Property Group",
+          "years": 2.4,
+          "current": false
+        },
+        {
+          "role": "Development Manager",
+          "company": "PERIFA",
+          "years": 4.8,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (9).pdf"
+  },
+  {
+    "profile_id": "P010",
+    "story": "This professional has over 16 years of construction experience, starting as a contracts administrator and estimator before progressing through project engineer, project manager, and client-side roles. Now a Project Director at Metem, this professional has delivered award-winning commercial fitout projects valued at over $70M.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor",
+    "experience_band": "executive",
+    "location": "NSW",
+    "character_name": "Project Leader",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Contracts Administrator",
+      "Estimator",
+      "Project Engineer",
+      "Client Side Project Manager",
+      "Project Manager",
+      "Senior Project Manager",
+      "Project Director"
+    ],
+    "sector_tags": [
+      "Commercial",
+      "Fitout",
+      "Defence",
+      "Infrastructure",
+      "Healthcare"
+    ],
+    "company_types_held": [
+      "Tier 2 Contractor",
+      "Fitout Contractor",
+      "Tier 1 Consultancy",
+      "PPP Alliance"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Contracts Administrator / Estimator",
+          "company": "Main",
+          "years": 2.3,
+          "current": false
+        },
+        {
+          "role": "Project Engineer",
+          "company": "Infrashore PPP Alliance",
+          "years": 2.7,
+          "current": false
+        },
+        {
+          "role": "Client Side Project Manager",
+          "company": "JLL",
+          "years": 1.6,
+          "current": false
+        },
+        {
+          "role": "Project Manager",
+          "company": "MPA",
+          "years": 4.7,
+          "current": false
+        },
+        {
+          "role": "Senior Project Manager",
+          "company": "Intermain",
+          "years": 1.3,
+          "current": false
+        },
+        {
+          "role": "Project Director",
+          "company": "Intermain",
+          "years": 0.8,
+          "current": false
+        },
+        {
+          "role": "Senior Project Manager",
+          "company": "Metem",
+          "years": 2.7,
+          "current": false
+        },
+        {
+          "role": "Project Director",
+          "company": "Metem",
+          "years": 0.5,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (10).pdf"
+  },
+  {
+    "profile_id": "P011",
+    "story": "This professional began as a site manager at a residential renovation company while studying construction management at UNSW. After graduating, this professional joined Probuild as a site engineer and then moved to Ultra Building Co, progressing from site engineer through to project manager over four years.",
+    "pathway": "cadet",
+    "education_level": "bachelor",
+    "experience_band": "mid",
+    "location": "NSW",
+    "character_name": "Project Leader",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Site Manager",
+      "Site Engineer",
+      "Project Engineer",
+      "Senior Project Engineer",
+      "Project Manager"
+    ],
+    "sector_tags": [
+      "Residential",
+      "Commercial"
+    ],
+    "company_types_held": [
+      "SME Builder",
+      "Tier 1 Contractor",
+      "Tier 2 Contractor"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Site Manager",
+          "company": "Fresh Bathroom and Kitchen Renovations",
+          "years": 2.8,
+          "current": false
+        },
+        {
+          "role": "Site Engineer",
+          "company": "Probuild Constructions",
+          "years": 1.1,
+          "current": false
+        },
+        {
+          "role": "Site Engineer",
+          "company": "Ultra Building Co",
+          "years": 1.6,
+          "current": false
+        },
+        {
+          "role": "Project Engineer",
+          "company": "Ultra Building Co",
+          "years": 1.1,
+          "current": false
+        },
+        {
+          "role": "Senior Project Engineer",
+          "company": "Ultra Building Co",
+          "years": 0.5,
+          "current": false
+        },
+        {
+          "role": "Project Manager",
+          "company": "Ultra Building Co",
+          "years": 1.4,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (11).pdf"
+  },
+  {
+    "profile_id": "P012",
+    "story": "This professional entered construction as a project coordinator at GANELLEN on a $150M redevelopment, then gained quantity surveying experience at Mirvac and Donald Cant Watts Corke. Now a Senior Quantity Surveyor at Berco Consulting, this professional has managed cost planning across projects ranging from under $1M to over $300M.",
+    "pathway": "cadet",
+    "education_level": "bachelor",
+    "experience_band": "mid",
+    "location": "NSW",
+    "character_name": "Cost Planner",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Project Coordinator",
+      "Building Cadet",
+      "Cadet Quantity Surveyor",
+      "Quantity Surveyor",
+      "Senior Quantity Surveyor"
+    ],
+    "sector_tags": [
+      "Commercial",
+      "Residential",
+      "Hospitality"
+    ],
+    "company_types_held": [
+      "Tier 1 Contractor",
+      "Tier 2 Contractor",
+      "QS Consultancy"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Project Coordinator",
+          "company": "GANELLEN",
+          "years": 1.3,
+          "current": false
+        },
+        {
+          "role": "Building Cadet",
+          "company": "Mirvac",
+          "years": 0.6,
+          "current": false
+        },
+        {
+          "role": "Cadet Quantity Surveyor",
+          "company": "Donald Cant Watts Corke",
+          "years": 1.0,
+          "current": false
+        },
+        {
+          "role": "Quantity Surveyor",
+          "company": "Donald Cant Watts Corke",
+          "years": 1.8,
+          "current": false
+        },
+        {
+          "role": "Senior Quantity Surveyor",
+          "company": "Berco Consulting",
+          "years": 1.3,
+          "current": false
+        },
+        {
+          "role": "Senior Quantity Surveyor",
+          "company": "Berco Consulting",
+          "years": 3.2,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (12).pdf"
+  },
+  {
+    "profile_id": "P013",
+    "story": "This professional transitioned from government and program coordination roles into construction contract management through a Master of Construction Management at UNSW. After contract administration roles at CPB Contractors and Samsung C&T, this professional now leads commercial management for major water infrastructure projects at Sydney Water.",
+    "pathway": "lateral_industry",
+    "education_level": "masters",
+    "experience_band": "senior",
+    "location": "NSW",
+    "character_name": "Cost Planner",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Project Reporting & Risk Officer",
+      "Contract Administrator",
+      "Senior Contract Management Officer",
+      "Contract Manager",
+      "Senior Commercial Manager"
+    ],
+    "sector_tags": [
+      "Infrastructure",
+      "Water",
+      "Transport"
+    ],
+    "company_types_held": [
+      "Tier 1 Contractor",
+      "Government",
+      "International Contractor"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Project Reporting & Risk Officer",
+          "company": "CPB Contractors",
+          "years": 1.0,
+          "current": false
+        },
+        {
+          "role": "Contract Administrator",
+          "company": "CPB Contractors",
+          "years": 2.2,
+          "current": false
+        },
+        {
+          "role": "Contract Administrator",
+          "company": "Samsung C&T Corporation",
+          "years": 1.7,
+          "current": false
+        },
+        {
+          "role": "Senior Contract Management Officer",
+          "company": "Sydney Water",
+          "years": 3.5,
+          "current": false
+        },
+        {
+          "role": "Contract Manager",
+          "company": "Sydney Water",
+          "years": 1.9,
+          "current": false
+        },
+        {
+          "role": "Senior Commercial Manager",
+          "company": "Sydney Water",
+          "years": 0.2,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (13).pdf"
+  },
+  {
+    "profile_id": "P014",
+    "story": "This professional started as an assistant quantity surveyor at MBMpl Pty Ltd while completing a Bachelor of Construction Management at UNSW. Progressing steadily through QS roles, this professional now serves as Executive Quantity Surveyor at Genus Advisory, specialising in health infrastructure and education projects valued up to $470M.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor",
+    "experience_band": "mid",
+    "location": "NSW",
+    "character_name": "Cost Planner",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Assistant Quantity Surveyor",
+      "Quantity Surveyor",
+      "Project Quantity Surveyor",
+      "Senior Quantity Surveyor",
+      "Executive Quantity Surveyor"
+    ],
+    "sector_tags": [
+      "Healthcare",
+      "Education"
+    ],
+    "company_types_held": [
+      "QS Consultancy"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Assistant Quantity Surveyor",
+          "company": "MBMpl Pty Ltd",
+          "years": 1.5,
+          "current": false
+        },
+        {
+          "role": "Quantity Surveyor",
+          "company": "MBMpl Pty Ltd",
+          "years": 1.3,
+          "current": false
+        },
+        {
+          "role": "Quantity Surveyor",
+          "company": "Genus Advisory",
+          "years": 0.9,
+          "current": false
+        },
+        {
+          "role": "Project Quantity Surveyor",
+          "company": "Genus Advisory",
+          "years": 0.7,
+          "current": false
+        },
+        {
+          "role": "Senior Quantity Surveyor",
+          "company": "Genus Advisory",
+          "years": 2.6,
+          "current": false
+        },
+        {
+          "role": "Executive Quantity Surveyor",
+          "company": "Genus Advisory",
+          "years": 1.3,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (14).pdf"
+  },
+  {
+    "profile_id": "P015",
+    "story": "This professional started in construction as a formworker and steel fixer at Hyform Group before moving into contract administration at Reitsma Constructions, where this professional has spent over 10 years progressing to Project Manager. A trade-to-office pathway combined with a Bachelor of Construction Management from UNSW.",
+    "pathway": "trade_to_office",
+    "education_level": "bachelor",
+    "experience_band": "senior",
+    "location": "NSW",
+    "character_name": "Project Leader",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Formworker / Steel Fixer",
+      "Contract Administrator",
+      "Project Manager"
+    ],
+    "sector_tags": [
+      "Commercial",
+      "Residential"
+    ],
+    "company_types_held": [
+      "Subcontractor",
+      "Tier 2 Contractor"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Formworker / Steel Fixer",
+          "company": "Hyform Group",
+          "years": 2.2,
+          "current": false
+        },
+        {
+          "role": "Contract Administrator",
+          "company": "Reitsma Constructions Pty Ltd",
+          "years": 4.7,
+          "current": false
+        },
+        {
+          "role": "Project Manager",
+          "company": "Reitsma Constructions Pty Ltd",
+          "years": 5.6,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (15).pdf"
+  },
+  {
+    "profile_id": "P016",
+    "story": "This professional has over 20 years of construction experience, starting as a contract manager at Buildcorp for over 12 years before joining Hutchinson Builders, where this professional rose from project engineer to senior project manager. Now at Goodman as Senior Project Manager for data centre delivery.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor",
+    "experience_band": "executive",
+    "location": "NSW",
+    "character_name": "Project Leader",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Contract Manager",
+      "Project Engineer",
+      "Project Manager",
+      "Senior Project Manager"
+    ],
+    "sector_tags": [
+      "Commercial",
+      "Data Centres"
+    ],
+    "company_types_held": [
+      "Tier 2 Contractor",
+      "Developer"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Contract Manager",
+          "company": "Buildcorp Group Pty Ltd",
+          "years": 12.5,
+          "current": false
+        },
+        {
+          "role": "Project Engineer",
+          "company": "Hutchinson Builders",
+          "years": 2.3,
+          "current": false
+        },
+        {
+          "role": "Project Manager",
+          "company": "Hutchinson Builders",
+          "years": 4.8,
+          "current": false
+        },
+        {
+          "role": "Senior Project Manager",
+          "company": "Hutchinson Builders",
+          "years": 1.8,
+          "current": false
+        },
+        {
+          "role": "Senior Project Manager",
+          "company": "Goodman",
+          "years": 1.2,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (16).pdf"
+  },
+  {
+    "profile_id": "P017",
+    "story": "This professional specialises in building regulations and BCA consultancy, starting as an assistant building regulations consultant at Steve Watson & Partners while studying at UNSW. After gaining building surveyor experience at McKenzie Group, this professional returned to Steve Watson & Partners as a Senior Building Regulations Consultant.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor",
+    "experience_band": "mid",
+    "location": "NSW",
+    "character_name": "Code Inspector",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Assistant Building Regulations Consultant",
+      "Building Regulations Consultant",
+      "Building Surveyor",
+      "Senior Building Regulations Consultant"
+    ],
+    "sector_tags": [
+      "Commercial",
+      "Residential",
+      "Regulatory"
+    ],
+    "company_types_held": [
+      "Consultancy"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Assistant Building Regulations Consultant",
+          "company": "Steve Watson & Partners",
+          "years": 2.0,
+          "current": false
+        },
+        {
+          "role": "Building Regulations Consultant",
+          "company": "Steve Watson & Partners",
+          "years": 2.0,
+          "current": false
+        },
+        {
+          "role": "Building Surveyor",
+          "company": "McKenzie Group Consulting",
+          "years": 0.8,
+          "current": false
+        },
+        {
+          "role": "Senior Building Regulations Consultant",
+          "company": "Steve Watson & Partners",
+          "years": 4.8,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (17).pdf"
+  },
+  {
+    "profile_id": "P018",
+    "story": "This professional began as a junior site engineer at Cubic during university, progressing to site engineer and contracts admin. After graduating with a Bachelor of Construction Management from UNSW, this professional founded BuildConsult as Director and Commercial Manager, running the business for over four years.",
+    "pathway": "self_employed",
+    "education_level": "bachelor",
+    "experience_band": "mid",
+    "location": "NSW",
+    "character_name": "Developer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Junior Site Engineer",
+      "Site Engineer & Contracts Admin",
+      "Director - Commercial Manager"
+    ],
+    "sector_tags": [
+      "Commercial",
+      "Residential"
+    ],
+    "company_types_held": [
+      "Tier 2 Contractor",
+      "Own Firm"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Junior Site Engineer",
+          "company": "Cubic",
+          "years": 2.5,
+          "current": false
+        },
+        {
+          "role": "Site Engineer & Contracts Admin",
+          "company": "Cubic",
+          "years": 0.3,
+          "current": false
+        },
+        {
+          "role": "Director - Commercial Manager",
+          "company": "BuildConsult",
+          "years": 4.5,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (18).pdf"
+  },
+  {
+    "profile_id": "P019",
+    "story": "This professional holds a Master of Project Management from UNSW and has built an 11-year career at Thirdi Group, rising from junior project manager to development manager for residential projects. In parallel, this professional launched Forma Property Group as Managing Director, overseeing property development in Sydney.",
+    "pathway": "graduate_program",
+    "education_level": "masters",
+    "experience_band": "executive",
+    "location": "NSW",
+    "character_name": "Developer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Junior Project Manager",
+      "Project Manager",
+      "Development Manager",
+      "Managing Director"
+    ],
+    "sector_tags": [
+      "Residential",
+      "Property Development"
+    ],
+    "company_types_held": [
+      "Developer",
+      "Own Firm"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Junior Project Manager",
+          "company": "Thirdi Group",
+          "years": 1.1,
+          "current": false
+        },
+        {
+          "role": "Project Manager",
+          "company": "Thirdi Group",
+          "years": 5.9,
+          "current": false
+        },
+        {
+          "role": "Development Manager - Residential",
+          "company": "Thirdi Group",
+          "years": 4.9,
+          "current": true
+        },
+        {
+          "role": "Managing Director",
+          "company": "Forma Property Group",
+          "years": 3.8,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (19).pdf"
+  },
+  {
+    "profile_id": "P020",
+    "story": "This professional started as a leading hand on construction sites before completing a Bachelor of Construction Management at UNSW. Transitioning to contract administration across several firms including SX Projects and Scentre Group, this professional rose through the ranks at Paynter Dixon to become Commercial Manager.",
+    "pathway": "trade_to_office",
+    "education_level": "bachelor",
+    "experience_band": "senior",
+    "location": "NSW",
+    "character_name": "Cost Planner",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Leading Hand",
+      "Contracts Administrator",
+      "Senior Contract Administrator",
+      "Contracts Manager",
+      "Commercial Manager"
+    ],
+    "sector_tags": [
+      "Commercial",
+      "Retail",
+      "Fitout"
+    ],
+    "company_types_held": [
+      "Subcontractor",
+      "Tier 2 Contractor",
+      "Retail Owner"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Leading Hand",
+          "company": "Team City Constructions",
+          "years": 0.5,
+          "current": false
+        },
+        {
+          "role": "Leading Hand",
+          "company": "Hyper Constructions",
+          "years": 0.5,
+          "current": false
+        },
+        {
+          "role": "Contracts Administrator",
+          "company": "SX Projects Pty Ltd",
+          "years": 6.5,
+          "current": false
+        },
+        {
+          "role": "Contract Administrator",
+          "company": "Scentre Group",
+          "years": 1.5,
+          "current": false
+        },
+        {
+          "role": "Contracts Administrator",
+          "company": "Bower Projects Australia Pty Ltd",
+          "years": 1.0,
+          "current": false
+        },
+        {
+          "role": "Senior Contract Administrator",
+          "company": "Paynter Dixon",
+          "years": 0.8,
+          "current": false
+        },
+        {
+          "role": "Contracts Manager",
+          "company": "Paynter Dixon",
+          "years": 2.8,
+          "current": false
+        },
+        {
+          "role": "Commercial Manager",
+          "company": "Paynter Dixon",
+          "years": 5.8,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (20).pdf"
+  },
+  {
+    "profile_id": "P021",
+    "story": "This professional has over 40 years in construction, beginning with a civil engineering degree from UNSW followed by a Master of Construction Management. After 30 years at Leighton Contractors as Building Manager and 6 years as Operations Manager at Watpac, this professional now works as a self-employed construction management consultant.",
+    "pathway": "graduate_program",
+    "education_level": "masters",
+    "experience_band": "executive",
+    "location": "QLD",
+    "character_name": "Project Leader",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Building Manager",
+      "Operations Manager",
+      "Construction Management Consultant"
+    ],
+    "sector_tags": [
+      "Commercial",
+      "Defence",
+      "Education",
+      "Residential",
+      "Aviation"
+    ],
+    "company_types_held": [
+      "Tier 1 Contractor",
+      "Own Firm"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Building Manager",
+          "company": "Leighton Contractors",
+          "years": 30.1,
+          "current": false
+        },
+        {
+          "role": "Operations Manager",
+          "company": "Watpac Limited",
+          "years": 6.4,
+          "current": false
+        },
+        {
+          "role": "Construction Management Consultant",
+          "company": "Self-employed",
+          "years": 3.8,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (21).pdf"
+  },
+  {
+    "profile_id": "P022",
+    "story": "This professional started as a construction cadet at Topone Project Management before joining John Holland as a graduate engineer working on major projects like the Green Square Library and Macquarie Park Building C. This professional then founded N M Projects as Director, running it for nearly 6 years.",
+    "pathway": "cadet",
+    "education_level": "bachelor",
+    "experience_band": "senior",
+    "location": "NSW",
+    "character_name": "Developer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Construction Cadet",
+      "Undergraduate",
+      "Graduate Engineer",
+      "Site Engineer",
+      "Director"
+    ],
+    "sector_tags": [
+      "Commercial",
+      "Residential",
+      "Public"
+    ],
+    "company_types_held": [
+      "SME Builder",
+      "Tier 1 Contractor",
+      "Own Firm"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Construction Cadet",
+          "company": "Topone Project Management",
+          "years": 2.8,
+          "current": false
+        },
+        {
+          "role": "Undergraduate",
+          "company": "Gartner Rose Pty Ltd",
+          "years": 1.1,
+          "current": false
+        },
+        {
+          "role": "Graduate Engineer",
+          "company": "John Holland",
+          "years": 1.8,
+          "current": false
+        },
+        {
+          "role": "Site Engineer",
+          "company": "John Holland",
+          "years": 1.9,
+          "current": false
+        },
+        {
+          "role": "Director",
+          "company": "N M Projects",
+          "years": 5.9,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (22).pdf"
+  },
+  {
+    "profile_id": "P023",
+    "story": "This professional entered the industry as a cadet/graduate/site engineer at Multiplex, spending nearly 5 years before moving to a project management role at Macquarie University. Now serving as Construction Manager at both Pellam Construction and Volo Projects, this professional has over 15 years of building experience.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor",
+    "experience_band": "senior",
+    "location": "NSW",
+    "character_name": "Project Leader",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Cadet/Graduate/Site Engineer",
+      "Project Manager",
+      "Construction Manager"
+    ],
+    "sector_tags": [
+      "Commercial",
+      "Education",
+      "Residential"
+    ],
+    "company_types_held": [
+      "Tier 1 Contractor",
+      "University/Client",
+      "SME Builder"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Cadet/Graduate/Site Engineer",
+          "company": "Multiplex",
+          "years": 4.8,
+          "current": false
+        },
+        {
+          "role": "Project Manager",
+          "company": "Macquarie University",
+          "years": 3.0,
+          "current": false
+        },
+        {
+          "role": "Construction Manager",
+          "company": "Pellam Construction",
+          "years": 9.6,
+          "current": true
+        },
+        {
+          "role": "Construction Manager",
+          "company": "Volo Projects",
+          "years": 3.3,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (23).pdf"
+  },
+  {
+    "profile_id": "P024",
+    "story": "This professional founded MPA in 1999 after working as an estimator at Barker Construction Services and as a project manager and contracts manager at Buildcorp. Over 25 years, this professional built MPA into a respected commercial fitout firm, driven by a passion for team development and client experience.",
+    "pathway": "self_employed",
+    "education_level": "bachelor",
+    "experience_band": "executive",
+    "location": "NSW",
+    "character_name": "Developer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Estimator",
+      "Project Manager",
+      "Contracts Manager",
+      "Founding Director"
+    ],
+    "sector_tags": [
+      "Commercial",
+      "Fitout"
+    ],
+    "company_types_held": [
+      "Tier 2 Contractor",
+      "Own Firm"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Estimator",
+          "company": "Barker Construction Services",
+          "years": 1.6,
+          "current": false
+        },
+        {
+          "role": "Project Manager, Contracts Manager",
+          "company": "Buildcorp",
+          "years": 3.0,
+          "current": false
+        },
+        {
+          "role": "Founding Director",
+          "company": "MPA",
+          "years": 25.3,
+          "current": false
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (24).pdf"
+  },
+  {
+    "profile_id": "P025",
+    "story": "This professional has over 35 years in the construction industry, starting as a cadet and site clerk before progressing through contract administration, project management and construction management at firms like Brookfield Multiplex and Hutchinson Builders. Now serving as Construction Director at Builtcom, leading all aspects of construction delivery.",
+    "pathway": "cadet",
+    "education_level": "bachelor",
+    "experience_band": "executive",
+    "location": "NSW",
+    "character_name": "Project Leader",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Cadet",
+      "Site Clerk",
+      "Contract Administrator",
+      "Project Manager",
+      "Construction Manager",
+      "Director of Operations",
+      "Project Director",
+      "Team Leader",
+      "Business and Operations Manager",
+      "Construction Director"
+    ],
+    "sector_tags": [
+      "Residential",
+      "Commercial",
+      "Data Centres",
+      "Social Housing",
+      "Hotel"
+    ],
+    "company_types_held": [
+      "Tier 1 Contractor",
+      "Tier 2 Contractor",
+      "Developer",
+      "Own Firm"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Cadet",
+          "company": "Concrete Constructions",
+          "years": 0.4,
+          "current": false
+        },
+        {
+          "role": "Contract Administrator / Project Manager / Construction Manager",
+          "company": "Brookfield Multiplex",
+          "years": 11.8,
+          "current": false
+        },
+        {
+          "role": "Director of Operations",
+          "company": "Brookfield Multiplex",
+          "years": 1.9,
+          "current": false
+        },
+        {
+          "role": "General Manager",
+          "company": "Baseline Constructions",
+          "years": 0.8,
+          "current": false
+        },
+        {
+          "role": "Project Director",
+          "company": "Hutchinson Builders",
+          "years": 6.6,
+          "current": false
+        },
+        {
+          "role": "Team Leader",
+          "company": "Hutchinson Builders",
+          "years": 4.0,
+          "current": false
+        },
+        {
+          "role": "Project Director",
+          "company": "Coronation Property",
+          "years": 1.7,
+          "current": false
+        },
+        {
+          "role": "Construction Manager",
+          "company": "Richard Crookes Constructions",
+          "years": 1.3,
+          "current": false
+        },
+        {
+          "role": "Construction Director",
+          "company": "Conquest",
+          "years": 0.5,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (25).pdf"
+  },
+  {
+    "profile_id": "P026",
+    "story": "This professional progressed from project coordinator at Calida Projects through contract administration and project management roles at multiple firms, before becoming National Development Manager at Healius. Now Head of Development & Facilities Management at ForHealth Group, overseeing healthcare facility projects.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor",
+    "experience_band": "senior",
+    "location": "NSW",
+    "character_name": "Developer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Project Coordinator",
+      "Contracts Administrator",
+      "Project Manager",
+      "National Development Manager",
+      "Head of Development & Facilities Management"
+    ],
+    "sector_tags": [
+      "Healthcare",
+      "Commercial"
+    ],
+    "company_types_held": [
+      "SME Builder",
+      "Consultancy",
+      "Healthcare Provider"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Project Coordinator",
+          "company": "Calida Projects",
+          "years": 1.7,
+          "current": false
+        },
+        {
+          "role": "Contracts Administrator",
+          "company": "OneBuild Constructions",
+          "years": 0.7,
+          "current": false
+        },
+        {
+          "role": "Project Manager",
+          "company": "Environet Consultancy Pty Ltd",
+          "years": 1.9,
+          "current": false
+        },
+        {
+          "role": "Project Manager",
+          "company": "Impact Group",
+          "years": 2.9,
+          "current": false
+        },
+        {
+          "role": "Project Manager",
+          "company": "Cushman & Wakefield",
+          "years": 0.8,
+          "current": false
+        },
+        {
+          "role": "National Development Manager",
+          "company": "Healius Limited",
+          "years": 3.2,
+          "current": false
+        },
+        {
+          "role": "Head of Development & Facilities Management",
+          "company": "ForHealth Group",
+          "years": 5.7,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (26).pdf"
+  },
+  {
+    "profile_id": "P027",
+    "story": "This professional spent nearly 12 years in civil infrastructure, starting as a site engineer at Lendlease on highway upgrades before becoming a senior project engineer at ACCIONA on Western Sydney Airport earthworks. This professional then founded Ikigai Contractors as Director on the Central Coast.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor",
+    "experience_band": "senior",
+    "location": "NSW",
+    "character_name": "Engineer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Site Engineer",
+      "Project Engineer",
+      "Senior Project Engineer",
+      "Project Manager/Director"
+    ],
+    "sector_tags": [
+      "Infrastructure",
+      "Roads",
+      "Aviation"
+    ],
+    "company_types_held": [
+      "Tier 1 Contractor",
+      "International Contractor",
+      "Own Firm"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Site Engineer",
+          "company": "Lendlease",
+          "years": 3.6,
+          "current": false
+        },
+        {
+          "role": "Site Engineer",
+          "company": "Lendlease",
+          "years": 2.4,
+          "current": false
+        },
+        {
+          "role": "Project Engineer",
+          "company": "Lendlease",
+          "years": 1.3,
+          "current": false
+        },
+        {
+          "role": "Senior Project Engineer",
+          "company": "Lendlease",
+          "years": 2.4,
+          "current": false
+        },
+        {
+          "role": "Senior Project Engineer",
+          "company": "ACCIONA",
+          "years": 2.0,
+          "current": false
+        },
+        {
+          "role": "Project Manager/Director",
+          "company": "Ikigai Contractors",
+          "years": 4.3,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (27).pdf"
+  },
+  {
+    "profile_id": "P028",
+    "story": "This professional holds a Master of Construction Engineering from Cambridge and a Bachelor from UNSW. Starting as a graduate cost manager at Turner & Townsend, this professional moved into contract administration at Buildcorp and Multiplex before becoming Senior Contract Administrator at FDC Construction & Fitout.",
+    "pathway": "graduate_program",
+    "education_level": "masters",
+    "experience_band": "mid",
+    "location": "NSW",
+    "character_name": "Cost Planner",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Cadet",
+      "Graduate Cost Manager",
+      "Contract Administrator",
+      "Senior Contract Administrator"
+    ],
+    "sector_tags": [
+      "Commercial",
+      "Education",
+      "Residential",
+      "Fitout"
+    ],
+    "company_types_held": [
+      "QS Consultancy",
+      "Tier 1 Contractor",
+      "Tier 2 Contractor",
+      "Fitout Contractor"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Cadet",
+          "company": "Calida Projects",
+          "years": 1.0,
+          "current": false
+        },
+        {
+          "role": "Graduate Cost Manager",
+          "company": "Turner & Townsend",
+          "years": 2.4,
+          "current": false
+        },
+        {
+          "role": "Contract Administrator",
+          "company": "Buildcorp",
+          "years": 3.7,
+          "current": false
+        },
+        {
+          "role": "Contract Administrator",
+          "company": "Multiplex",
+          "years": 2.9,
+          "current": false
+        },
+        {
+          "role": "Senior Contract Administrator",
+          "company": "FDC Construction & Fitout",
+          "years": 1.8,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (28).pdf"
+  },
+  {
+    "profile_id": "P029",
+    "story": "This professional has over 30 years of international construction experience across Australia, the Middle East, and humanitarian contexts with UNICEF. Starting in the late 1980s, this professional has worked as project manager, procurement planning manager and senior project delivery manager at major firms, currently serving as Project Director at CC Pines.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor",
+    "experience_band": "executive",
+    "location": "NSW",
+    "character_name": "Project Leader",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Senior Project Engineer",
+      "Project Coordinator",
+      "Project Manager",
+      "Procurement Planning Manager",
+      "Senior Project Delivery Manager",
+      "Project Director"
+    ],
+    "sector_tags": [
+      "Commercial",
+      "Residential",
+      "Infrastructure",
+      "Water"
+    ],
+    "company_types_held": [
+      "Tier 1 Contractor",
+      "International Contractor",
+      "International NGO",
+      "Developer"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Senior Project Engineer",
+          "company": "Bovis Lend Lease",
+          "years": 1.2,
+          "current": false
+        },
+        {
+          "role": "Project Coordinator",
+          "company": "Westfield Design & Construction",
+          "years": 2.7,
+          "current": false
+        },
+        {
+          "role": "Project Manager",
+          "company": "Abigroup Contracting",
+          "years": 1.9,
+          "current": false
+        },
+        {
+          "role": "Project Manager",
+          "company": "McConaghy Built Pty Ltd",
+          "years": 2.9,
+          "current": false
+        },
+        {
+          "role": "Senior Project Manager",
+          "company": "blueVisions",
+          "years": 3.1,
+          "current": false
+        },
+        {
+          "role": "Procurement Planning Manager",
+          "company": "Salini Australia Pty Ltd",
+          "years": 1.6,
+          "current": false
+        },
+        {
+          "role": "Senior Project Delivery Manager",
+          "company": "Sarrasin Pty Ltd",
+          "years": 4.3,
+          "current": true
+        },
+        {
+          "role": "Project Director",
+          "company": "CC Pines Pty Ltd",
+          "years": 1.9,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (29).pdf"
+  },
+  {
+    "profile_id": "P030",
+    "story": "This professional has built a focused career in contract administration over 11 years, working at Reitsma Constructions, Grindley, and Richard Crookes Constructions before joining TOGA. Progressing from contracts administrator to contracts manager, this professional demonstrates deep expertise in the commercial side of construction.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor",
+    "experience_band": "mid",
+    "location": "NSW",
+    "character_name": "Cost Planner",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Contracts Administrator",
+      "Senior Contracts Administrator",
+      "Contracts Manager"
+    ],
+    "sector_tags": [
+      "Commercial",
+      "Residential"
+    ],
+    "company_types_held": [
+      "Tier 2 Contractor"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Contracts Administrator",
+          "company": "Reitsma Constructions Pty Ltd",
+          "years": 2.0,
+          "current": false
+        },
+        {
+          "role": "Contracts Administrator",
+          "company": "Grindley",
+          "years": 2.9,
+          "current": false
+        },
+        {
+          "role": "Contracts Administrator",
+          "company": "Richard Crookes Constructions",
+          "years": 1.9,
+          "current": false
+        },
+        {
+          "role": "Senior Contracts Administrator",
+          "company": "Richard Crookes Constructions",
+          "years": 1.2,
+          "current": false
+        },
+        {
+          "role": "Senior Contracts Administrator",
+          "company": "TOGA",
+          "years": 1.7,
+          "current": false
+        },
+        {
+          "role": "Contracts Manager",
+          "company": "TOGA",
+          "years": 2.1,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (30).pdf"
+  },
+  {
+    "profile_id": "P031",
+    "story": "This professional graduated from UNSW in Construction Management and Property, beginning as an assistant quantity surveyor at Construction Consultants. After over two years in that role, this professional joined Turner & Townsend as a Cost Manager, now with over four years of experience in the role.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor",
+    "experience_band": "mid",
+    "location": "NSW",
+    "character_name": "Cost Planner",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Assistant Quantity Surveyor",
+      "Cost Manager"
+    ],
+    "sector_tags": [
+      "Commercial",
+      "Residential",
+      "Infrastructure"
+    ],
+    "company_types_held": [
+      "QS Consultancy",
+      "Tier 1 Consultancy"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Assistant Quantity Surveyor",
+          "company": "Construction Consultants",
+          "years": 2.3,
+          "current": false
+        },
+        {
+          "role": "Cost Manager",
+          "company": "Turner & Townsend",
+          "years": 4.4,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (31).pdf"
+  },
+  {
+    "profile_id": "P032",
+    "story": "This professional has over 7 years of cost management experience across commercial, residential, infrastructure, data centre and education projects. Starting at Rider Levett Bucknall and progressing through QS and cost manager roles at Genus Advisory, this professional now serves as Senior Quantity Surveyor at Woolworths Group with specialist MEP services knowledge.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor",
+    "experience_band": "mid",
+    "location": "NSW",
+    "character_name": "Cost Planner",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Assistant Quantity Surveyor",
+      "Quantity Surveyor",
+      "Project Surveyor",
+      "Senior Quantity Surveyor",
+      "Senior Cost Manager"
+    ],
+    "sector_tags": [
+      "Residential",
+      "Commercial",
+      "Infrastructure",
+      "Data Centres",
+      "Education"
+    ],
+    "company_types_held": [
+      "QS Consultancy",
+      "Retail Owner"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Assistant Quantity Surveyor",
+          "company": "Rider Levett Bucknall",
+          "years": 1.8,
+          "current": false
+        },
+        {
+          "role": "Quantity Surveyor",
+          "company": "Rider Levett Bucknall",
+          "years": 1.3,
+          "current": false
+        },
+        {
+          "role": "Project Surveyor",
+          "company": "Rider Levett Bucknall",
+          "years": 2.1,
+          "current": false
+        },
+        {
+          "role": "Senior Quantity Surveyor",
+          "company": "Rider Levett Bucknall",
+          "years": 1.6,
+          "current": false
+        },
+        {
+          "role": "Senior Cost Manager",
+          "company": "Genus Advisory",
+          "years": 0.8,
+          "current": false
+        },
+        {
+          "role": "Senior Quantity Surveyor",
+          "company": "Woolworths Group",
+          "years": 1.0,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (32).pdf"
+  },
+  {
+    "profile_id": "P033",
+    "story": "This professional has over 20 years of construction experience, starting as a contract administrator at Mainbrace Constructions and progressing through foreman, project manager and construction manager roles. After 11 years at Mainbrace, this professional co-founded Evolve, building the brand in Queensland with a focus on commercial fitouts up to $25M.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor",
+    "experience_band": "executive",
+    "location": "QLD",
+    "character_name": "Project Leader",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Contract Administrator",
+      "Foreman",
+      "Project Manager",
+      "Senior Project Manager",
+      "Construction Manager",
+      "Director & Head of Construction"
+    ],
+    "sector_tags": [
+      "Commercial",
+      "Retail",
+      "Fitout",
+      "Government"
+    ],
+    "company_types_held": [
+      "Tier 2 Contractor",
+      "Own Firm"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Contract Administrator",
+          "company": "Mainbrace Constructions Pty Ltd",
+          "years": 1.0,
+          "current": false
+        },
+        {
+          "role": "Foreman",
+          "company": "Mainbrace Constructions Pty Ltd",
+          "years": 1.0,
+          "current": false
+        },
+        {
+          "role": "Project Manager",
+          "company": "Mainbrace Constructions Pty Ltd",
+          "years": 6.0,
+          "current": false
+        },
+        {
+          "role": "Senior Project Manager",
+          "company": "Mainbrace Constructions Pty Ltd",
+          "years": 2.0,
+          "current": false
+        },
+        {
+          "role": "Construction Manager",
+          "company": "Mainbrace Constructions Pty Ltd",
+          "years": 1.0,
+          "current": false
+        },
+        {
+          "role": "Director",
+          "company": "Evolve",
+          "years": 6.0,
+          "current": false
+        },
+        {
+          "role": "Director & Head of Construction",
+          "company": "Evolve",
+          "years": 2.9,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (33).pdf"
+  },
+  {
+    "profile_id": "P034",
+    "story": "This professional started as a project coordinator at a boutique residential builder before joining Taylor Australia as a building cadet, progressing through site engineer, project engineer and senior project engineer over 8 years. This professional then founded Lucas Construction Group as Director with a portfolio exceeding $300M.",
+    "pathway": "cadet",
+    "education_level": "bachelor",
+    "experience_band": "mid",
+    "location": "NSW",
+    "character_name": "Developer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Project Coordinator",
+      "Building Cadet",
+      "Site Engineer",
+      "Project Engineer",
+      "Senior Project Engineer",
+      "Director"
+    ],
+    "sector_tags": [
+      "Residential",
+      "Commercial",
+      "Industrial",
+      "Aged Care",
+      "Healthcare",
+      "Hospitality"
+    ],
+    "company_types_held": [
+      "SME Builder",
+      "Tier 2 Contractor",
+      "Own Firm"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Project Coordinator",
+          "company": "Site. Design & Construction",
+          "years": 1.1,
+          "current": false
+        },
+        {
+          "role": "Building Cadet",
+          "company": "Taylor | Australia",
+          "years": 1.8,
+          "current": false
+        },
+        {
+          "role": "Project Coordinator",
+          "company": "Taylor | Australia",
+          "years": 1.2,
+          "current": false
+        },
+        {
+          "role": "Site Engineer",
+          "company": "Taylor | Australia",
+          "years": 3.0,
+          "current": false
+        },
+        {
+          "role": "Project Engineer",
+          "company": "Taylor | Australia",
+          "years": 2.0,
+          "current": false
+        },
+        {
+          "role": "Senior Project Engineer",
+          "company": "Taylor | Australia",
+          "years": 0.3,
+          "current": false
+        },
+        {
+          "role": "Director",
+          "company": "Lucas Construction Group",
+          "years": 1.3,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (34).pdf"
+  },
+  {
+    "profile_id": "P035",
+    "story": "This professional has international quantity surveying experience from Mauritius, including roles at Rider Levett Bucknall and MLC Group. After completing a Bachelor at UNSW, this professional worked as a QS at MBM Pty Ltd in Sydney before becoming a Cost Manager at Linesight, specialising in data centre cost management in Melbourne.",
+    "pathway": "lateral_industry",
+    "education_level": "bachelor",
+    "experience_band": "mid",
+    "location": "VIC",
+    "character_name": "Cost Planner",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Trainee Quantity Surveyor",
+      "Assistant Cost Consultant",
+      "Assistant Quantity Surveyor",
+      "Quantity Surveyor",
+      "Cost Manager"
+    ],
+    "sector_tags": [
+      "Data Centres",
+      "Commercial",
+      "Residential"
+    ],
+    "company_types_held": [
+      "QS Consultancy",
+      "International Consultancy"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Trainee Quantity Surveyor",
+          "company": "SubraConsult Ltd",
+          "years": 1.8,
+          "current": false
+        },
+        {
+          "role": "Assistant Cost Consultant",
+          "company": "Rider Levett Bucknall",
+          "years": 1.3,
+          "current": false
+        },
+        {
+          "role": "Assistant Quantity Surveyor",
+          "company": "MLC Group",
+          "years": 1.0,
+          "current": false
+        },
+        {
+          "role": "Quantity Surveyor",
+          "company": "MBM Pty Ltd",
+          "years": 1.2,
+          "current": false
+        },
+        {
+          "role": "Cost Manager",
+          "company": "Linesight",
+          "years": 1.3,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (35).pdf"
+  },
+  {
+    "profile_id": "P036",
+    "story": "This professional is an environmental engineer with a Master of Engineering Science in Construction Management from UNSW. With over 25 years of experience spanning environmental engineering, council catchment management, and transport infrastructure governance, this professional now manages project governance for major infrastructure programs at Transport for NSW.",
+    "pathway": "lateral_industry",
+    "education_level": "masters",
+    "experience_band": "executive",
+    "location": "NSW",
+    "character_name": "Safety Guardian",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Environmental Engineer",
+      "Project Engineer",
+      "Project Leader",
+      "Manager Catchment Management",
+      "Environmental Officer",
+      "Safety and Environment Action Manager",
+      "Principal Manager",
+      "Project Governance and Engagement Manager"
+    ],
+    "sector_tags": [
+      "Infrastructure",
+      "Transport",
+      "Water",
+      "Government"
+    ],
+    "company_types_held": [
+      "Consultancy",
+      "Government",
+      "Council"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Environmental Engineer",
+          "company": "Webb, McKeown and Associates",
+          "years": 2.9,
+          "current": false
+        },
+        {
+          "role": "Project Engineer",
+          "company": "Mosman Council",
+          "years": 2.8,
+          "current": false
+        },
+        {
+          "role": "Project Leader",
+          "company": "Pittwater Council",
+          "years": 6.6,
+          "current": false
+        },
+        {
+          "role": "Manager Catchment Management",
+          "company": "Northern Beaches Council",
+          "years": 7.4,
+          "current": false
+        },
+        {
+          "role": "Environmental Officer",
+          "company": "Transport for NSW",
+          "years": 0.8,
+          "current": false
+        },
+        {
+          "role": "Safety and Environment Action Manager",
+          "company": "Transport for NSW",
+          "years": 1.6,
+          "current": false
+        },
+        {
+          "role": "Project Governance and Engagement Manager",
+          "company": "Transport for NSW",
+          "years": 4.9,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part1/Profile (36).pdf"
+  },
+  {
+    "profile_id": "P037",
+    "story": "This professional transitioned from civil engineering into property and construction management through NSW Public Works, delivering education minor capital works programs. After managing maintenance and capital works programs worth $30M annually, this professional moved into procurement and asset management in the healthcare sector at Australian Unity.",
+    "pathway": "lateral_industry",
+    "education_level": "bachelor_honours",
+    "experience_band": "executive",
+    "location": "NSW",
+    "character_name": "Project Leader",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Graduate Engineer",
+      "Project Officer",
+      "Business Analyst",
+      "Property Project Manager",
+      "Program Manager",
+      "Manager Property",
+      "Senior Manager",
+      "Procurement Manager"
+    ],
+    "sector_tags": [
+      "Government",
+      "Education",
+      "Healthcare",
+      "Infrastructure"
+    ],
+    "company_types_held": [
+      "Government",
+      "Healthcare Provider"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Graduate Engineer",
+          "company": "NSW Public Works",
+          "years": 1.0,
+          "current": false
+        },
+        {
+          "role": "Project Officer",
+          "company": "NSW Public Works",
+          "years": 3.0,
+          "current": false
+        },
+        {
+          "role": "Property Project Manager",
+          "company": "NSW Businesslink P/L",
+          "years": 2.6,
+          "current": false
+        },
+        {
+          "role": "Program Manager, Maintenance and Capital Works",
+          "company": "Department of Family and Community Services",
+          "years": 7.1,
+          "current": false
+        },
+        {
+          "role": "Manager Property and Lease Administration",
+          "company": "NSW Department of Communities and Justice",
+          "years": 3.0,
+          "current": false
+        },
+        {
+          "role": "Procurement Manager IAL",
+          "company": "Australian Unity",
+          "years": 4.7,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (1).pdf"
+  },
+  {
+    "profile_id": "P038",
+    "story": "This professional is a chartered professional engineer with nearly 20 years of infrastructure construction experience. Starting as a project engineer at John Holland on sewerage and rail projects, this professional progressed through tunnel manager, project manager and construction manager roles on major Sydney Metro and WestConnex projects, now serving as Project Director at CPB Contractors.",
+    "pathway": "graduate_program",
+    "education_level": "masters",
+    "experience_band": "executive",
+    "location": "NSW",
+    "character_name": "Engineer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Project Engineer",
+      "Tunnel Manager",
+      "Project Manager",
+      "Senior Project Manager",
+      "Construction Manager",
+      "Construction Director",
+      "Project Director"
+    ],
+    "sector_tags": [
+      "Infrastructure",
+      "Rail",
+      "Tunnelling",
+      "Roads"
+    ],
+    "company_types_held": [
+      "Tier 1 Contractor"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Project Engineer",
+          "company": "John Holland",
+          "years": 4.0,
+          "current": false
+        },
+        {
+          "role": "Tunnel Manager",
+          "company": "John Holland",
+          "years": 3.0,
+          "current": false
+        },
+        {
+          "role": "Project Manager",
+          "company": "John Holland",
+          "years": 5.4,
+          "current": false
+        },
+        {
+          "role": "Senior Project Manager",
+          "company": "John Holland",
+          "years": 1.5,
+          "current": false
+        },
+        {
+          "role": "Construction Manager",
+          "company": "John Holland",
+          "years": 1.8,
+          "current": false
+        },
+        {
+          "role": "Construction Director",
+          "company": "CPB Contractors",
+          "years": 4.3,
+          "current": true
+        },
+        {
+          "role": "Project Director",
+          "company": "CPB Contractors",
+          "years": 1.9,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (2).pdf"
+  },
+  {
+    "profile_id": "P039",
+    "story": "This professional is a civil engineer focused on stormwater and transport engineering within local government. Starting as a student engineer at Holroyd City Council, this professional progressed through development engineer roles across multiple Sydney councils, including a specialised role as Sydney Metro Interface Engineer at City of Canada Bay.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor",
+    "experience_band": "mid",
+    "location": "NSW",
+    "character_name": "Engineer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Technical Services Student Engineer",
+      "Graduate Development Engineer",
+      "Development Services Engineer",
+      "Sydney Metro Interface Engineer",
+      "Development Engineer"
+    ],
+    "sector_tags": [
+      "Government",
+      "Infrastructure",
+      "Transport"
+    ],
+    "company_types_held": [
+      "Council",
+      "Government"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Technical Services Student Engineer",
+          "company": "Holroyd City Council",
+          "years": 2.5,
+          "current": false
+        },
+        {
+          "role": "Graduate Development Engineer",
+          "company": "Holroyd City Council",
+          "years": 2.5,
+          "current": false
+        },
+        {
+          "role": "Graduate Development Engineer",
+          "company": "Cumberland Council",
+          "years": 0.4,
+          "current": false
+        },
+        {
+          "role": "Development Services Engineer",
+          "company": "Blacktown City Council",
+          "years": 3.2,
+          "current": false
+        },
+        {
+          "role": "Sydney Metro Interface Engineer",
+          "company": "City of Canada Bay",
+          "years": 3.1,
+          "current": false
+        },
+        {
+          "role": "Development Engineer",
+          "company": "City of Canada Bay",
+          "years": 1.3,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (3).pdf"
+  },
+  {
+    "profile_id": "P040",
+    "story": "This professional is a registered architect with extensive experience across residential, commercial and public sector projects. After working at multiple architectural firms including Brewster Murray and Kann Finch, this professional joined Homes NSW as a concept designer, now serving as Acting Manager of Urban Design and Precinct Planning.",
+    "pathway": "graduate_program",
+    "education_level": "masters",
+    "experience_band": "senior",
+    "location": "NSW",
+    "character_name": "Architect",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Undergraduate Architect",
+      "Graduate Architect",
+      "Design + Project Coordinator",
+      "Project Architect",
+      "Senior Design Architect",
+      "Associate Director",
+      "Concept Designer",
+      "Senior Concept Designer",
+      "A/Manager Urban Design"
+    ],
+    "sector_tags": [
+      "Residential",
+      "Public",
+      "Government"
+    ],
+    "company_types_held": [
+      "Architecture Firm",
+      "Government"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Undergraduate Architect",
+          "company": "Urban Reform",
+          "years": 1.6,
+          "current": false
+        },
+        {
+          "role": "Graduate Architect",
+          "company": "Zhinar Architects",
+          "years": 3.8,
+          "current": false
+        },
+        {
+          "role": "Graduate Architect",
+          "company": "Brewster Murray",
+          "years": 1.3,
+          "current": false
+        },
+        {
+          "role": "Project Architect",
+          "company": "Kann Finch",
+          "years": 0.3,
+          "current": false
+        },
+        {
+          "role": "Project Architect",
+          "company": "ardesign",
+          "years": 1.1,
+          "current": false
+        },
+        {
+          "role": "Associate Director",
+          "company": "Brewster Murray Architects",
+          "years": 2.7,
+          "current": false
+        },
+        {
+          "role": "Concept Designer",
+          "company": "Homes NSW",
+          "years": 5.2,
+          "current": false
+        },
+        {
+          "role": "A/Manager Urban Design",
+          "company": "Homes NSW",
+          "years": 1.2,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (4).pdf"
+  },
+  {
+    "profile_id": "P041",
+    "story": "This professional is a Colombian-trained architect with over 25 years of experience specialising in residential, health, retirement living and aged care projects. Holding a Master of Sustainable Development from UNSW, this professional progressed through senior designer and associate roles at multiple Sydney firms before becoming Director at Plus Studio.",
+    "pathway": "lateral_industry",
+    "education_level": "masters",
+    "experience_band": "executive",
+    "location": "NSW",
+    "character_name": "Architect",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Designer",
+      "Project Designer",
+      "Senior Designer",
+      "Associate",
+      "Principal",
+      "Director"
+    ],
+    "sector_tags": [
+      "Residential",
+      "Healthcare",
+      "Aged Care",
+      "Commercial"
+    ],
+    "company_types_held": [
+      "Architecture Firm",
+      "Own Firm"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Project Designer",
+          "company": "MORRIS BRAY MARTIN OLLMANN",
+          "years": 4.7,
+          "current": false
+        },
+        {
+          "role": "Senior Designer",
+          "company": "Rice Daubney",
+          "years": 1.2,
+          "current": false
+        },
+        {
+          "role": "Senior Designer",
+          "company": "TURNER.",
+          "years": 3.8,
+          "current": false
+        },
+        {
+          "role": "Senior Associate",
+          "company": "Plus Studio",
+          "years": 3.4,
+          "current": false
+        },
+        {
+          "role": "Principal",
+          "company": "Plus Studio",
+          "years": 3.2,
+          "current": false
+        },
+        {
+          "role": "Director",
+          "company": "Plus Studio",
+          "years": 1.4,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (5).pdf"
+  },
+  {
+    "profile_id": "P042",
+    "story": "This professional started studying construction management at UNSW before transferring to architecture at the University of Sydney. With experience spanning site management at AGM Construction and architectural roles at multiple firms, this professional now serves as Senior Architect at TURNER STUDIO.",
+    "pathway": "lateral_industry",
+    "education_level": "masters",
+    "experience_band": "mid",
+    "location": "NSW",
+    "character_name": "Architect",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Works Coordinator / Site and Safety Manager",
+      "Project Manager",
+      "Graduate Architect",
+      "Registered Architect",
+      "Senior Architect"
+    ],
+    "sector_tags": [
+      "Residential",
+      "Commercial"
+    ],
+    "company_types_held": [
+      "Architecture Firm",
+      "SME Builder",
+      "Own Firm"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Works Coordinator / Site and Safety Manager",
+          "company": "AGM Construction",
+          "years": 4.0,
+          "current": false
+        },
+        {
+          "role": "Graduate Architect",
+          "company": "OCP Architects",
+          "years": 1.4,
+          "current": false
+        },
+        {
+          "role": "Project Leader / Graduate Architect",
+          "company": "ARKHAUS",
+          "years": 1.6,
+          "current": false
+        },
+        {
+          "role": "Registered Architect",
+          "company": "ARKHAUS",
+          "years": 0.9,
+          "current": false
+        },
+        {
+          "role": "Senior Architect",
+          "company": "TURNER STUDIO",
+          "years": 1.6,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (6).pdf"
+  },
+  {
+    "profile_id": "P043",
+    "story": "This professional has over 20 years of town planning experience within the NSW statutory system, working across both public and private sectors. After a decade at Georges River Council handling complex development assessments, this professional established a private consultancy and property development firm while also working as a planning director.",
+    "pathway": "lateral_industry",
+    "education_level": "masters",
+    "experience_band": "executive",
+    "location": "NSW",
+    "character_name": "Developer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Planning Assistant/Town Planner",
+      "Development Assessment Officer",
+      "Senior Development Assessment Planner",
+      "Principal",
+      "Planning Director"
+    ],
+    "sector_tags": [
+      "Government",
+      "Property Development",
+      "Residential",
+      "Commercial"
+    ],
+    "company_types_held": [
+      "Council",
+      "Consultancy",
+      "Own Firm"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Planning Assistant/Town Planner",
+          "company": "Design Collaborative",
+          "years": 3.5,
+          "current": false
+        },
+        {
+          "role": "Development Assessment Officer",
+          "company": "Ku-ring-gai Council",
+          "years": 2.5,
+          "current": false
+        },
+        {
+          "role": "Development Assessment Officer",
+          "company": "Georges River Council",
+          "years": 7.3,
+          "current": false
+        },
+        {
+          "role": "Senior Development Assessment Planner",
+          "company": "Georges River Council",
+          "years": 3.5,
+          "current": false
+        },
+        {
+          "role": "Principal",
+          "company": "Maximus Developments Australia",
+          "years": 15.0,
+          "current": true
+        },
+        {
+          "role": "Planning Director",
+          "company": "Studio Dao",
+          "years": 2.5,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (7).pdf"
+  },
+  {
+    "profile_id": "P044",
+    "story": "This professional is a registered architect with over 20 years of experience in the construction and architecture industry. After 11 years as Project Architect at David Fleeting Architects, this professional transitioned into government design management at School Infrastructure NSW before joining Reitsma Constructions as Design Manager.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor",
+    "experience_band": "senior",
+    "location": "NSW",
+    "character_name": "Architect",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Architectural Assistant",
+      "Project Architect",
+      "BIM Coordinator",
+      "Senior Project Architect",
+      "Architectural Design Advisor",
+      "Senior Technical Design Officer",
+      "MMC Design Manager",
+      "Design Manager"
+    ],
+    "sector_tags": [
+      "Education",
+      "Residential",
+      "Commercial",
+      "Retail"
+    ],
+    "company_types_held": [
+      "Architecture Firm",
+      "Government",
+      "Tier 2 Contractor"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Project Architect",
+          "company": "David Fleeting Architects",
+          "years": 11.5,
+          "current": false
+        },
+        {
+          "role": "Senior Project Architect",
+          "company": "Morson Group",
+          "years": 4.7,
+          "current": false
+        },
+        {
+          "role": "Architectural Design Advisor",
+          "company": "School Infrastructure NSW",
+          "years": 1.4,
+          "current": false
+        },
+        {
+          "role": "Senior Technical Design Officer",
+          "company": "School Infrastructure NSW",
+          "years": 1.1,
+          "current": false
+        },
+        {
+          "role": "MMC Design Manager",
+          "company": "School Infrastructure NSW",
+          "years": 2.3,
+          "current": false
+        },
+        {
+          "role": "Design Manager",
+          "company": "Reitsma Constructions Pty Ltd",
+          "years": 1.6,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (8).pdf"
+  },
+  {
+    "profile_id": "P045",
+    "story": "This professional is an experienced architect specialising in high-end residential, multi-residential mixed-use and commercial buildings in Greater Sydney. After progressing through multiple architecture firms including Fitzpatrick Partners, Stafford Moor & Farrington, TURNER and DKO Architecture, this professional became Head of Design at Meriton Group.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor",
+    "experience_band": "executive",
+    "location": "NSW",
+    "character_name": "Architect",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Architect",
+      "Senior Associate",
+      "Senior Associate Design",
+      "Head of Design"
+    ],
+    "sector_tags": [
+      "Residential",
+      "Commercial",
+      "Mixed Use"
+    ],
+    "company_types_held": [
+      "Architecture Firm",
+      "Developer"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Architect",
+          "company": "Fitzpatrick Partners",
+          "years": 1.6,
+          "current": false
+        },
+        {
+          "role": "Senior Associate",
+          "company": "Stafford Moor & Farrington",
+          "years": 4.1,
+          "current": false
+        },
+        {
+          "role": "Architect",
+          "company": "TURNER",
+          "years": 2.6,
+          "current": false
+        },
+        {
+          "role": "Senior Associate Design",
+          "company": "DKO Architecture",
+          "years": 6.8,
+          "current": false
+        },
+        {
+          "role": "Head of Design",
+          "company": "Meriton Group",
+          "years": 4.5,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (9).pdf"
+  },
+  {
+    "profile_id": "P046",
+    "story": "This professional completed a Master of Architecture at UNSW and progressed through architectural assistant and graduate architect roles before establishing an independent practice. Now Director of Ursino Architects, this professional focuses on creating thoughtful design solutions for nearly 8 years.",
+    "pathway": "self_employed",
+    "education_level": "masters",
+    "experience_band": "senior",
+    "location": "NSW",
+    "character_name": "Architect",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Architectural Assistant",
+      "Graduate Architect",
+      "Principal",
+      "Architect/Director"
+    ],
+    "sector_tags": [
+      "Residential",
+      "Commercial"
+    ],
+    "company_types_held": [
+      "Architecture Firm",
+      "Own Firm"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Architectural Assistant",
+          "company": "MDA Architects",
+          "years": 2.9,
+          "current": false
+        },
+        {
+          "role": "Graduate Architect",
+          "company": "Candalepas Associates",
+          "years": 1.1,
+          "current": false
+        },
+        {
+          "role": "Architectural Assistant",
+          "company": "Technik Haus",
+          "years": 5.0,
+          "current": false
+        },
+        {
+          "role": "Principal",
+          "company": "Robert Ursino Design P/L",
+          "years": 2.6,
+          "current": false
+        },
+        {
+          "role": "Architect/Director",
+          "company": "Ursino Architects",
+          "years": 7.8,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (10).pdf"
+  },
+  {
+    "profile_id": "P047",
+    "story": "This professional holds a Bachelor of Architecture from India and a Master of Landscape Architecture from UNSW. With international experience in the UAE and India, this professional now works as a Landscape Architect at Apex Studio Sydney while also contributing as a Graduate Landscape Architect at GEOSCAPES.",
+    "pathway": "lateral_industry",
+    "education_level": "masters",
+    "experience_band": "entry",
+    "location": "NSW",
+    "character_name": "Architect",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Architect",
+      "Junior Architect",
+      "Landscape Design Assistant",
+      "Landscape Architect",
+      "Graduate Landscape Architect"
+    ],
+    "sector_tags": [
+      "Residential",
+      "Landscape",
+      "Public"
+    ],
+    "company_types_held": [
+      "Architecture Firm",
+      "Landscape Architecture Firm"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Architect",
+          "company": "EHAF Consulting Engineers",
+          "years": 0.6,
+          "current": false
+        },
+        {
+          "role": "Architect",
+          "company": "Mahaveer Patil and Associates",
+          "years": 0.4,
+          "current": false
+        },
+        {
+          "role": "Landscape Design Assistant",
+          "company": "Apex Studio Sydney",
+          "years": 1.2,
+          "current": false
+        },
+        {
+          "role": "Landscape Architect",
+          "company": "Apex Studio Sydney",
+          "years": 0.3,
+          "current": true
+        },
+        {
+          "role": "Graduate Landscape Architect",
+          "company": "GEOSCAPES LANDSCAPE ARCHITECTURE",
+          "years": 0.6,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (11).pdf"
+  },
+  {
+    "profile_id": "P048",
+    "story": "This professional holds a Bachelor of Architectural Computing from UNSW and progressed through architectural assistant and graduate roles at BKA Architecture and ACME & CO. Now an Associate at JDH Architects with over 7 years at the firm, this professional leads architectural projects across the design and construction phases.",
+    "pathway": "tafe_direct",
+    "education_level": "bachelor",
+    "experience_band": "mid",
+    "location": "NSW",
+    "character_name": "Architect",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Architectural Intern",
+      "Architectural Assistant",
+      "Graduate Architect",
+      "Project Leader",
+      "Associate"
+    ],
+    "sector_tags": [
+      "Residential",
+      "Commercial"
+    ],
+    "company_types_held": [
+      "Architecture Firm"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Architectural Intern",
+          "company": "ACME & CO",
+          "years": 0.6,
+          "current": false
+        },
+        {
+          "role": "Architectural Assistant",
+          "company": "BKA Architecture",
+          "years": 1.4,
+          "current": false
+        },
+        {
+          "role": "Graduate Architect",
+          "company": "JDH Architects",
+          "years": 1.8,
+          "current": false
+        },
+        {
+          "role": "Project Leader",
+          "company": "JDH Architects",
+          "years": 2.4,
+          "current": false
+        },
+        {
+          "role": "Associate",
+          "company": "JDH Architects",
+          "years": 3.3,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (12).pdf"
+  },
+  {
+    "profile_id": "P049",
+    "story": "This professional is a highly experienced architect who has tutored in Interior Architecture at UNSW. After running independent firms Monckton Fyfe and FyfeDesign for over a decade, and serving as Director at Allen Jack+Cottier, this professional now leads the interiors division at PTW as Director.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor",
+    "experience_band": "executive",
+    "location": "NSW",
+    "character_name": "Architect",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Architect",
+      "Associate",
+      "Principal",
+      "Director",
+      "Director Interiors"
+    ],
+    "sector_tags": [
+      "Residential",
+      "Commercial",
+      "Hospitality",
+      "Institutional"
+    ],
+    "company_types_held": [
+      "Architecture Firm",
+      "Own Firm"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Architect",
+          "company": "Anchor Mortlock + Woolley",
+          "years": 2.1,
+          "current": false
+        },
+        {
+          "role": "Associate",
+          "company": "Allen Jack + Cottier",
+          "years": 12.0,
+          "current": false
+        },
+        {
+          "role": "Principal",
+          "company": "Monckton Fyfe",
+          "years": 7.0,
+          "current": false
+        },
+        {
+          "role": "Director",
+          "company": "FyfeDesign",
+          "years": 5.0,
+          "current": false
+        },
+        {
+          "role": "Director",
+          "company": "Allen Jack+Cottier",
+          "years": 6.8,
+          "current": false
+        },
+        {
+          "role": "Director Interiors",
+          "company": "PTW",
+          "years": 7.0,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (13).pdf"
+  },
+  {
+    "profile_id": "P050",
+    "story": "This professional is a NSW registered architect who transitioned from architecture practice into construction design management. After progressing through roles at Team 2 Architects and Marchese Partners, this professional joined Growthbuilt as a design coordinator and rose to Senior Design Manager, now continuing in this role at Lords Group.",
+    "pathway": "graduate_program",
+    "education_level": "masters",
+    "experience_band": "senior",
+    "location": "NSW",
+    "character_name": "Architect",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Architectural Technician",
+      "Senior Architectural Graduate",
+      "Team Leader",
+      "Architect",
+      "Project Architect",
+      "Design Coordinator",
+      "Design Manager",
+      "Senior Design Manager"
+    ],
+    "sector_tags": [
+      "Residential",
+      "Aged Care",
+      "Healthcare"
+    ],
+    "company_types_held": [
+      "Architecture Firm",
+      "Tier 2 Contractor"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Architectural Technician",
+          "company": "Team 2 Architects",
+          "years": 0.9,
+          "current": false
+        },
+        {
+          "role": "Architect",
+          "company": "Team 2 Architects",
+          "years": 1.9,
+          "current": false
+        },
+        {
+          "role": "Project Architect",
+          "company": "Marchese Partners",
+          "years": 1.0,
+          "current": false
+        },
+        {
+          "role": "Design Coordinator",
+          "company": "Growthbuilt",
+          "years": 1.3,
+          "current": false
+        },
+        {
+          "role": "Design Manager",
+          "company": "Growthbuilt",
+          "years": 0.4,
+          "current": false
+        },
+        {
+          "role": "Senior Design Manager",
+          "company": "Growthbuilt",
+          "years": 1.9,
+          "current": false
+        },
+        {
+          "role": "Senior Design Manager",
+          "company": "Lords Group",
+          "years": 1.3,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (14).pdf"
+  },
+  {
+    "profile_id": "P051",
+    "story": "This professional is a registered architect and design project manager with 10 years of experience spanning education, student accommodation, master planning, mixed-use, multi-residential and heritage adaptive reuse projects. After architectural roles at AJ+C and Loucas Architects, this professional moved into design management consulting at EY before joining Hornsby Shire Council as Senior Project Planner.",
+    "pathway": "graduate_program",
+    "education_level": "masters",
+    "experience_band": "senior",
+    "location": "NSW",
+    "character_name": "Architect",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Architectural Assistant",
+      "Designer",
+      "Architect/Project Lead",
+      "Manager Project Management",
+      "Senior Project Planner"
+    ],
+    "sector_tags": [
+      "Education",
+      "Residential",
+      "Mixed Use",
+      "Heritage",
+      "Government"
+    ],
+    "company_types_held": [
+      "Architecture Firm",
+      "Consultancy",
+      "Council"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Architectural Assistant",
+          "company": "Greengate Group",
+          "years": 2.4,
+          "current": false
+        },
+        {
+          "role": "Designer",
+          "company": "AJ+C",
+          "years": 3.6,
+          "current": false
+        },
+        {
+          "role": "Architect/Project Lead",
+          "company": "Loucas Architects",
+          "years": 2.2,
+          "current": false
+        },
+        {
+          "role": "Manager Project Management",
+          "company": "EY",
+          "years": 2.4,
+          "current": false
+        },
+        {
+          "role": "Senior Project Planner",
+          "company": "Hornsby Shire Council",
+          "years": 0.3,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (15).pdf"
+  },
+  {
+    "profile_id": "P052",
+    "story": "This professional is a certified PRINCE2 and PMP engineer with over 7 years of structural and civil engineering experience. Starting as a graduate engineer at BG&E working on high-rise inspections, this professional moved to structural engineering at Xavier Knight before joining Sydney Metro as a project engineer, now serving as Area Maintenance Manager at Transport for NSW.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor_honours",
+    "experience_band": "mid",
+    "location": "NSW",
+    "character_name": "Engineer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Graduate Engineer",
+      "Structural Engineer",
+      "Project Coordinator",
+      "Project Engineer",
+      "Area Maintenance Manager"
+    ],
+    "sector_tags": [
+      "Infrastructure",
+      "Rail",
+      "Commercial",
+      "Residential"
+    ],
+    "company_types_held": [
+      "Engineering Consultancy",
+      "Government"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Graduate Engineer",
+          "company": "BG&E",
+          "years": 3.1,
+          "current": false
+        },
+        {
+          "role": "Structural Engineer",
+          "company": "Xavier Knight",
+          "years": 1.8,
+          "current": false
+        },
+        {
+          "role": "Project Coordinator",
+          "company": "Sydney Metro",
+          "years": 1.1,
+          "current": false
+        },
+        {
+          "role": "Project Engineer",
+          "company": "Sydney Metro",
+          "years": 1.5,
+          "current": false
+        },
+        {
+          "role": "Area Maintenance Manager",
+          "company": "Transport for NSW",
+          "years": 0.3,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (16).pdf"
+  },
+  {
+    "profile_id": "P053",
+    "story": "This professional has over 9 years of infrastructure design management experience on NSW's largest projects. Holding a First Class Honours civil engineering degree from UNSW, this professional progressed through engineering roles at Transport for NSW and Laing O'Rourke before becoming Design Manager at CPB Contractors and now Webuild on the Western Sydney Airport Metro project.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor_honours",
+    "experience_band": "senior",
+    "location": "NSW",
+    "character_name": "Architect",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Engineer",
+      "Design Manager"
+    ],
+    "sector_tags": [
+      "Infrastructure",
+      "Rail",
+      "Roads",
+      "Aviation"
+    ],
+    "company_types_held": [
+      "Government",
+      "Tier 1 Contractor",
+      "International Contractor"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Engineer",
+          "company": "Transport for NSW",
+          "years": 3.0,
+          "current": false
+        },
+        {
+          "role": "Engineer",
+          "company": "Laing O'Rourke",
+          "years": 2.5,
+          "current": false
+        },
+        {
+          "role": "Design Manager",
+          "company": "Downer",
+          "years": 1.9,
+          "current": false
+        },
+        {
+          "role": "Design Manager",
+          "company": "CPB Contractors",
+          "years": 1.7,
+          "current": false
+        },
+        {
+          "role": "Design Manager",
+          "company": "Webuild",
+          "years": 3.1,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (17).pdf"
+  },
+  {
+    "profile_id": "P054",
+    "story": "This professional is a chartered structural engineer with first class honours from UNSW in civil engineering. After nearly 6 years at SMEC progressing from graduate to experienced engineer, this professional joined UGL as a Structural Engineer working on infrastructure projects.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor_honours",
+    "experience_band": "mid",
+    "location": "NSW",
+    "character_name": "Engineer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Graduate Engineer",
+      "Engineer",
+      "Experienced Engineer",
+      "Structural Engineer"
+    ],
+    "sector_tags": [
+      "Infrastructure",
+      "Commercial",
+      "Residential"
+    ],
+    "company_types_held": [
+      "Engineering Consultancy",
+      "Tier 1 Contractor"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Graduate Engineer",
+          "company": "SMEC",
+          "years": 1.9,
+          "current": false
+        },
+        {
+          "role": "Engineer",
+          "company": "SMEC",
+          "years": 2.3,
+          "current": false
+        },
+        {
+          "role": "Experienced Engineer",
+          "company": "SMEC",
+          "years": 1.8,
+          "current": false
+        },
+        {
+          "role": "Structural Engineer",
+          "company": "UGL",
+          "years": 1.0,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (18).pdf"
+  },
+  {
+    "profile_id": "P055",
+    "story": "This professional has international construction experience from Sweden and Australia, starting as a site supervisor on major building projects in Stockholm. After moving to Australia, this professional worked as a site engineer at Paynter Dixon and field technician before joining CPBJH JV as an engineer on large infrastructure projects.",
+    "pathway": "lateral_industry",
+    "education_level": "bachelor",
+    "experience_band": "mid",
+    "location": "NSW",
+    "character_name": "Engineer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Site Supervisor",
+      "Site Engineer",
+      "Field Technician",
+      "T3 Technician",
+      "Project Engineer",
+      "Production Coordinator",
+      "Engineer"
+    ],
+    "sector_tags": [
+      "Infrastructure",
+      "Commercial",
+      "Residential",
+      "Rail"
+    ],
+    "company_types_held": [
+      "International Contractor",
+      "Tier 1 Contractor",
+      "Tier 2 Contractor",
+      "Subcontractor"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Site Supervisor",
+          "company": "STRABAG Sverige",
+          "years": 2.6,
+          "current": false
+        },
+        {
+          "role": "Site Manager",
+          "company": "Oscar Properties",
+          "years": 1.5,
+          "current": false
+        },
+        {
+          "role": "Site Engineer",
+          "company": "Paynter Dixon",
+          "years": 0.6,
+          "current": false
+        },
+        {
+          "role": "Project Engineer",
+          "company": "RGE",
+          "years": 0.9,
+          "current": false
+        },
+        {
+          "role": "Project Engineer",
+          "company": "Wexcon",
+          "years": 0.6,
+          "current": false
+        },
+        {
+          "role": "Project Engineer",
+          "company": "ROBAR Civil",
+          "years": 0.7,
+          "current": false
+        },
+        {
+          "role": "Engineer",
+          "company": "CPBJH JV",
+          "years": 3.9,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (19).pdf"
+  },
+  {
+    "profile_id": "P056",
+    "story": "This professional is a civil engineer with over 12 years of infrastructure construction experience. Starting at Delta Group as a site engineer on civil and demolition projects, this professional joined CPB Contractors working on the WestConnex M4 East project before progressing through senior project engineer roles to become Area Manager at Gamuda Australia.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor",
+    "experience_band": "senior",
+    "location": "NSW",
+    "character_name": "Engineer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Site Engineer",
+      "Project Engineer",
+      "Senior Project Engineer",
+      "Area Manager"
+    ],
+    "sector_tags": [
+      "Infrastructure",
+      "Roads",
+      "Tunnelling",
+      "Civil"
+    ],
+    "company_types_held": [
+      "Tier 1 Contractor",
+      "Civil Contractor",
+      "International Contractor"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Site Engineer",
+          "company": "Delta Group Pty Ltd",
+          "years": 2.4,
+          "current": false
+        },
+        {
+          "role": "Site Engineer",
+          "company": "CPB Contractors",
+          "years": 1.1,
+          "current": false
+        },
+        {
+          "role": "Project Engineer",
+          "company": "CPB Contractors",
+          "years": 3.6,
+          "current": false
+        },
+        {
+          "role": "Senior Project Engineer",
+          "company": "Downer",
+          "years": 1.3,
+          "current": false
+        },
+        {
+          "role": "Senior Project Engineer",
+          "company": "Gamuda Australia",
+          "years": 3.0,
+          "current": false
+        },
+        {
+          "role": "Area Manager",
+          "company": "Gamuda Australia",
+          "years": 1.0,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (20).pdf"
+  },
+  {
+    "profile_id": "P057",
+    "story": "This professional has over 25 years of international project management experience in the property industry. Starting as a site engineer at Baulderstone Hornibrook, this professional spent 16 years at Lendlease delivering landmark fitout projects before becoming Executive Manager at Commonwealth Bank and Project Director at Health Infrastructure. Now leading school infrastructure delivery as Senior Project Director.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor",
+    "experience_band": "executive",
+    "location": "NSW",
+    "character_name": "Project Leader",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Site Engineer",
+      "Contracts Manager",
+      "Project Manager",
+      "Senior Project Manager",
+      "Executive Manager Commercial",
+      "Project Director",
+      "Senior Project Director"
+    ],
+    "sector_tags": [
+      "Commercial",
+      "Education",
+      "Healthcare",
+      "Fitout",
+      "Government"
+    ],
+    "company_types_held": [
+      "Tier 1 Contractor",
+      "Corporate Client",
+      "Government",
+      "Consultancy"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Site Engineer",
+          "company": "Baulderstone Hornibrook",
+          "years": 2.0,
+          "current": false
+        },
+        {
+          "role": "Project Manager",
+          "company": "Lendlease",
+          "years": 10.0,
+          "current": false
+        },
+        {
+          "role": "Senior Project Manager",
+          "company": "Lendlease",
+          "years": 6.0,
+          "current": false
+        },
+        {
+          "role": "Executive Manager Commercial",
+          "company": "Commonwealth Bank",
+          "years": 3.0,
+          "current": false
+        },
+        {
+          "role": "Project Director",
+          "company": "Health Infrastructure",
+          "years": 2.3,
+          "current": false
+        },
+        {
+          "role": "Senior Project Director",
+          "company": "School Infrastructure NSW",
+          "years": 4.5,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (21).pdf"
+  },
+  {
+    "profile_id": "P058",
+    "story": "This professional is a chartered geotechnical engineer with a PhD from UNSW and over 20 years of experience in civil and geotechnical engineering. After extensive international experience in Iran and Australia across mining, transport and urban development, this professional progressed through senior roles at Golder Associates and Arup before becoming Technical Executive at WSP.",
+    "pathway": "other",
+    "education_level": "phd",
+    "experience_band": "executive",
+    "location": "NSW",
+    "character_name": "Engineer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Geotechnical Engineer",
+      "Senior Geotechnical Engineer",
+      "Geotechnical Lead",
+      "Principal Geotechnical Engineer",
+      "Technical Executive"
+    ],
+    "sector_tags": [
+      "Infrastructure",
+      "Mining",
+      "Transport",
+      "Geotechnical"
+    ],
+    "company_types_held": [
+      "Engineering Consultancy",
+      "Tier 1 Consultancy"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Geotechnical Engineer",
+          "company": "Golder Associates",
+          "years": 0.5,
+          "current": false
+        },
+        {
+          "role": "Geotechnical Engineer/Research Assistant",
+          "company": "UNSW",
+          "years": 4.1,
+          "current": false
+        },
+        {
+          "role": "Senior Geotechnical Engineer",
+          "company": "Golder Associates",
+          "years": 4.8,
+          "current": false
+        },
+        {
+          "role": "Senior Geotechnical Engineer/Geotechnical Lead",
+          "company": "Arup",
+          "years": 5.7,
+          "current": false
+        },
+        {
+          "role": "Principal Geotechnical Engineer",
+          "company": "WSP in Australia",
+          "years": 2.2,
+          "current": false
+        },
+        {
+          "role": "Technical Executive",
+          "company": "WSP in Australia",
+          "years": 1.8,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (22).pdf"
+  },
+  {
+    "profile_id": "P059",
+    "story": "This professional is a civil/environmental engineer from UNSW who built a career in transport engineering. Starting as an undergraduate traffic engineer at Cardno, this professional progressed through council and consulting roles before joining Transport for NSW as Senior Transport Planner.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor",
+    "experience_band": "mid",
+    "location": "NSW",
+    "character_name": "Engineer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Undergraduate Traffic Engineer",
+      "Graduate Traffic Engineer",
+      "Traffic Engineer",
+      "Senior Transport Engineer",
+      "Senior Transport Planner"
+    ],
+    "sector_tags": [
+      "Transport",
+      "Infrastructure",
+      "Government"
+    ],
+    "company_types_held": [
+      "Engineering Consultancy",
+      "Council",
+      "Government"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Undergraduate Traffic Engineer",
+          "company": "Cardno",
+          "years": 1.7,
+          "current": false
+        },
+        {
+          "role": "Graduate Traffic Engineer",
+          "company": "Cardno",
+          "years": 1.3,
+          "current": false
+        },
+        {
+          "role": "Traffic Engineer",
+          "company": "Cardno",
+          "years": 0.3,
+          "current": false
+        },
+        {
+          "role": "Senior Transport Engineer",
+          "company": "Blue Mountains City Council",
+          "years": 2.1,
+          "current": false
+        },
+        {
+          "role": "Senior Transport Planner",
+          "company": "Transport for NSW",
+          "years": 3.6,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (23).pdf"
+  },
+  {
+    "profile_id": "P060",
+    "story": "This professional holds a dual Bachelor of Engineering/Commerce from UNSW and has built a career in civil road design and infrastructure project management. After industrial trainee roles at Sydney Water and engineering positions at Arup and Aurecon, this professional now serves as Deputy Project Manager at Transport for NSW.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor",
+    "experience_band": "mid",
+    "location": "NSW",
+    "character_name": "Engineer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Industrial Trainee",
+      "Graduate Civil Engineer",
+      "Civil Engineer",
+      "Civil Engineer Roads",
+      "Deputy Project Manager"
+    ],
+    "sector_tags": [
+      "Infrastructure",
+      "Roads",
+      "Water",
+      "Transport"
+    ],
+    "company_types_held": [
+      "Government",
+      "Engineering Consultancy"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Industrial Trainee",
+          "company": "Sydney Water",
+          "years": 1.8,
+          "current": false
+        },
+        {
+          "role": "Graduate Civil Engineer",
+          "company": "Arup",
+          "years": 1.8,
+          "current": false
+        },
+        {
+          "role": "Civil Engineer",
+          "company": "Arup",
+          "years": 0.9,
+          "current": false
+        },
+        {
+          "role": "Civil Engineer Roads",
+          "company": "Aurecon",
+          "years": 2.7,
+          "current": false
+        },
+        {
+          "role": "Deputy Project Manager",
+          "company": "Transport for NSW",
+          "years": 0.9,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (24).pdf"
+  },
+  {
+    "profile_id": "P061",
+    "story": "This professional has over 40 years of experience in construction and property development, holding a civil engineering degree and MBA. After 7 years at Lend Lease in multiple international director-level roles and leading property at Babcock & Brown, this professional directed the iconic Masdar City project in Abu Dhabi before returning to Australia as Director of Development at Cedar Pacific.",
+    "pathway": "graduate_program",
+    "education_level": "masters",
+    "experience_band": "executive",
+    "location": "NSW",
+    "character_name": "Developer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Project Director",
+      "Executive Vice President",
+      "Head of Property",
+      "Director Masdar City",
+      "Development Director",
+      "Head of Residential",
+      "Director of Development"
+    ],
+    "sector_tags": [
+      "Commercial",
+      "Residential",
+      "Sustainable Development",
+      "Property Development"
+    ],
+    "company_types_held": [
+      "Tier 1 Contractor",
+      "Investment Bank",
+      "International Developer",
+      "Developer"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Project Director / EVP",
+          "company": "Lend Lease Corporation",
+          "years": 7.1,
+          "current": false
+        },
+        {
+          "role": "Head of Property",
+          "company": "Babcock & Brown",
+          "years": 5.4,
+          "current": false
+        },
+        {
+          "role": "Director Masdar City",
+          "company": "Masdar",
+          "years": 3.0,
+          "current": false
+        },
+        {
+          "role": "Development Director",
+          "company": "Citta Property Group",
+          "years": 6.3,
+          "current": false
+        },
+        {
+          "role": "Head of Residential",
+          "company": "151 Property",
+          "years": 3.0,
+          "current": false
+        },
+        {
+          "role": "Director of Development",
+          "company": "Cedar Pacific",
+          "years": 3.7,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (25).pdf"
+  },
+  {
+    "profile_id": "P062",
+    "story": "This professional transitioned from a carpentry apprenticeship in Ireland to building and civil engineering studies in Australia, eventually earning a Bachelor of Civil Engineering. After 7 years as a product quality manager at Baulderstone and client-side project management at Rose Group, this professional moved into development management and business development in the engineering space.",
+    "pathway": "trade_to_office",
+    "education_level": "bachelor_honours",
+    "experience_band": "executive",
+    "location": "NSW",
+    "character_name": "Developer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Product Quality Manager",
+      "Client Side Project Manager",
+      "Development Manager",
+      "Business Development Manager",
+      "Director Strategic Development"
+    ],
+    "sector_tags": [
+      "Residential",
+      "Commercial",
+      "Civil"
+    ],
+    "company_types_held": [
+      "Tier 1 Contractor",
+      "Developer",
+      "Engineering Consultancy",
+      "Consultancy"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Product Quality Manager",
+          "company": "Baulderstone",
+          "years": 7.0,
+          "current": false
+        },
+        {
+          "role": "Client Side Project Manager",
+          "company": "Rose Group",
+          "years": 3.9,
+          "current": false
+        },
+        {
+          "role": "Development Manager",
+          "company": "E&P Comelli P/L",
+          "years": 2.3,
+          "current": false
+        },
+        {
+          "role": "Development Manager",
+          "company": "Jeckra",
+          "years": 1.1,
+          "current": false
+        },
+        {
+          "role": "Business Development Manager",
+          "company": "BG&E",
+          "years": 6.2,
+          "current": false
+        },
+        {
+          "role": "Director Strategic Development",
+          "company": "Colliers",
+          "years": 0.9,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (26).pdf"
+  },
+  {
+    "profile_id": "P063",
+    "story": "This professional holds a PhD from UNSW and transitioned from structural engineering into telecommunications infrastructure management. Starting as a structural engineer at Indara designing tower upgrades, this professional progressed through colocation and data management to become Director of Operations Delivery, managing all aspects of tower infrastructure delivery.",
+    "pathway": "other",
+    "education_level": "phd",
+    "experience_band": "executive",
+    "location": "NSW",
+    "character_name": "Engineer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Structural Engineer",
+      "Senior Structural Engineer",
+      "Colocation and Data Manager",
+      "Director Colocation",
+      "Director Operations Delivery"
+    ],
+    "sector_tags": [
+      "Telecommunications",
+      "Infrastructure"
+    ],
+    "company_types_held": [
+      "Infrastructure Owner"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Structural Engineer",
+          "company": "Indara",
+          "years": 1.1,
+          "current": false
+        },
+        {
+          "role": "Senior Structural Engineer",
+          "company": "Indara",
+          "years": 2.4,
+          "current": false
+        },
+        {
+          "role": "Colocation and Data Manager",
+          "company": "Indara",
+          "years": 3.0,
+          "current": false
+        },
+        {
+          "role": "Director Colocation",
+          "company": "Indara",
+          "years": 1.4,
+          "current": false
+        },
+        {
+          "role": "Director Operations Delivery",
+          "company": "Indara",
+          "years": 2.2,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (27).pdf"
+  },
+  {
+    "profile_id": "P064",
+    "story": "This professional holds a Master of Manufacturing and Management from UNSW and transitioned from mechanical site engineering into water infrastructure project engineering. After working on Sydney Metro projects at UGL and mechanical project engineering at Downer, this professional now serves as Project Engineer at Sydney Water.",
+    "pathway": "lateral_industry",
+    "education_level": "masters",
+    "experience_band": "entry",
+    "location": "NSW",
+    "character_name": "Engineer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Site Engineer",
+      "Project Engineer - Mechanical",
+      "Project Engineer"
+    ],
+    "sector_tags": [
+      "Infrastructure",
+      "Rail",
+      "Water"
+    ],
+    "company_types_held": [
+      "Subcontractor",
+      "Tier 1 Contractor",
+      "Government"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Site Engineer",
+          "company": "ARA Mechanical",
+          "years": 2.2,
+          "current": false
+        },
+        {
+          "role": "Site Engineer - Mechanical",
+          "company": "UGL",
+          "years": 1.1,
+          "current": false
+        },
+        {
+          "role": "Project Engineer - Mechanical",
+          "company": "Downer",
+          "years": 2.0,
+          "current": false
+        },
+        {
+          "role": "Project Engineer",
+          "company": "WaterNSW",
+          "years": 0.6,
+          "current": false
+        },
+        {
+          "role": "Project Engineer",
+          "company": "Sydney Water",
+          "years": 0.7,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (28).pdf"
+  },
+  {
+    "profile_id": "P065",
+    "story": "This professional holds a Master of Mechanical Engineering from UNSW and works in the building products and compliance space. Starting as a product coordinator intern at Gentec Australia, this professional progressed through graduate engineer and compliance engineering roles to become Compliance and Product Manager, ensuring building products meet Australian Standards and the NCC.",
+    "pathway": "graduate_program",
+    "education_level": "masters",
+    "experience_band": "entry",
+    "location": "NSW",
+    "character_name": "Code Inspector",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Product Coordinator Engineer Intern",
+      "Graduate Engineer",
+      "Compliance and Product Engineer",
+      "Compliance and Product Manager"
+    ],
+    "sector_tags": [
+      "Building Products",
+      "Commercial"
+    ],
+    "company_types_held": [
+      "Building Products Manufacturer"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Product Coordinator Engineer Intern",
+          "company": "Gentec Australia",
+          "years": 0.3,
+          "current": false
+        },
+        {
+          "role": "Graduate Engineer",
+          "company": "Gentec Australia",
+          "years": 1.8,
+          "current": false
+        },
+        {
+          "role": "Compliance and Product Engineer",
+          "company": "Gentec Australia",
+          "years": 1.3,
+          "current": false
+        },
+        {
+          "role": "Compliance and Product Manager",
+          "company": "Gentec Australia",
+          "years": 1.5,
+          "current": false
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (29).pdf"
+  },
+  {
+    "profile_id": "P066",
+    "story": "This professional is a mechanical engineer specialising in water and wastewater infrastructure. After project engineering roles at Neverstop Water and mechanical engineering at CNF & Associates, this professional joined Abergeldie Complex Infrastructure before moving to John Holland as a Mechanical Engineer on water projects.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor",
+    "experience_band": "mid",
+    "location": "NSW",
+    "character_name": "Engineer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Product Engineer",
+      "Project Engineer",
+      "Mechanical Engineer",
+      "Project Engineering"
+    ],
+    "sector_tags": [
+      "Water",
+      "Wastewater",
+      "Infrastructure"
+    ],
+    "company_types_held": [
+      "SME Contractor",
+      "Engineering Consultancy",
+      "Tier 1 Contractor"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Product Engineer",
+          "company": "Sybic Australia",
+          "years": 1.3,
+          "current": false
+        },
+        {
+          "role": "Project Engineer",
+          "company": "Neverstop Water",
+          "years": 2.4,
+          "current": false
+        },
+        {
+          "role": "Mechanical Engineer",
+          "company": "CNF & Associates",
+          "years": 3.8,
+          "current": false
+        },
+        {
+          "role": "Project Engineering",
+          "company": "Abergeldie Complex Infrastructure",
+          "years": 2.1,
+          "current": false
+        },
+        {
+          "role": "Mechanical Engineer",
+          "company": "John Holland",
+          "years": 1.5,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (30).pdf"
+  },
+  {
+    "profile_id": "P067",
+    "story": "This professional holds dual Master degrees in Structural Engineering and Project Management from UNSW. After starting as a graduate structural engineer at ACM, this professional gained experience at HYTEN Engineering and internationally in Shanghai before returning to Sydney as Senior Structural Engineer at Steel & Stone Engineering.",
+    "pathway": "graduate_program",
+    "education_level": "masters",
+    "experience_band": "mid",
+    "location": "NSW",
+    "character_name": "Engineer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Graduate Structural Engineer",
+      "Structural Engineer",
+      "Senior Structural Engineer"
+    ],
+    "sector_tags": [
+      "Residential",
+      "Commercial"
+    ],
+    "company_types_held": [
+      "Engineering Consultancy"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Graduate Structural Engineer",
+          "company": "ACM Civil & Structural Engineers Pty Ltd",
+          "years": 2.5,
+          "current": false
+        },
+        {
+          "role": "Structural Engineer",
+          "company": "HYTEN Engineering",
+          "years": 3.7,
+          "current": false
+        },
+        {
+          "role": "Structural Engineer",
+          "company": "Shanghai Dujuan Architecture Design",
+          "years": 4.3,
+          "current": false
+        },
+        {
+          "role": "Senior Structural Engineer",
+          "company": "Steel & Stone Engineering",
+          "years": 0.3,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (31).pdf"
+  },
+  {
+    "profile_id": "P068",
+    "story": "This professional holds a Bachelor of Electrical Engineering Honours and a Master of Biomedical Engineering from UNSW. After gaining experience in mining electrical engineering at Glencore and biomedical service engineering at Baxter, this professional now works as an Electrical Engineer at Raytheon Australia on space and mission systems.",
+    "pathway": "graduate_program",
+    "education_level": "masters",
+    "experience_band": "entry",
+    "location": "NSW",
+    "character_name": "Engineer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Graduate Electrical Engineer",
+      "Technical Service Engineer",
+      "Electrical Engineer"
+    ],
+    "sector_tags": [
+      "Defence",
+      "Mining",
+      "Healthcare"
+    ],
+    "company_types_held": [
+      "Mining Company",
+      "Medical Devices",
+      "Defence Contractor"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Graduate Electrical Engineer",
+          "company": "Glencore",
+          "years": 0.5,
+          "current": false
+        },
+        {
+          "role": "Technical Service Engineer",
+          "company": "Baxter International Inc.",
+          "years": 0.8,
+          "current": false
+        },
+        {
+          "role": "Electrical Engineer",
+          "company": "Raytheon Australia",
+          "years": 3.9,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (32).pdf"
+  },
+  {
+    "profile_id": "P069",
+    "story": "This professional holds a Bachelor of Electrical Engineering Honours from UNSW and has built a career in infrastructure electrical engineering. Starting as a graduate engineer at Fredon on WestConnex and Sydney Metro fitout projects, this professional gained communications engineering experience at Gamuda before moving to Downer as Electrical Project Engineer on substation upgrades.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor_honours",
+    "experience_band": "entry",
+    "location": "NSW",
+    "character_name": "Engineer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Graduate Engineer",
+      "Electrical Site Engineer",
+      "Electrical Site Engineer / Communications Engineer",
+      "Electrical Project Engineer"
+    ],
+    "sector_tags": [
+      "Infrastructure",
+      "Rail",
+      "Roads",
+      "Aviation",
+      "Utilities"
+    ],
+    "company_types_held": [
+      "Tier 2 Contractor",
+      "Tier 1 Contractor",
+      "International Contractor"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Graduate Engineer",
+          "company": "Fredon",
+          "years": 1.8,
+          "current": false
+        },
+        {
+          "role": "Electrical Site Engineer",
+          "company": "Fredon",
+          "years": 0.5,
+          "current": false
+        },
+        {
+          "role": "Electrical Site Engineer / Communications Engineer",
+          "company": "Gamuda Australia",
+          "years": 1.0,
+          "current": false
+        },
+        {
+          "role": "Electrical Site Engineer",
+          "company": "ACCIONA AU & NZ",
+          "years": 1.8,
+          "current": false
+        },
+        {
+          "role": "Electrical Project Engineer",
+          "company": "Downer",
+          "years": 0.6,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (33).pdf"
+  },
+  {
+    "profile_id": "P070",
+    "story": "This professional holds a Bachelor of Mechanical Engineering Honours from UNSW and specialises in building services mechanical engineering. After administrative and undergraduate engineering roles at Enravel, this professional joined Norman Disney & Young as a graduate mechanical project engineer before moving to LCI Consultants as a Mechanical Engineer.",
+    "pathway": "graduate_program",
+    "education_level": "bachelor_honours",
+    "experience_band": "entry",
+    "location": "NSW",
+    "character_name": "Engineer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Undergraduate Engineer",
+      "Mechanical Project Engineer (Graduate)",
+      "Mechanical Project Engineer",
+      "Mechanical Engineer"
+    ],
+    "sector_tags": [
+      "Commercial",
+      "Building Services"
+    ],
+    "company_types_held": [
+      "Engineering Consultancy"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Undergraduate Engineer",
+          "company": "Enravel",
+          "years": 2.8,
+          "current": false
+        },
+        {
+          "role": "Mechanical Project Engineer (Graduate)",
+          "company": "Norman Disney & Young",
+          "years": 1.1,
+          "current": false
+        },
+        {
+          "role": "Mechanical Project Engineer",
+          "company": "NDY",
+          "years": 1.7,
+          "current": false
+        },
+        {
+          "role": "Mechanical Engineer",
+          "company": "LCI Consultants",
+          "years": 0.8,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (34).pdf"
+  },
+  {
+    "profile_id": "P071",
+    "story": "This professional recently completed a Bachelor of Mechanical Engineering at UNSW and is currently gaining early career experience. After a manufacturing technician role at a steel company in Thailand and a project intern role at Gate Gourmet, this professional is now working as an engineering intern at Keenzkustoms doing 3D printing and CAD design work.",
+    "pathway": "student_current",
+    "education_level": "bachelor",
+    "experience_band": "entry",
+    "location": "NSW",
+    "character_name": "Engineer",
+    "secondary_character_name": "",
+    "role_tags": [
+      "Manufacturing Technician",
+      "Project Intern",
+      "Engineering Intern"
+    ],
+    "sector_tags": [
+      "Manufacturing"
+    ],
+    "company_types_held": [
+      "Manufacturing",
+      "SME"
+    ],
+    "facts": {
+      "career_steps": [
+        {
+          "role": "Manufacturing Technician",
+          "company": "Thai Surat Steel Company Limited",
+          "years": 0.8,
+          "current": false
+        },
+        {
+          "role": "Project Intern",
+          "company": "Gate Gourmet",
+          "years": 0.2,
+          "current": false
+        },
+        {
+          "role": "Engineering Intern",
+          "company": "Keenzkustoms",
+          "years": 1.1,
+          "current": true
+        }
+      ]
+    },
+    "source_file": "Part2/Profile (35).pdf"
+  }
+]

@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Sequence
 
 if __package__ in {None, ""}:
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
     __package__ = "career_benchmark"
 
 from .chat import (
@@ -184,14 +184,14 @@ def resolve_model(requested: str | None) -> str:
         if not by_id[requested]["available"]:
             raise RuntimeError(
                 f"No API key is configured for model '{requested}' in "
-                "career_benchmark/.env"
+                ".env"
             )
         return requested
     for model in models:
         if model["available"]:
             return str(model["id"])
     raise RuntimeError(
-        "No configured LLM API key was found in career_benchmark/.env"
+        "No configured LLM API key was found in .env"
     )
 
 

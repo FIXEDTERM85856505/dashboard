@@ -30,16 +30,16 @@
 
 ## 安装
 
-在包含 `career_benchmark` 目录的父目录执行：
+在仓库根目录（`run_chat_batch.py` 所在目录）执行：
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -r career_benchmark\requirements-rag.txt
-Copy-Item career_benchmark\.env.example career_benchmark\.env
+pip install -r requirements-rag.txt
+Copy-Item .env.example .env
 ```
 
-在 `career_benchmark/.env` 中只填写所选聊天模型对应的 API Key。本地 embedding 和 reranker 不需要 API Key。两个 0.6B 模型首次运行时会下载到本机；建议使用 CUDA GPU，CPU 也可运行。
+在根目录的 `.env` 中只填写所选聊天模型对应的 API Key。本地 embedding 和 reranker 不需要 API Key。两个 0.6B 模型首次运行时会下载到本机；建议使用 CUDA GPU，CPU 也可运行。
 
 在 `.env` 中选择运行模式：
 
@@ -54,7 +54,7 @@ RAG_ENABLED=true
 命令行的 `--rag-enabled` 或 `--no-rag` 会覆盖本次运行模式。例如：
 
 ```powershell
-python career_benchmark\run_chat_batch.py --model gpt-4o-mini --no-rag
+python run_chat_batch.py --model gpt-4o-mini --no-rag
 ```
 
 ## 批量 AI 对话
@@ -62,20 +62,20 @@ python career_benchmark\run_chat_batch.py --model gpt-4o-mini --no-rag
 仅校验 40 道问题和固定案例文件，不加载 Qwen 模型、不调用聊天 API：
 
 ```powershell
-python career_benchmark\run_chat_batch.py --validate-only
+python run_chat_batch.py --validate-only
 ```
 
 执行全部问题：
 
 ```powershell
-python career_benchmark\run_chat_batch.py --model deepseek-v4-flash --rag-device cuda
+python run_chat_batch.py --model deepseek-v4-flash --rag-device cuda
 ```
 
 小批量、重复运行和断点续跑：
 
 ```powershell
-python career_benchmark\run_chat_batch.py --model gpt-4o-mini --question-id Q01,Q02 --runs 3 --output-dir career_benchmark\outputs\chat-trial
-python career_benchmark\run_chat_batch.py --model gpt-4o-mini --question-id Q01,Q02 --runs 3 --output-dir career_benchmark\outputs\chat-trial --resume
+python run_chat_batch.py --model gpt-4o-mini --question-id Q01,Q02 --runs 3 --output-dir outputs\chat-trial
+python run_chat_batch.py --model gpt-4o-mini --question-id Q01,Q02 --runs 3 --output-dir outputs\chat-trial --resume
 ```
 
 可通过 `--user-profile profile.json` 和 `--quiz-result quiz.json` 向整批问题注入与线上对话相同的用户画像和测验结果结构。输出目录包含 `chat_results.csv`、`chat_results.jsonl` 和 `chat_run_manifest.json`；失败项会保留并返回非零退出码，修复后可用 `--resume` 重试。
@@ -85,5 +85,5 @@ python career_benchmark\run_chat_batch.py --model gpt-4o-mini --question-id Q01,
 ## 测试
 
 ```powershell
-python -B -m unittest discover -s career_benchmark\tests -v
+python -B -m unittest discover -s tests -v
 ```

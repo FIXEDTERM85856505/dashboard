@@ -764,7 +764,7 @@ def send_message(body: ChatRequest) -> ChatResponse:
     if use_fallback:
         raise RuntimeError(
             f"No API key configured for model '{body.model_id}'. "
-            f"Set '{provider_cfg['env_key']}' in career_benchmark/.env."
+            f"Set '{provider_cfg['env_key']}' in the benchmark .env."
         )
 
     # Retrieve local evidence; client-supplied knowledge_context is ignored.
@@ -826,7 +826,7 @@ def _validate_request(body: ChatRequest):
     if not api_key:
         raise RuntimeError(
             f"No API key configured for model '{body.model_id}'. "
-            f"Set '{provider_cfg['env_key']}' in career_benchmark/.env."
+            f"Set '{provider_cfg['env_key']}' in the benchmark .env."
         )
 
     if not body.messages:
